@@ -1,0 +1,134 @@
+package ui
+
+import (
+	"errors"
+
+	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/theme"
+	"fyne.io/fyne/v2/widget"
+
+	"github.com/StudioLauncher/StudioLauncher/internal/obsconfig"
+	"github.com/StudioLauncher/StudioLauncher/internal/obsruntime"
+	"github.com/StudioLauncher/StudioLauncher/internal/space"
+)
+
+// welcomeState is the first-run screen shown while no OBS version is
+// installed.
+type welcomeState struct {
+	a           *App
+	sel         *widget.Select
+	status      *widget.Label
+	btn         *widget.Button
+	importCheck *widget.Check
+	importSrc   string
+	byLabel     map[string]obsruntime.Available
+}
+
+func (a *App) welcomeView() fyne.CanvasObject {
+	w := &welcomeState{a: a, byLabel: map[string]obsruntime.Available{}}
+	a.welcome = w
+
+	title := widget.NewLabelWithStyle(T("welcome.title", "Welcome to StudioLauncher"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
+	text := widget.NewLabel(T("welcome.text",
+		"StudioLauncher manages OBS Studio versions, launch profiles and plugins. "+
+			"To get started, download OBS Studio. It is stored in StudioLauncher's own data folder "+
+			"and does not change other OBS installations on this computer."))
+	text.Wrapping = fyne.TextWrapWord
+
+	w.sel = widget.NewSelect(nil, nil)
+	w.sel.PlaceHolder = T("welcome.loading", "Loading available versions...")
+	w.status = widget.NewLabel("")
+	w.status.Wrapping = fyne.TextWrapWord
+	w.btn = widget.NewButtonWithIcon(T("welcome.download", "Download OBS Studio"), theme.DownloadIcon(), w.install)
+	w.btn.Importance = widget.HighImportance
+	w.btn.Disable()
+
+	items := []fyne.CanvasObject{title, text, widget.NewSeparator(),
+		widget.NewLabel(T("welcome.version", "Version")), w.sel}
+	if c := obsconfig.SystemCandidates(); len(c) > 0 && !a.st.SystemImportOffered {
+		w.importSrc = string(c[0])
+		w.importCheck = widget.NewCheck(Tf("welcome.import",
+			"Copy my existing OBS profiles and scene collections from {{.Path}}",
+			map[string]any{"Path": w.importSrc}), nil)
+		w.importCheck.SetChecked(true)
+		items = append(items, w.importCheck)
+	}
+	items = append(items, w.status, container.NewHBox(w.btn))
+
+	if len(a.available) > 0 {
+		w.setAvailable(a.available, nil)
+	}
+	card := widget.NewCard("", "", container.NewVBox(items...))
+	return container.NewCenter(container.NewGridWrap(fyne.NewSize(600, 430), card))
+}
+
+func (w *welcomeState) setAvailable(av []obsruntime.Available, err error) {
+	var opts []string
+	w.byLabel = map[string]obsruntime.Available{}
+	for _, v := range av {
+		label := v.Version.String()
+		if v.Prerelease {
+			label += " (" + T("version.beta", "pre-release") + ")"
+		}
+		w.byLabel[label] = v
+		opts = append(opts, label)
+	}
+	w.sel.Options = opts
+	if len(opts) > 0 {
+		// The list is sorted newest first; preselect the newest stable one.
+		pick := opts[0]
+		for _, o := range opts {
+			if !w.byLabel[o].Prerelease {
+				pick = o
+				break
+			}
+		}
+		w.sel.SetSelected(pick)
+		w.btn.Enable()
+		w.status.SetText("")
+	}
+	switch {
+	case errors.Is(err, obsruntime.ErrFlatpakMissing):
+		w.status.SetText(T("welcome.noflatpak", "Flatpak is required to run OBS Studio on Linux but was not found. Install Flatpak from your distribution and restart StudioLauncher (see https://flatpak.org/setup/)."))
+	case err != nil && len(opts) == 0:
+		w.status.SetText(T("welcome.offline", "The list of OBS versions could not be loaded. Check the internet connection and restart StudioLauncher."))
+	}
+	w.sel.Refresh()
+}
+
+func (w *welcomeState) install() {
+	a := w.a
+	av, ok := w.byLabel[w.sel.Selected]
+	if !ok {
+		return
+	}
+	a.installVersion(av, func(inst obsruntime.Installed) {
+		a.st.SystemImportOffered = true
+		if w.importCheck != nil && w.importCheck.Checked {
+			if p, err := a.svc.ImportSystemConfig(a.space, w.importSrc); err != nil {
+				a.showError(err)
+			} else {
+				a.selected = p.ID
+			}
+		}
+		a.reloadProfiles()
+		a.ensureDefaultProfile()
+		a.welcome = nil
+		a.saveState()
+		a.showAppropriateView()
+	})
+}
+
+// ensureDefaultProfile creates a first launch profile when the space has
+// none, so that the user can start OBS right away.
+func (a *App) ensureDefaultProfile() {
+	if len(a.profiles) > 0 {
+		return
+	}
+	name := T("profile.default", "Default")
+	p := space.NewProfile(name, name, name)
+	a.profiles = []space.Profile{p}
+	a.selected = p.ID
+	a.saveProfiles()
+}

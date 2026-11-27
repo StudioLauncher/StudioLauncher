@@ -1,0 +1,557 @@
+package ui
+
+import (
+	"fmt"
+	"sort"
+	"strings"
+
+	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/dialog"
+	"fyne.io/fyne/v2/layout"
+	"fyne.io/fyne/v2/theme"
+	"fyne.io/fyne/v2/widget"
+
+	"github.com/StudioLauncher/StudioLauncher/internal/obsruntime"
+	"github.com/StudioLauncher/StudioLauncher/internal/plugin"
+	"github.com/StudioLauncher/StudioLauncher/internal/space"
+)
+
+// mainView is the main window layout:
+//
+//	+------------------------------------------------------------+
+//	| banners (update available, guest mode)                     |
+//	+------------------+-----------------------------------------+
+//	| launch profiles  | name, OBS profile, scene collection,    |
+//	| (list)           | plugins, assets                         |
+//	+------------------+-----------------------------------------+
+//	| [Exit]   [Import/Export] [Guest]     [version v] [Start]   |
+//	+------------------------------------------------------------+
+type mainView struct {
+	a    *App
+	root fyne.CanvasObject
+
+	banners *fyne.Container
+	list    *widget.List
+
+	editor     *fyne.Container
+	emptyHint  fyne.CanvasObject
+	nameEntry  *widget.Entry
+	obsProfile *widget.Select
+	collection *widget.Select
+	plugins    *fyne.Container
+	assetsPath *widget.Label
+
+	versionSel *widget.Select
+	versionMap map[string]versionChoice
+	startBtn   *widget.Button
+	guestBtn   *widget.Button
+
+	// updating suppresses change callbacks while widgets are refreshed
+	// programmatically.
+	updating bool
+}
+
+type versionChoice struct {
+	installed *obsruntime.Installed
+	available *obsruntime.Available
+}
+
+func newMainView(a *App) *mainView {
+	v := &mainView{a: a, versionMap: map[string]versionChoice{}}
+
+	// Left column: launch profiles.
+	v.list = widget.NewList(
+		func() int { return len(a.profiles) },
+		func() fyne.CanvasObject {
+			return container.NewHBox(widget.NewIcon(theme.AccountIcon()), widget.NewLabel("profile name"))
+		},
+		func(id widget.ListItemID, o fyne.CanvasObject) {
+			if id < len(a.profiles) {
+				o.(*fyne.Container).Objects[1].(*widget.Label).SetText(a.profiles[id].Name)
+			}
+		},
+	)
+	v.list.OnSelected = func(id widget.ListItemID) {
+		if v.updating || id >= len(a.profiles) {
+			return
+		}
+		a.selected = a.profiles[id].ID
+		a.st.LastProfile[a.space.ID] = a.selected
+		v.refreshEditor()
+	}
+	header := container.NewBorder(nil, nil,
+		widget.NewLabelWithStyle(T("main.profiles", "Launch profiles"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
+		widget.NewToolbar(
+			widget.NewToolbarAction(theme.ContentAddIcon(), v.addProfile),
+			widget.NewToolbarAction(theme.ContentCopyIcon(), v.duplicateProfile),
+			widget.NewToolbarAction(theme.DeleteIcon(), v.deleteProfile),
+		))
+	left := container.NewBorder(header, nil, nil, nil, v.list)
+
+	// Right column: editor for the selected launch profile.
+	v.nameEntry = widget.NewEntry()
+	v.nameEntry.OnChanged = func(s string) {
+		if v.updating {
+			return
+		}
+		v.updateProfile(func(p *space.Profile) { p.Name = strings.TrimSpace(s) })
+		v.list.Refresh()
+	}
+	v.obsProfile = widget.NewSelect(nil, func(s string) {
+		if !v.updating {
+			v.updateProfile(func(p *space.Profile) { p.OBSProfile = s })
+		}
+	})
+	v.collection = widget.NewSelect(nil, func(s string) {
+		if !v.updating {
+			v.updateProfile(func(p *space.Profile) { p.SceneCollection = s })
+		}
+	})
+	newProfileBtn := widget.NewButtonWithIcon("", theme.ContentAddIcon(), func() { v.createOBSItem(false) })
+	newCollectionBtn := widget.NewButtonWithIcon("", theme.ContentAddIcon(), func() { v.createOBSItem(true) })
+
+	form := widget.NewForm(
+		widget.NewFormItem(T("main.name", "Name"), v.nameEntry),
+		widget.NewFormItem(T("main.obsprofile", "OBS profile"), container.NewBorder(nil, nil, nil, newProfileBtn, v.obsProfile)),
+		widget.NewFormItem(T("main.collection", "Scene collection"), container.NewBorder(nil, nil, nil, newCollectionBtn, v.collection)),
+	)
+
+	v.plugins = container.NewVBox()
+	pluginHeader := container.NewBorder(nil, nil,
+		widget.NewLabelWithStyle(T("main.plugins", "Plugins"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
+		widget.NewButtonWithIcon(T("main.plugins.refresh", "Refresh catalog"), theme.ViewRefreshIcon(), v.refreshCatalog))
+
+	v.assetsPath = widget.NewLabel("")
+	v.assetsPath.Truncation = fyne.TextTruncateEllipsis
+	assetsBox := container.NewVBox(
+		widget.NewLabelWithStyle(T("main.assets", "Assets folder"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
+		widget.NewLabel(T("main.assets.help", "Store images, videos and other media used in your scenes here. Paths are adjusted automatically when the profile is used on another computer.")),
+		v.assetsPath,
+		container.NewHBox(
+			widget.NewButtonWithIcon(T("main.assets.open", "Open folder"), theme.FolderOpenIcon(), func() { a.openPath(a.space.AssetsDir()) }),
+			widget.NewButtonWithIcon(T("main.assets.collect", "Collect media"), theme.DownloadIcon(), v.collectMedia),
+		),
+	)
+	for _, o := range assetsBox.Objects {
+		if l, ok := o.(*widget.Label); ok && l != v.assetsPath {
+			l.Wrapping = fyne.TextWrapWord
+		}
+	}
+
+	v.editor = container.NewVBox(form, widget.NewSeparator(), pluginHeader, v.plugins, widget.NewSeparator(), assetsBox)
+	v.emptyHint = container.NewCenter(widget.NewLabel(T("main.noprofile", "Create a launch profile with the + button.")))
+	right := container.NewStack(container.NewVScroll(container.NewPadded(v.editor)), v.emptyHint)
+
+	split := container.NewHSplit(left, right)
+	split.Offset = 0.3
+
+	// Bottom bar.
+	exitBtn := widget.NewButtonWithIcon(T("main.exit", "Exit"), theme.LogoutIcon(), a.quit)
+	transferBtn := widget.NewButtonWithIcon(T("main.transfer", "Import / Export"), theme.UploadIcon(), a.showTransferDialog)
+	v.guestBtn = widget.NewButtonWithIcon(T("main.guest", "Guest"), theme.LoginIcon(), a.showGuestDialog)
+	v.versionSel = widget.NewSelect(nil, v.onVersionSelected)
+	v.versionSel.PlaceHolder = T("main.version.none", "No OBS version")
+	v.startBtn = widget.NewButtonWithIcon(T("main.start", "Start OBS"), theme.MediaPlayIcon(), a.startSelected)
+	v.startBtn.Importance = widget.HighImportance
+	bottom := container.NewHBox(
+		exitBtn,
+		layout.NewSpacer(),
+		transferBtn, v.guestBtn,
+		layout.NewSpacer(),
+		widget.NewLabel(T("main.version", "OBS version")), v.versionSel, v.startBtn,
+	)
+
+	v.banners = container.NewVBox()
+	v.root = container.NewBorder(v.banners, container.NewPadded(bottom), nil, nil, split)
+	return v
+}
+
+func (v *mainView) refreshAll() {
+	v.refreshBanners()
+	v.refreshList()
+	v.refreshEditor()
+	v.refreshVersions()
+}
+
+func (v *mainView) refreshList() {
+	v.updating = true
+	defer func() { v.updating = false }()
+	v.list.Refresh()
+	if i := v.a.profileIndex(v.a.selected); i >= 0 {
+		v.list.Select(i)
+	} else {
+		v.list.UnselectAll()
+	}
+}
+
+func (v *mainView) refreshEditor() {
+	a := v.a
+	p, ok := a.currentProfile()
+	if !ok {
+		v.editor.Hide()
+		v.emptyHint.Show()
+		v.startBtn.Disable()
+		return
+	}
+	v.emptyHint.Hide()
+	v.editor.Show()
+	v.startBtn.Enable()
+
+	v.updating = true
+	defer func() { v.updating = false }()
+	v.nameEntry.SetText(p.Name)
+
+	root := a.space.OBS()
+	var profNames, colNames []string
+	if ps, err := root.Profiles(); err == nil {
+		for _, x := range ps {
+			profNames = append(profNames, x.Name)
+		}
+	}
+	if cs, err := root.SceneCollections(); err == nil {
+		for _, x := range cs {
+			colNames = append(colNames, x.Name)
+		}
+	}
+	// Names that do not exist yet are created on start; keep them visible.
+	profNames = withValue(profNames, p.OBSProfile)
+	colNames = withValue(colNames, p.SceneCollection)
+	v.obsProfile.Options = profNames
+	v.obsProfile.SetSelected(p.OBSProfile)
+	v.collection.Options = colNames
+	v.collection.SetSelected(p.SceneCollection)
+	v.assetsPath.SetText(a.space.AssetsDir())
+	v.refreshPluginsLocked(p)
+}
+
+func withValue(list []string, v string) []string {
+	if v == "" {
+		return list
+	}
+	for _, s := range list {
+		if s == v {
+			return list
+		}
+	}
+	return append(list, v)
+}
+
+// refreshPlugins rebuilds the plugin check boxes from the catalog.
+func (v *mainView) refreshPlugins() {
+	p, ok := v.a.currentProfile()
+	if !ok {
+		return
+	}
+	v.updating = true
+	defer func() { v.updating = false }()
+	v.refreshPluginsLocked(p)
+}
+
+func (v *mainView) refreshPluginsLocked(p space.Profile) {
+	a := v.a
+	platform := a.svc.Runtimes.Backend.PluginPlatform()
+	selected := map[string]bool{}
+	for _, id := range p.Plugins {
+		selected[id] = true
+	}
+	cat := a.svc.Catalog()
+	var objs []fyne.CanvasObject
+	known := map[string]bool{}
+	for _, e := range cat.Plugins {
+		if !e.Supports(platform) {
+			continue
+		}
+		known[e.ID] = true
+		objs = append(objs, v.pluginRow(e, selected[e.ID]))
+	}
+	// Plugins selected earlier but no longer listed stay visible so that
+	// they can be deselected.
+	var orphans []string
+	for id := range selected {
+		if !known[id] {
+			orphans = append(orphans, id)
+		}
+	}
+	sort.Strings(orphans)
+	for _, id := range orphans {
+		e := plugin.Entry{ID: id, Name: id}
+		row := v.pluginRow(e, true)
+		objs = append(objs, row, widget.NewLabel(T("main.plugins.orphan", "This plugin is no longer listed in the catalog.")))
+	}
+	if len(objs) == 0 {
+		hint := widget.NewLabel(T("main.plugins.empty", "No plugins are available for this platform yet. Refresh the catalog or add a catalog source in the settings."))
+		hint.Wrapping = fyne.TextWrapWord
+		objs = append(objs, hint)
+	}
+	v.plugins.Objects = objs
+	v.plugins.Refresh()
+}
+
+func (v *mainView) pluginRow(e plugin.Entry, checked bool) fyne.CanvasObject {
+	label := e.Name
+	if e.Author != "" {
+		label = fmt.Sprintf("%s (%s)", e.Name, e.Author)
+	}
+	id := e.ID
+	check := widget.NewCheck(label, func(on bool) {
+		if v.updating {
+			return
+		}
+		v.updateProfile(func(p *space.Profile) {
+			out := p.Plugins[:0:0]
+			for _, x := range p.Plugins {
+				if x != id {
+					out = append(out, x)
+				}
+			}
+			if on {
+				out = append(out, id)
+			}
+			p.Plugins = out
+		})
+	})
+	check.SetChecked(checked)
+	desc := e.Text(currentLanguage())
+	if desc == "" {
+		return check
+	}
+	d := widget.NewLabel(desc)
+	d.Wrapping = fyne.TextWrapWord
+	d.TextStyle = fyne.TextStyle{Italic: true}
+	return container.NewVBox(check, container.NewPadded(d))
+}
+
+// refreshVersions fills the version selector with installed versions and
+// newer versions that can be downloaded.
+func (v *mainView) refreshVersions() {
+	a := v.a
+	v.updating = true
+	defer func() { v.updating = false }()
+	v.versionMap = map[string]versionChoice{}
+	var opts []string
+	installed := map[string]bool{}
+	for i := range a.installed {
+		inst := a.installed[i]
+		label := inst.Version.String()
+		if inst.Version.Prerelease() {
+			label += " (" + T("version.beta", "pre-release") + ")"
+		}
+		installed[inst.Version.String()] = true
+		v.versionMap[label] = versionChoice{installed: &inst}
+		opts = append(opts, label)
+	}
+	for i := range a.available {
+		av := a.available[i]
+		if installed[av.Version.String()] {
+			continue
+		}
+		label := Tf("version.download", "{{.Version}} - download", map[string]any{"Version": av.Version.String()})
+		v.versionMap[label] = versionChoice{available: &av}
+		opts = append(opts, label)
+	}
+	v.versionSel.Options = opts
+	v.versionSel.ClearSelected()
+	for label, c := range v.versionMap {
+		if c.installed != nil && c.installed.Version.String() == a.st.SelectedVersion {
+			v.versionSel.SetSelected(label)
+		}
+	}
+	v.versionSel.Refresh()
+}
+
+func (v *mainView) onVersionSelected(label string) {
+	if v.updating {
+		return
+	}
+	a := v.a
+	c, ok := v.versionMap[label]
+	if !ok {
+		return
+	}
+	if c.installed != nil {
+		a.st.SelectedVersion = c.installed.Version.String()
+		a.saveState()
+		return
+	}
+	av := *c.available
+	v.refreshVersions() // revert the visible selection until installed
+	dialog.ShowConfirm(T("version.install.title", "Download OBS Studio"),
+		Tf("version.install.msg", "OBS Studio {{.Version}} is not installed yet. Download it now?", map[string]any{"Version": av.Version.String()}),
+		func(ok bool) {
+			if ok {
+				a.installVersion(av, nil)
+			}
+		}, a.win)
+}
+
+// refreshUpdateBanner is called when the list of available versions changes.
+func (v *mainView) refreshUpdateBanner() { v.refreshBanners() }
+
+func (v *mainView) refreshBanners() {
+	a := v.a
+	var objs []fyne.CanvasObject
+	if a.space.IsGuest() {
+		label := widget.NewLabel(T("guest.banner", "Guest mode: OBS uses the guest's profiles. Your own profiles are not affected."))
+		label.Wrapping = fyne.TextWrapWord
+		end := widget.NewButtonWithIcon(T("guest.end", "End guest mode"), theme.LogoutIcon(), func() { a.offerGuestCleanup(true) })
+		objs = append(objs, bannerRow(theme.AccountIcon(), label, end))
+		v.guestBtn.Disable()
+	} else {
+		v.guestBtn.Enable()
+	}
+	if up, ok := a.updateCandidate(); ok {
+		label := widget.NewLabel(Tf("update.banner", "OBS Studio {{.Version}} is available.", map[string]any{"Version": up.Version.String()}))
+		install := widget.NewButtonWithIcon(T("update.install", "Update now"), theme.DownloadIcon(), func() {
+			a.installVersion(up, nil)
+		})
+		install.Importance = widget.HighImportance
+		later := widget.NewButton(T("update.later", "Later"), func() {
+			a.st.DismissedUpdate = up.Version.String()
+			a.saveState()
+			v.refreshBanners()
+		})
+		objs = append(objs, bannerRow(theme.InfoIcon(), label, container.NewHBox(install, later)))
+	}
+	v.banners.Objects = objs
+	v.banners.Refresh()
+}
+
+func bannerRow(icon fyne.Resource, text fyne.CanvasObject, actions fyne.CanvasObject) fyne.CanvasObject {
+	return container.NewPadded(container.NewBorder(nil, widget.NewSeparator(), widget.NewIcon(icon), actions, text))
+}
+
+// updateProfile applies fn to the selected profile and saves the list.
+func (v *mainView) updateProfile(fn func(p *space.Profile)) {
+	a := v.a
+	i := a.profileIndex(a.selected)
+	if i < 0 {
+		return
+	}
+	fn(&a.profiles[i])
+	a.saveProfiles()
+}
+
+func (v *mainView) addProfile() {
+	a := v.a
+	entry := widget.NewEntry()
+	entry.SetPlaceHolder(T("profile.new.placeholder", "e.g. Twitch stream"))
+	dialog.ShowForm(T("profile.new.title", "New launch profile"), T("common.create", "Create"), T("common.cancel", "Cancel"),
+		[]*widget.FormItem{widget.NewFormItem(T("main.name", "Name"), entry)},
+		func(ok bool) {
+			name := strings.TrimSpace(entry.Text)
+			if !ok || name == "" {
+				return
+			}
+			p := space.NewProfile(name, name, name)
+			a.profiles = append(a.profiles, p)
+			a.selected = p.ID
+			a.saveProfiles()
+			v.refreshAll()
+		}, a.win)
+}
+
+func (v *mainView) duplicateProfile() {
+	a := v.a
+	p, ok := a.currentProfile()
+	if !ok {
+		return
+	}
+	cp := space.NewProfile(Tf("profile.copy", "{{.Name}} (copy)", map[string]any{"Name": p.Name}), p.OBSProfile, p.SceneCollection)
+	cp.Plugins = append([]string{}, p.Plugins...)
+	a.profiles = append(a.profiles, cp)
+	a.selected = cp.ID
+	a.saveProfiles()
+	v.refreshAll()
+}
+
+func (v *mainView) deleteProfile() {
+	a := v.a
+	p, ok := a.currentProfile()
+	if !ok {
+		return
+	}
+	d := dialog.NewConfirm(T("profile.delete.title", "Delete launch profile"),
+		Tf("profile.delete.msg", "Delete the launch profile \"{{.Name}}\"? The OBS profile and scene collection it uses are kept.", map[string]any{"Name": p.Name}),
+		func(ok bool) {
+			if !ok {
+				return
+			}
+			i := a.profileIndex(p.ID)
+			a.profiles = append(a.profiles[:i], a.profiles[i+1:]...)
+			a.selected = ""
+			if len(a.profiles) > 0 {
+				a.selected = a.profiles[0].ID
+			}
+			a.saveProfiles()
+			v.refreshAll()
+		}, a.win)
+	d.SetConfirmImportance(widget.DangerImportance)
+	d.Show()
+}
+
+// createOBSItem asks for a name and creates an OBS profile or scene
+// collection in the current space.
+func (v *mainView) createOBSItem(collection bool) {
+	a := v.a
+	title := T("obsprofile.new.title", "New OBS profile")
+	if collection {
+		title = T("collection.new.title", "New scene collection")
+	}
+	entry := widget.NewEntry()
+	dialog.ShowForm(title, T("common.create", "Create"), T("common.cancel", "Cancel"),
+		[]*widget.FormItem{widget.NewFormItem(T("main.name", "Name"), entry)},
+		func(ok bool) {
+			name := strings.TrimSpace(entry.Text)
+			if !ok || name == "" {
+				return
+			}
+			var err error
+			if collection {
+				_, err = a.space.OBS().EnsureSceneCollection(name)
+				v.updateProfile(func(p *space.Profile) { p.SceneCollection = name })
+			} else {
+				_, err = a.space.OBS().EnsureProfile(name)
+				v.updateProfile(func(p *space.Profile) { p.OBSProfile = name })
+			}
+			if err != nil {
+				a.showError(err)
+			}
+			v.refreshEditor()
+		}, a.win)
+}
+
+func (v *mainView) refreshCatalog() {
+	a := v.a
+	pd := newProgressDialog(a.win, T("catalog.title", "Plugin catalog"), T("catalog.loading", "Loading the plugin catalog..."))
+	go func() {
+		err := a.svc.RefreshCatalog(pd.Context(), a.st.ExtraCatalogs)
+		pd.Close()
+		fyne.Do(func() {
+			v.refreshPlugins()
+			if err != nil {
+				a.showInfo(T("catalog.title", "Plugin catalog"),
+					T("catalog.partial", "Not all catalog sources could be reached. Plugins from the remaining sources are shown."))
+			}
+		})
+	}()
+}
+
+func (v *mainView) collectMedia() {
+	a := v.a
+	p, ok := a.currentProfile()
+	if !ok {
+		return
+	}
+	go func() {
+		n, err := a.svc.CollectMedia(a.space, p.SceneCollection)
+		fyne.Do(func() {
+			if err != nil {
+				a.showError(err)
+				return
+			}
+			a.showInfo(T("collect.title", "Collect media"),
+				Tf("collect.done", "{{.Count}} file(s) were copied into the assets folder and the scene collection now refers to the copies.", map[string]any{"Count": n}))
+		})
+	}()
+}

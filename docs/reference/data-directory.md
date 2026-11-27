@@ -1,0 +1,62 @@
+# Data directory
+
+All persistent data is stored below one root directory.
+
+## Location
+
+The root is determined in this order:
+
+1. `--data-dir <path>` on the command line,
+2. the environment variable `STUDIOLAUNCHER_HOME`,
+3. `StudioLauncherData` next to the executable, if a file `studiolauncher.portable` exists there,
+4. the per-user default:
+
+| Platform | Default |
+|---|---|
+| Windows | `%LOCALAPPDATA%\StudioLauncher` |
+| Linux | `$XDG_DATA_HOME/StudioLauncher`, i.e. `~/.local/share/StudioLauncher` |
+
+The local, non-roaming application data folder is used on Windows because OBS installations are several hundred megabytes large.
+
+## Layout
+
+```text
+StudioLauncher/
+├── state.json                 selections, window size, settings
+├── versions.json              installed OBS versions with install and last-use time
+├── launcher.lock              prevents two instances on the same root
+├── obs/
+│   ├── windows-x64/<version>/ portable OBS from the official ZIP (Windows)
+│   └── flatpak/<version>/     private Flatpak installation (Linux)
+├── plugins/<id>/<version>/<platform>/
+│   ├── bin/                   module binary and its libraries
+│   ├── data/                  locale files and resources
+│   └── plugin.json            origin, checksum, supported OBS range
+├── spaces/
+│   ├── default/               the computer's regular user
+│   │   ├── space.json
+│   │   ├── profiles.json      launch profiles
+│   │   ├── obs-config/obs-studio/   OBS configuration (profiles, scene collections, plugin settings)
+│   │   ├── assets/            media referenced by scene collections
+│   │   ├── backups/           configuration snapshots taken before OBS upgrades
+│   │   └── xdg/               private data and cache folders for OBS on Linux
+│   └── guest-<date>-<id>/     temporary guest spaces, same structure
+├── run/                       per-session plugin trees; emptied after every session
+├── cache/                     release lists, plugin catalogs, Flathub commit index
+├── downloads/                 partial downloads
+└── logs/                      studiolauncher.log, .1, .2
+```
+
+## How OBS is pointed to a space
+
+=== "Windows"
+
+    OBS in portable mode reads its configuration from `<OBS folder>\config`. For the duration of a session StudioLauncher makes this a directory junction to `obs-config` of the active space and removes the junction afterwards. Junctions are used because they do not require administrator rights. Removing an OBS version never follows the junction.
+
+=== "Linux"
+
+    OBS is started inside the Flatpak sandbox with `XDG_CONFIG_HOME` set to `obs-config` of the active space and with `XDG_DATA_HOME`/`XDG_CACHE_HOME` set to the space's `xdg` folder. The space is made accessible to the sandbox with `--filesystem`.
+
+## Files that are safe to delete
+
+`cache/`, `downloads/` and `run/` can be deleted while StudioLauncher is closed. Deleting `obs/` or `plugins/` removes downloads, which are fetched again when needed. `spaces/` holds user data and should only be deleted after exporting important profiles.

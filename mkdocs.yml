@@ -1,0 +1,107 @@
+site_name: StudioLauncher
+site_description: Launcher and version manager for OBS Studio
+site_url: https://studiolauncher.github.io/StudioLauncher/
+repo_url: https://github.com/StudioLauncher/StudioLauncher
+repo_name: StudioLauncher/StudioLauncher
+edit_uri: edit/main/docs/
+copyright: >-
+  StudioLauncher contributors · LGPL-3.0-or-later ·
+  OBS and OBS Studio are registered trademarks of Wizards of OBS LLC; this project is not affiliated with the OBS Project.
+
+theme:
+  name: material
+  palette:
+    - scheme: slate
+      primary: indigo
+      accent: blue
+      toggle:
+        icon: material/brightness-4
+        name: Light mode
+    - scheme: default
+      primary: indigo
+      accent: blue
+      toggle:
+        icon: material/brightness-7
+        name: Dark mode
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - content.code.copy
+    - search.highlight
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+
+plugins:
+  - search
+  - i18n:
+      docs_structure: suffix
+      fallback_to_default: true
+      reconfigure_material: true
+      languages:
+        - locale: en
+          default: true
+          name: English
+          build: true
+        - locale: de
+          name: Deutsch
+          build: true
+          nav_translations:
+            Home: Start
+            User guide: Benutzerhandbuch
+            Installation: Installation
+            First start: Erster Start
+            Launch profiles: Startprofile
+            OBS versions: OBS-Versionen
+            Plugins: Plugins
+            Assets: Assets
+            Import and export: Import und Export
+            Guest mode: Gastmodus
+            Troubleshooting: Fehlerbehebung
+            Reference: Referenz
+            Data directory: Datenverzeichnis
+            Command line: Kommandozeile
+            Profile file format: Dateiformat der Profile
+            Plugin catalog: Plugin-Katalog
+            Security: Sicherheit
+            Development: Entwicklung
+            Architecture: Architektur
+            Building: Bauen
+            Releasing: Releases
+            Translations: Übersetzungen
+            Legal: Rechtliches
+
+nav:
+  - Home: index.md
+  - User guide:
+      - Installation: user-guide/installation.md
+      - First start: user-guide/first-start.md
+      - Launch profiles: user-guide/profiles.md
+      - OBS versions: user-guide/versions.md
+      - Plugins: user-guide/plugins.md
+      - Assets: user-guide/assets.md
+      - Import and export: user-guide/import-export.md
+      - Guest mode: user-guide/guest-mode.md
+      - Troubleshooting: user-guide/troubleshooting.md
+  - Reference:
+      - Data directory: reference/data-directory.md
+      - Command line: reference/command-line.md
+      - Profile file format: reference/bundle-format.md
+      - Plugin catalog: reference/catalog.md
+  - Security: security.md
+  - Development:
+      - Architecture: development/architecture.md
+      - Building: development/building.md
+      - Releasing: development/releasing.md
+      - Translations: development/translations.md
+  - Legal: legal.md

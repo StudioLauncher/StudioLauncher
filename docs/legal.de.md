@@ -1,0 +1,26 @@
+# Rechtliches
+
+## Lizenz
+
+StudioLauncher ist freie Software unter der [GNU Lesser General Public License, Version 3 oder neuer](https://www.gnu.org/licenses/lgpl-3.0.html) (LGPL-3.0-or-later). Die Lizenztexte liegen in `LICENSE` (LGPL) und `COPYING` (GPL, auf der die LGPL aufbaut).
+
+## Marken
+
+OBS, OBS Studio und Open Broadcaster Software sind eingetragene Marken der Wizards of OBS LLC. StudioLauncher ist ein unabhängiges Projekt. Es steht in keiner Verbindung zum OBS Project, wird von diesem weder gefördert noch empfohlen, verwendet keine OBS-Logos und trägt OBS nicht im Namen – entsprechend der Bitte des OBS Project, dass Drittanbieter-Werkzeuge den Namen OBS vermeiden.
+
+## OBS Studio und Plugins
+
+StudioLauncher verbreitet weder OBS Studio noch Plugins. Beides lädt der Nutzer unverändert aus den offiziellen Quellen: OBS Studio aus den [GitHub-Releases des OBS Project](https://github.com/obsproject/obs-studio/releases) und von [Flathub](https://flathub.org/apps/com.obsproject.Studio), Plugins von den im Katalog genannten Orten. OBS Studio steht unter der GPL-2.0-or-later; Plugins unterliegen ihren eigenen Lizenzen, die der Katalog nennt, soweit bekannt.
+
+## Komponenten Dritter
+
+| Komponente | Lizenz |
+|---|---|
+| [Fyne](https://github.com/fyne-io/fyne) und dessen Abhängigkeiten | BSD-3-Clause u. a. (siehe `go.mod`) |
+| [age](https://github.com/FiloSottile/age) | BSD-3-Clause |
+| [go-qrcode](https://github.com/skip2/go-qrcode) | MIT |
+| [semver](https://github.com/Masterminds/semver) | MIT |
+
+## Datenschutz
+
+StudioLauncher enthält keine Telemetrie. Er kontaktiert GitHub (OBS-Releases, Plugin-Downloads, Katalog), Flathub (Linux) und die Download-Server der eingestellten Kataloge. Über das hinaus, was diese HTTP-Anfragen ohnehin enthalten (IP-Adresse, User-Agent `StudioLauncher/<version>`), werden keine Daten übermittelt.

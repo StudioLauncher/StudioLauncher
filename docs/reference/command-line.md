@@ -1,0 +1,37 @@
+# Command line
+
+```text
+studiolauncher [--data-dir DIR] [--debug] [--version]
+```
+
+| Option | Description |
+|---|---|
+| `--data-dir DIR` | Use `DIR` as data root (see [data directory](data-directory.md)) |
+| `--debug` | Write debug messages to the log file |
+| `--version` | Print version, commit and build date, then exit |
+
+## Environment
+
+| Variable | Description |
+|---|---|
+| `STUDIOLAUNCHER_HOME` | Data root, used when `--data-dir` is not given |
+
+Variables that OBS evaluates for plugins (`OBS_PLUGINS_PATH`, `OBS_PLUGINS_DATA_PATH` and their legacy variants) are removed from the environment of the started OBS and replaced with the plugin tree of the launch profile.
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | Normal exit |
+| 1 | Start-up error (data directory not writable, log file not creatable) |
+| 2 | Another instance is using the same data directory |
+
+## Arguments passed to OBS
+
+=== "Windows"
+
+    `obs64.exe --portable --disable-updater --profile <OBS profile> --collection <scene collection>`, working directory `bin\64bit` of the version.
+
+=== "Linux"
+
+    `flatpak --user run --branch=<branch> --filesystem=<space> --command=env com.obsproject.Studio XDG_CONFIG_HOME=… XDG_DATA_HOME=… XDG_CACHE_HOME=… obs --profile <OBS profile> --collection <scene collection>`, with `FLATPAK_USER_DIR` pointing to the private installation of the version.

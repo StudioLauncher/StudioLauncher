@@ -1,0 +1,46 @@
+name: Bug report
+description: Something does not work as described in the documentation.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please check the [troubleshooting page](https://studiolauncher.github.io/StudioLauncher/user-guide/troubleshooting/) first.
+        Problems inside OBS Studio itself belong to the [OBS Project](https://github.com/obsproject/obs-studio/issues).
+  - type: input
+    id: version
+    attributes:
+      label: StudioLauncher version
+      description: Shown in Help -> About.
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [Windows 11, Windows 10, Linux]
+    validations:
+      required: true
+  - type: input
+    id: obs
+    attributes:
+      label: OBS Studio version
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. ...\n2. ...\n3. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log file
+      description: Tools -> Open log file. Remove personal paths if necessary. Never paste stream keys.
+      render: text

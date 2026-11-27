@@ -1,0 +1,130 @@
+{
+  "plugins": [
+    {
+      "id": "move-transition",
+      "name": "Move Transition",
+      "module": "move-transition",
+      "author": "Exeldro",
+      "homepage": "https://github.com/exeldro/obs-move-transition",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "Animated transitions and filters that move, resize and fade sources between scenes.",
+        "de": "Animierte Übergänge und Filter, die Quellen zwischen Szenen verschieben, skalieren und überblenden."
+      },
+      "obs_min": "30.0.0",
+      "github": {
+        "repo": "exeldro/obs-move-transition",
+        "releases": 3,
+        "assets": [
+          { "platform": "windows-x64", "pattern": "(?i)windows.*\\.zip$" }
+        ]
+      },
+      "flatpak": { "ref": "com.obsproject.Studio.Plugin.MoveTransition" }
+    },
+    {
+      "id": "source-record",
+      "name": "Source Record",
+      "module": "source-record",
+      "author": "Exeldro",
+      "homepage": "https://github.com/exeldro/obs-source-record",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "Records individual sources or scenes in addition to the main recording.",
+        "de": "Nimmt einzelne Quellen oder Szenen zusätzlich zur Hauptaufnahme auf."
+      },
+      "obs_min": "30.0.0",
+      "github": {
+        "repo": "exeldro/obs-source-record",
+        "releases": 3,
+        "assets": [
+          { "platform": "windows-x64", "pattern": "(?i)windows.*\\.zip$" }
+        ]
+      },
+      "flatpak": { "ref": "com.obsproject.Studio.Plugin.SourceRecord" }
+    },
+    {
+      "id": "shaderfilter",
+      "name": "Shader Filter",
+      "module": "obs-shaderfilter",
+      "author": "Exeldro",
+      "homepage": "https://github.com/exeldro/obs-shaderfilter",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "Applies custom shader effects to sources.",
+        "de": "Wendet eigene Shader-Effekte auf Quellen an."
+      },
+      "obs_min": "30.0.0",
+      "github": {
+        "repo": "exeldro/obs-shaderfilter",
+        "releases": 3,
+        "assets": [
+          { "platform": "windows-x64", "pattern": "(?i)windows.*\\.zip$" }
+        ]
+      },
+      "flatpak": { "ref": "com.obsproject.Studio.Plugin.Shaderfilter" }
+    },
+    {
+      "id": "advanced-scene-switcher",
+      "name": "Advanced Scene Switcher",
+      "module": "advanced-scene-switcher",
+      "author": "WarmUpTill",
+      "homepage": "https://github.com/WarmUpTill/SceneSwitcher",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "Automates scene switching and many other tasks based on configurable conditions.",
+        "de": "Automatisiert Szenenwechsel und viele weitere Abläufe anhand einstellbarer Bedingungen."
+      },
+      "obs_min": "30.0.0",
+      "github": {
+        "repo": "WarmUpTill/SceneSwitcher",
+        "releases": 3,
+        "assets": [
+          { "platform": "windows-x64", "pattern": "(?i)windows.*x64.*\\.zip$" }
+        ]
+      },
+      "flatpak": { "ref": "com.obsproject.Studio.Plugin.SceneSwitcher" }
+    },
+    {
+      "id": "background-removal",
+      "name": "Background Removal",
+      "module": "obs-backgroundremoval",
+      "author": "Locaal AI",
+      "homepage": "https://github.com/locaal-ai/obs-backgroundremoval",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "Removes or blurs the background of a camera image without a green screen.",
+        "de": "Entfernt oder verwischt den Hintergrund eines Kamerabilds ohne Greenscreen."
+      },
+      "obs_min": "30.0.0",
+      "github": {
+        "repo": "locaal-ai/obs-backgroundremoval",
+        "releases": 2,
+        "assets": [
+          { "platform": "windows-x64", "pattern": "(?i)windows.*x64.*\\.zip$" }
+        ]
+      },
+      "flatpak": { "ref": "com.obsproject.Studio.Plugin.BackgroundRemoval" }
+    },
+    {
+      "id": "distroav",
+      "name": "DistroAV (NDI)",
+      "module": "distroav",
+      "author": "DistroAV",
+      "homepage": "https://github.com/DistroAV/DistroAV",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "Sends and receives video over the network with NDI. Requires the NDI runtime from NDI.",
+        "de": "Sendet und empfängt Video per NDI über das Netzwerk. Benötigt die NDI-Laufzeit von NDI."
+      },
+      "obs_min": "31.0.0",
+      "github": {
+        "repo": "DistroAV/DistroAV",
+        "releases": 2,
+        "assets": [
+          { "platform": "windows-x64", "pattern": "(?i)windows.*x64.*\\.zip$" }
+        ]
+      },
+      "flatpak": { "ref": "com.obsproject.Studio.Plugin.DistroAV" }
+    }
+  ]
+}

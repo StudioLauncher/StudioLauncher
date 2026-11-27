@@ -1,0 +1,377 @@
+// Command catalog-gen builds the plugin catalog (catalog/plugins.json) from
+// the curated source list (catalog/sources.json).
+//
+// For every source it reads the newest GitHub releases of the plugin,
+// selects the release assets that match the configured patterns, downloads
+// them, computes their SHA-256 digests and checks that the archive actually
+// contains the plugin module in a layout the launcher understands. Only
+// verified artifacts end up in the catalog. Flatpak extensions are verified
+// with `flatpak remote-info` when the flatpak command is available.
+//
+// Artifacts whose URL is already listed in the previous catalog are taken
+// over without downloading them again; release assets on GitHub are
+// immutable once published.
+//
+//	GITHUB_TOKEN=... go run ./tools/catalog-gen -sources catalog/sources.json -out catalog/plugins.json
+//
+// Problems with individual plugins are reported as warnings (and in the
+// GitHub Actions step summary) without failing the run, so one broken
+// upstream release cannot block catalog updates for all other plugins.
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/StudioLauncher/StudioLauncher/internal/archive"
+	"github.com/StudioLauncher/StudioLauncher/internal/download"
+	"github.com/StudioLauncher/StudioLauncher/internal/ghrelease"
+	"github.com/StudioLauncher/StudioLauncher/internal/jsonfile"
+	"github.com/StudioLauncher/StudioLauncher/internal/obsver"
+	"github.com/StudioLauncher/StudioLauncher/internal/plugin"
+)
+
+// Sources is the curated list in catalog/sources.json.
+type Sources struct {
+	Plugins []Source `json:"plugins"`
+}
+
+// Source describes where releases of one plugin come from.
+type Source struct {
+	ID          string            `json:"id"`
+	Name        string            `json:"name"`
+	Module      string            `json:"module"`
+	Author      string            `json:"author,omitempty"`
+	Homepage    string            `json:"homepage,omitempty"`
+	License     string            `json:"license,omitempty"`
+	Description map[string]string `json:"description,omitempty"`
+	// OBSMin/OBSMax apply to every release unless overridden.
+	OBSMin    string              `json:"obs_min,omitempty"`
+	OBSMax    string              `json:"obs_max,omitempty"`
+	Overrides map[string]Override `json:"overrides,omitempty"` // by plugin version
+	GitHub    *GitHubSource       `json:"github,omitempty"`
+	Flatpak   *FlatpakSource      `json:"flatpak,omitempty"`
+}
+
+// Override adjusts the OBS range of a single plugin release.
+type Override struct {
+	OBSMin string `json:"obs_min,omitempty"`
+	OBSMax string `json:"obs_max,omitempty"`
+	Skip   bool   `json:"skip,omitempty"`
+}
+
+// GitHubSource reads releases of a GitHub repository.
+type GitHubSource struct {
+	Repo     string      `json:"repo"`
+	Releases int         `json:"releases,omitempty"` // default 3
+	Assets   []AssetRule `json:"assets"`
+}
+
+// AssetRule maps a release asset to a catalog platform.
+type AssetRule struct {
+	Platform string         `json:"platform"`
+	Pattern  string         `json:"pattern"`
+	Layout   *plugin.Layout `json:"layout,omitempty"`
+}
+
+// FlatpakSource names a Flathub extension.
+type FlatpakSource struct {
+	Ref string `json:"ref"`
+}
+
+type warnings []string
+
+func (w *warnings) add(format string, args ...any) {
+	msg := fmt.Sprintf(format, args...)
+	slog.Warn(msg)
+	*w = append(*w, msg)
+}
+
+func main() {
+	sourcesPath := flag.String("sources", "catalog/sources.json", "curated source list")
+	outPath := flag.String("out", "catalog/plugins.json", "catalog to write")
+	workDir := flag.String("work", "", "scratch directory for downloads (default: temporary)")
+	flag.Parse()
+
+	if err := run(*sourcesPath, *outPath, *workDir); err != nil {
+		slog.Error("catalog generation failed", "err", err)
+		os.Exit(1)
+	}
+}
+
+func run(sourcesPath, outPath, workDir string) error {
+	var src Sources
+	if err := jsonfile.Read(sourcesPath, &src); err != nil {
+		return err
+	}
+	var previous plugin.Catalog
+	_ = jsonfile.ReadOptional(outPath, &previous)
+	known := map[string]plugin.Artifact{}
+	previousByID := map[string]plugin.Entry{}
+	for _, e := range previous.Plugins {
+		previousByID[e.ID] = e
+		for _, r := range e.Releases {
+			for _, a := range r.Artifacts {
+				if a.URL != "" {
+					known[a.URL] = a
+				}
+			}
+		}
+	}
+
+	if workDir == "" {
+		d, err := os.MkdirTemp("", "catalog-gen-*")
+		if err != nil {
+			return err
+		}
+		defer os.RemoveAll(d)
+		workDir = d
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Minute)
+	defer cancel()
+	hc := &http.Client{Timeout: 10 * time.Minute}
+	var warn warnings
+	out := plugin.Catalog{Schema: plugin.SchemaVersion, Generated: time.Now().UTC().Truncate(time.Second)}
+
+	for _, s := range src.Plugins {
+		e := plugin.Entry{
+			ID: s.ID, Name: s.Name, Module: s.Module, Author: s.Author,
+			Homepage: s.Homepage, License: s.License, Description: s.Description,
+		}
+		if s.GitHub != nil {
+			e.Releases = githubReleases(ctx, hc, s, known, workDir, &warn)
+		}
+		if s.Flatpak != nil && s.Flatpak.Ref != "" {
+			addFlatpak(ctx, &e, s, &warn)
+		}
+		if len(e.Releases) == 0 {
+			// Keep the last known good entry when upstream is temporarily
+			// unavailable, instead of removing the plugin for all users.
+			if old, ok := previousByID[s.ID]; ok {
+				warn.add("%s: no usable release found; keeping the previous catalog entry", s.ID)
+				out.Plugins = append(out.Plugins, old)
+				continue
+			}
+			warn.add("%s: no usable release found; plugin omitted", s.ID)
+			continue
+		}
+		out.Plugins = append(out.Plugins, e)
+	}
+
+	sort.Slice(out.Plugins, func(i, j int) bool { return out.Plugins[i].ID < out.Plugins[j].ID })
+	if errs := out.Validate(); len(errs) > 0 {
+		for _, err := range errs {
+			slog.Error("validation", "err", err)
+		}
+		return fmt.Errorf("generated catalog is invalid (%d errors)", len(errs))
+	}
+	if sameContent(previous, out) {
+		slog.Info("catalog unchanged")
+		writeSummary(out, warn)
+		return nil
+	}
+	if err := jsonfile.Write(outPath, out); err != nil {
+		return err
+	}
+	slog.Info("catalog written", "plugins", len(out.Plugins), "path", outPath)
+	writeSummary(out, warn)
+	return nil
+}
+
+func githubReleases(ctx context.Context, hc *http.Client, s Source, known map[string]plugin.Artifact, workDir string, warn *warnings) []plugin.Release {
+	client := &ghrelease.Client{HTTP: hc, Repo: s.GitHub.Repo, UserAgent: "StudioLauncher-catalog-gen", Token: os.Getenv("GITHUB_TOKEN")}
+	rels, err := client.List(ctx, 0)
+	if err != nil {
+		warn.add("%s: listing releases of %s failed: %v", s.ID, s.GitHub.Repo, err)
+		return nil
+	}
+	limit := s.GitHub.Releases
+	if limit <= 0 {
+		limit = 3
+	}
+	var out []plugin.Release
+	for _, r := range rels {
+		if len(out) >= limit {
+			break
+		}
+		if r.Prerelease {
+			continue
+		}
+		v, err := obsver.Parse(r.TagName)
+		if err != nil {
+			// Tags such as "release-1.2" are not supported.
+			continue
+		}
+		version := v.String()
+		ov := s.Overrides[version]
+		if ov.Skip {
+			continue
+		}
+		rel := plugin.Release{
+			Version: version, Published: r.PublishedAt,
+			OBSMin: first(ov.OBSMin, s.OBSMin), OBSMax: first(ov.OBSMax, s.OBSMax),
+		}
+		for _, rule := range s.GitHub.Assets {
+			re, err := regexp.Compile(rule.Pattern)
+			if err != nil {
+				warn.add("%s: invalid pattern %q: %v", s.ID, rule.Pattern, err)
+				continue
+			}
+			asset, ok := pickAsset(r, re)
+			if !ok {
+				continue
+			}
+			if a, ok := known[asset.URL]; ok && a.Platform == rule.Platform {
+				rel.Artifacts = append(rel.Artifacts, a)
+				continue
+			}
+			a, err := verifyAsset(ctx, hc, s, rule, asset, workDir)
+			if err != nil {
+				warn.add("%s %s (%s): %v", s.ID, version, asset.Name, err)
+				continue
+			}
+			rel.Artifacts = append(rel.Artifacts, a)
+		}
+		if len(rel.Artifacts) > 0 {
+			out = append(out, rel)
+		}
+	}
+	return out
+}
+
+func pickAsset(r ghrelease.Release, re *regexp.Regexp) (ghrelease.Asset, bool) {
+	for _, a := range r.Assets {
+		n := strings.ToLower(a.Name)
+		if strings.Contains(n, "pdb") || strings.Contains(n, "debug") {
+			continue
+		}
+		if re.MatchString(a.Name) {
+			return a, true
+		}
+	}
+	return ghrelease.Asset{}, false
+}
+
+func verifyAsset(ctx context.Context, hc *http.Client, s Source, rule AssetRule, asset ghrelease.Asset, workDir string) (plugin.Artifact, error) {
+	if !strings.HasSuffix(strings.ToLower(asset.Name), ".zip") {
+		return plugin.Artifact{}, fmt.Errorf("only ZIP archives are supported")
+	}
+	file := filepath.Join(workDir, s.ID+"-"+asset.Name)
+	sum, err := download.File(ctx, asset.URL, file, download.Options{Client: hc, UserAgent: "StudioLauncher-catalog-gen", SHA256: asset.SHA256()})
+	if err != nil {
+		return plugin.Artifact{}, err
+	}
+	defer os.Remove(file)
+	dir := file + ".d"
+	defer os.RemoveAll(dir)
+	if err := archive.ExtractZip(file, dir); err != nil {
+		return plugin.Artifact{}, err
+	}
+	ext := plugin.BinaryExtension(rule.Platform)
+	if rule.Layout != nil {
+		_, _, err = plugin.ExplicitLayout(dir, *rule.Layout, s.Module, ext)
+	} else {
+		_, _, err = plugin.DetectLayout(dir, s.Module, ext)
+	}
+	if err != nil {
+		return plugin.Artifact{}, err
+	}
+	return plugin.Artifact{
+		Platform: rule.Platform, Format: plugin.FormatZip, URL: asset.URL,
+		SHA256: sum, Size: asset.Size, Layout: rule.Layout,
+	}, nil
+}
+
+// addFlatpak attaches the Flatpak extension to the newest release, or
+// creates a release from the extension's own version when the plugin has no
+// GitHub releases in the catalog.
+func addFlatpak(ctx context.Context, e *plugin.Entry, s Source, warn *warnings) {
+	art := plugin.Artifact{Platform: plugin.PlatformFlatpak, Format: plugin.FormatFlatpak, FlatpakRef: s.Flatpak.Ref}
+	version := ""
+	if _, err := exec.LookPath("flatpak"); err == nil {
+		out, err := exec.CommandContext(ctx, "flatpak", "remote-info", "--user", "flathub", s.Flatpak.Ref+"//stable").CombinedOutput()
+		if err != nil {
+			warn.add("%s: Flatpak extension %s not found on Flathub: %s", s.ID, s.Flatpak.Ref, strings.TrimSpace(string(out)))
+			return
+		}
+		for _, line := range strings.Split(string(out), "\n") {
+			if k, v, ok := strings.Cut(strings.TrimSpace(line), ":"); ok && k == "Version" {
+				version = strings.TrimSpace(v)
+			}
+		}
+	} else {
+		slog.Info("flatpak not available; extension reference not verified", "ref", s.Flatpak.Ref)
+	}
+	if len(e.Releases) > 0 {
+		e.Releases[0].Artifacts = append(e.Releases[0].Artifacts, art)
+		return
+	}
+	if _, err := obsver.Parse(version); err != nil {
+		warn.add("%s: Flatpak extension has no usable version (%q)", s.ID, version)
+		return
+	}
+	e.Releases = append(e.Releases, plugin.Release{Version: version, OBSMin: s.OBSMin, OBSMax: s.OBSMax, Artifacts: []plugin.Artifact{art}})
+}
+
+// sameContent compares catalogs while ignoring the generation timestamp, so
+// that unchanged catalogs do not produce pull requests.
+func sameContent(a, b plugin.Catalog) bool {
+	a.Generated, b.Generated = time.Time{}, time.Time{}
+	ja, _ := json.Marshal(a)
+	jb, _ := json.Marshal(b)
+	return string(ja) == string(jb)
+}
+
+func writeSummary(c plugin.Catalog, warn warnings) {
+	path := os.Getenv("GITHUB_STEP_SUMMARY")
+	if path == "" {
+		return
+	}
+	f, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY|os.O_CREATE, 0o644)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+	fmt.Fprintf(f, "## Plugin catalog\n\n| Plugin | Releases | Platforms |\n|---|---|---|\n")
+	for _, e := range c.Plugins {
+		platforms := map[string]bool{}
+		for _, r := range e.Releases {
+			for _, a := range r.Artifacts {
+				platforms[a.Platform] = true
+			}
+		}
+		var ps []string
+		for p := range platforms {
+			ps = append(ps, p)
+		}
+		sort.Strings(ps)
+		fmt.Fprintf(f, "| %s | %d | %s |\n", e.Name, len(e.Releases), strings.Join(ps, ", "))
+	}
+	if len(warn) > 0 {
+		fmt.Fprintf(f, "\n### Warnings\n\n")
+		for _, w := range warn {
+			fmt.Fprintf(f, "- %s\n", w)
+		}
+	}
+}
+
+func first(vals ...string) string {
+	for _, v := range vals {
+		if v != "" {
+			return v
+		}
+	}
+	return ""
+}

@@ -1,0 +1,33 @@
+name: Plugin catalog request
+description: Propose a plugin for the built-in catalog.
+labels: [catalog]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Plugin name
+    validations:
+      required: true
+  - type: input
+    id: repo
+    attributes:
+      label: Source repository with release downloads
+      placeholder: https://github.com/owner/repo
+    validations:
+      required: true
+  - type: input
+    id: flatpak
+    attributes:
+      label: Flathub extension id (if available)
+      placeholder: com.obsproject.Studio.Plugin.Example
+  - type: input
+    id: license
+    attributes:
+      label: License
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Supported OBS versions, external runtimes the plugin needs, etc.

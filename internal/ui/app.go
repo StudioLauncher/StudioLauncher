@@ -1,0 +1,261 @@
+// Package ui implements the graphical user interface with Fyne
+// (https://fyne.io), a pure Go toolkit that produces a single native
+// executable per platform.
+//
+// The package only arranges widgets and translates user actions into calls
+// to launch.Service; all file system and process logic lives in the core
+// packages. Long running work runs in goroutines and reports back through
+// fyne.Do, as required by Fyne's threading model.
+package ui
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/url"
+	"time"
+
+	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/app"
+	"fyne.io/fyne/v2/dialog"
+	"fyne.io/fyne/v2/storage"
+	"fyne.io/fyne/v2/theme"
+
+	"github.com/StudioLauncher/StudioLauncher/internal/buildinfo"
+	"github.com/StudioLauncher/StudioLauncher/internal/launch"
+	"github.com/StudioLauncher/StudioLauncher/internal/obsruntime"
+	"github.com/StudioLauncher/StudioLauncher/internal/space"
+	"github.com/StudioLauncher/StudioLauncher/internal/state"
+)
+
+// Default window size. Fyne offers no portable way to query the screen
+// size before a window is shown, so a size that fits on a 1366x768 laptop
+// screen is used and the user's last size is restored afterwards.
+const (
+	defaultWidth  = 1000
+	defaultHeight = 620
+)
+
+// App is the GUI controller.
+type App struct {
+	fa  fyne.App
+	win fyne.Window
+	svc *launch.Service
+	st  state.State
+
+	space    space.Space
+	profiles []space.Profile
+	selected string // id of the selected launch profile
+
+	installed []obsruntime.Installed
+	available []obsruntime.Available
+
+	running *launch.Session
+
+	view    *mainView
+	welcome *welcomeState
+}
+
+// Run starts the event loop and returns when the application quits.
+func Run(svc *launch.Service, backendErr error) {
+	initI18n()
+	fa := app.NewWithID(buildinfo.AppID)
+	fa.Settings().SetTheme(launcherTheme{})
+	fa.SetIcon(theme.MediaVideoIcon())
+
+	st, err := state.Load(svc.Layout.StateFile())
+	if err != nil {
+		slog.Warn("state file unreadable, starting with defaults", "err", err)
+		st = state.State{LastProfile: map[string]string{}}
+	}
+	a := &App{fa: fa, svc: svc, st: st}
+	a.win = fa.NewWindow(buildinfo.AppName)
+	a.win.SetMaster()
+	w, h := float32(defaultWidth), float32(defaultHeight)
+	if st.WindowWidth > 400 && st.WindowHeight > 300 {
+		w, h = st.WindowWidth, st.WindowHeight
+	}
+	a.win.Resize(fyne.NewSize(w, h))
+	a.win.CenterOnScreen()
+	a.win.SetCloseIntercept(a.onCloseRequested)
+
+	if backendErr != nil || svc.Runtimes == nil {
+		a.win.SetContent(unsupportedView(backendErr))
+		a.win.ShowAndRun()
+		return
+	}
+
+	sp, err := svc.Spaces.Default()
+	if err != nil {
+		a.win.SetContent(unsupportedView(err))
+		a.win.ShowAndRun()
+		return
+	}
+	a.space = sp
+	svc.CleanupStale()
+
+	a.win.SetMainMenu(a.buildMenu())
+	a.setupTray()
+	a.view = newMainView(a)
+	a.reloadInstalled()
+	a.reloadProfiles()
+	a.showAppropriateView()
+
+	a.win.Show()
+	go a.backgroundRefresh()
+	fyne.CurrentApp().Lifecycle().SetOnStarted(func() { a.offerStaleGuestCleanup() })
+	fa.Run()
+}
+
+// showAppropriateView shows the welcome screen until OBS is installed.
+func (a *App) showAppropriateView() {
+	if len(a.installed) == 0 {
+		a.win.SetContent(a.welcomeView())
+		return
+	}
+	a.win.SetContent(a.view.root)
+	a.view.refreshAll()
+}
+
+func (a *App) saveState() {
+	if a.win != nil {
+		sz := a.win.Canvas().Size()
+		a.st.WindowWidth, a.st.WindowHeight = sz.Width, sz.Height
+	}
+	if err := state.Save(a.svc.Layout.StateFile(), a.st); err != nil {
+		slog.Warn("saving state failed", "err", err)
+	}
+}
+
+func (a *App) onCloseRequested() {
+	if a.running != nil {
+		// OBS is still running; keep the launcher in the background so it
+		// can clean up when OBS exits.
+		a.win.Hide()
+		return
+	}
+	a.quit()
+}
+
+func (a *App) quit() {
+	a.saveState()
+	a.fa.Quit()
+}
+
+// reloadInstalled refreshes the list of installed versions and repairs the
+// selection if the selected version no longer exists.
+func (a *App) reloadInstalled() {
+	list, err := a.svc.Runtimes.List()
+	if err != nil {
+		slog.Warn("reading versions failed", "err", err)
+	}
+	a.installed = list
+	if _, ok := a.svc.Runtimes.Get(a.st.SelectedVersion); !ok {
+		if latest, ok := a.svc.Runtimes.Latest(a.st.IncludePrereleases); ok {
+			a.st.SelectedVersion = latest.Version.String()
+		} else {
+			a.st.SelectedVersion = ""
+		}
+	}
+}
+
+func (a *App) reloadProfiles() {
+	ps, err := a.space.LoadProfiles()
+	if err != nil {
+		a.showError(err)
+	}
+	a.profiles = ps
+	if a.selected == "" || a.profileIndex(a.selected) < 0 {
+		a.selected = a.st.LastProfile[a.space.ID]
+	}
+	if a.profileIndex(a.selected) < 0 && len(ps) > 0 {
+		a.selected = ps[0].ID
+	}
+}
+
+func (a *App) profileIndex(id string) int {
+	for i, p := range a.profiles {
+		if p.ID == id {
+			return i
+		}
+	}
+	return -1
+}
+
+func (a *App) currentProfile() (space.Profile, bool) {
+	if i := a.profileIndex(a.selected); i >= 0 {
+		return a.profiles[i], true
+	}
+	return space.Profile{}, false
+}
+
+func (a *App) saveProfiles() {
+	if err := a.space.SaveProfiles(a.profiles); err != nil {
+		a.showError(err)
+	}
+}
+
+// backgroundRefresh loads the plugin catalog and the list of OBS versions.
+func (a *App) backgroundRefresh() {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	if err := a.svc.RefreshCatalog(ctx, a.st.ExtraCatalogs); err != nil {
+		slog.Info("catalog refresh incomplete", "err", err)
+	}
+	fyne.Do(func() {
+		if a.view != nil {
+			a.view.refreshPlugins()
+		}
+	})
+	a.refreshAvailable(ctx)
+}
+
+func (a *App) refreshAvailable(ctx context.Context) {
+	av, err := a.svc.Runtimes.Backend.Available(ctx, a.st.IncludePrereleases)
+	if err != nil {
+		slog.Info("version list incomplete", "err", err)
+	}
+	fyne.Do(func() {
+		if len(av) > 0 {
+			a.available = av
+			a.st.LastReleaseCheck = time.Now()
+		}
+		if a.view != nil {
+			a.view.refreshVersions()
+			a.view.refreshUpdateBanner()
+		}
+		if a.welcome != nil {
+			a.welcome.setAvailable(av, err)
+		}
+	})
+}
+
+func (a *App) showError(err error) {
+	if err == nil || errors.Is(err, context.Canceled) {
+		return
+	}
+	slog.Error("operation failed", "err", err)
+	dialog.ShowError(err, a.win)
+}
+
+func (a *App) showInfo(title, message string) {
+	dialog.ShowInformation(title, message, a.win)
+}
+
+// openPath opens a directory or file with the system's default handler.
+func (a *App) openPath(p string) {
+	u, err := url.Parse(storage.NewFileURI(p).String())
+	if err != nil {
+		a.showError(err)
+		return
+	}
+	if err := a.fa.OpenURL(u); err != nil {
+		a.showError(err)
+	}
+}
+
+func (a *App) openURL(raw string) {
+	if u, err := url.Parse(raw); err == nil {
+		_ = a.fa.OpenURL(u)
+	}
+}

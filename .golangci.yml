@@ -1,0 +1,28 @@
+# golangci-lint v2 configuration.
+version: "2"
+
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - errorlint
+    - misspell
+    - unconvert
+    - gosec
+  settings:
+    gosec:
+      excludes:
+        - G204 # subprocesses with variable arguments are the purpose of this program (OBS, flatpak, mklink)
+        - G301 # directory permissions 0755 are intended for user data directories
+        - G304 # file paths come from the application's own data directory or from the user
+        - G306 # written files are not secret; secrets are never stored
+        - G110 # decompression size is bounded explicitly in package archive
+        - G115 # integer conversions are bounded by the surrounding logic (file descriptors, sizes)
+  exclusions:
+    presets:
+      - std-error-handling
+
+formatters:
+  enable:
+    - gofmt
+    - goimports

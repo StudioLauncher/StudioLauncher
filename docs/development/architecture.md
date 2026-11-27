@@ -1,0 +1,80 @@
+# Architecture
+
+StudioLauncher is a single Go program. The user interface uses [Fyne](https://fyne.io); everything else is plain Go with a small set of established libraries:
+
+| Library | Purpose |
+|---|---|
+| `fyne.io/fyne/v2` | GUI toolkit, translations (go-i18n), system tray |
+| `filippo.io/age` | encryption of exported profiles |
+| `github.com/skip2/go-qrcode` | QR code for the export key |
+| `github.com/Masterminds/semver/v3` | version comparison |
+
+Downloads, archives, JSON and processes use the standard library.
+
+## Packages
+
+```text
+cmd/studiolauncher     entry point: flags, data directory, logging, instance lock
+catalog                embedded plugin catalog (plugins.json) and its URL
+internal/
+  appdir               resolution of the data root and its layout
+  jsonfile             atomic JSON files
+  obsver               OBS version parsing/comparison (beta10 > beta5)
+  ghrelease            GitHub releases API client with ETag cache
+  download             HTTP download with progress and SHA-256 verification
+  archive              safe ZIP/tar.gz extraction
+  fsutil               link-safe recursive delete, junctions, hard-link trees
+  obsconfig            OBS configuration: profiles, scene collections, plugin manager state
+  obsruntime           install/remove/start OBS versions (ZipBackend, FlatpakBackend)
+  plugin               catalog model, plugin store, per-launch plugin tree
+  assets               discovery and rebasing of media paths in scene collections
+  space                user and guest spaces, launch profiles
+  bundle               export/import of profiles, export key, age encryption
+  launch               application service used by the UI (start, catalog, maintenance)
+  state                launcher settings and selections
+  logging, instance, buildinfo
+  ui                   Fyne user interface
+tools/
+  nextversion          next release version from Git tags (release workflow)
+  catalog-gen          generates catalog/plugins.json from catalog/sources.json
+```
+
+Dependencies point downwards only: `ui` → `launch` → domain packages → helpers. No package below `ui` imports Fyne, so the whole core is tested without a display or C compiler.
+
+## Start sequence
+
+```text
+UI "Start OBS"
+ └─ launch.Service.Start
+     ├─ obsconfig: ensure OBS profile and scene collection exist
+     ├─ assets: rebase media paths if the assets folder moved
+     ├─ backup configuration if a newer OBS version starts for the first time
+     ├─ plugin: resolve plugins for OBS version and platform, download if needed
+     ├─ obsruntime.Backend.Prepare
+     │    Windows: junction <obs>/config -> space/obs-config, plugin tree in run/<id>,
+     │             obs64.exe --portable --disable-updater --profile --collection
+     │    Linux:   flatpak extensions + plugin manager state,
+     │             flatpak run --command=env … XDG_CONFIG_HOME=… obs …
+     ├─ start process, record last use of version and profile
+     └─ wait in background; afterwards remove junction and run/<id>
+```
+
+## Design decisions
+
+**Portable mode plus junction (Windows).** OBS supports a portable configuration next to its binaries but no configurable configuration directory. A directory junction redirects that location into the active space for the duration of one session. Junctions, unlike symbolic links, do not require administrator rights or Developer Mode. `fsutil.RemoveTree` never descends into links, so deleting an OBS version cannot delete user data; a test covers this.
+
+**One Flatpak installation per version (Linux).** Flatpak deploys one commit per application and installation. Separate installations (selected with `FLATPAK_USER_DIR`) keep versions independent at the cost of disk space for duplicated runtimes. The OBS version of a Flathub commit is read with `flatpak remote-info --commit` and cached, because commits are immutable.
+
+**Plugin trees per launch.** Plugins are stored once in a normalised layout and hard-linked into a temporary directory in the layout the started OBS version expects: per module in `OBS_PLUGINS_PATH` for OBS 33 and later, flat binaries plus `OBS_PLUGINS_DATA_PATH` before. Plugins not selected in a launch profile are therefore not visible to OBS, and the OBS installation stays untouched.
+
+**Spaces.** All OBS configuration of a person lives in a space. Guest mode is a second space, which makes complete removal a single directory deletion.
+
+**Path rebasing instead of relative paths.** OBS stores absolute paths. Instead of patching OBS, scene collections are rewritten when the assets folder moves and on export/import. Documents are processed generically with `json.Number`, so no OBS schema knowledge is required and values round-trip exactly.
+
+**No custom crypto.** Exports use the age format. The only project-specific part is the key encoding (base32 plus checksum), which carries no cryptographic responsibility.
+
+## Testing
+
+- Unit tests cover every core package, including archive traversal, link-safe deletion, layout detection, plugin trees for both OBS layouts, path rebasing, export/import round trips with and without encryption, Flatpak output parsing and the complete start sequence with a fake backend.
+- `internal/ui/translations` checks that every UI string has a translation in every language file, without building the GUI.
+- CI runs the tests on Linux and Windows and builds release binaries for both platforms.

@@ -1,0 +1,47 @@
+# Security
+
+This page describes what StudioLauncher protects, how, and where its limits are. Vulnerabilities should be reported privately as described in [SECURITY.md](https://github.com/StudioLauncher/StudioLauncher/blob/main/SECURITY.md).
+
+## Encrypted exports
+
+### Goal
+
+An exported profile can contain stream keys and account tokens. The file is often transported over untrusted channels (USB sticks, e-mail, cloud storage) and stored on shared computers. Opening it must require **the file and a key that lives somewhere else** – typically on the owner's phone – and nobody else, including the StudioLauncher project, must be able to recover the key.
+
+### Design
+
+- On export, StudioLauncher generates **120 random bits** with the operating system's cryptographic random number generator.
+- The bits are encoded with the RFC 4648 base32 alphabet into 24 characters. Four checksum characters (20 bits of SHA-256 over a domain tag and the key) are appended, so typing errors are detected before decryption. The key is shown in seven groups of four characters, e.g. `K7QF-2MXA-…`.
+- The key is shown once, as text and as QR code. The QR code contains plain text ("StudioLauncher", the file name and the key), so any camera app can read and copy it without a special app. StudioLauncher never writes the key to disk or to the log.
+- The archive is encrypted with [age](https://age-encryption.org) using a scrypt recipient with the 24 key characters as passphrase. age provides authenticated encryption (ChaCha20-Poly1305 in 64 KiB chunks); a modified file is rejected.
+- The scrypt work factor is 2<sup>15</sup>. Key stretching is not what protects a 120 bit random key – exhaustive search is infeasible regardless – so a low work factor keeps decryption fast on slow guest computers.
+
+### Why not a TOTP authenticator?
+
+Authenticator apps produce six-digit codes from a secret that never leaves the phone. To check such a code, the verifying side needs the same secret; without a server it would have to be stored in the file itself, and a six-digit code alone has only 20 bits and can be guessed offline in seconds. A TOTP code therefore cannot serve as decryption key for an offline file. Storing a high-entropy key on the phone (via QR code) achieves the intended "file plus phone" property without these weaknesses.
+
+### Unencrypted exports
+
+Unencrypted exports are plain ZIP files. StudioLauncher asks for explicit confirmation and explains that stream keys and passwords become readable.
+
+## Downloads
+
+| Download | Integrity check |
+|---|---|
+| OBS for Windows | HTTPS from GitHub; SHA-256 from the GitHub release asset digest or, for older releases, from the checksum list in the official release notes |
+| OBS for Linux | Flatpak verifies Flathub's signed OSTree commits |
+| Plugins (ZIP) | HTTPS only; SHA-256 from the catalog is mandatory. The catalog generator downloads each artifact once, records its digest and verifies its layout |
+| Plugins (Flatpak) | Verified by Flatpak |
+| Plugin catalog | HTTPS from GitHub Pages; changes reach users only through reviewed pull requests |
+
+Archives are extracted with protection against path traversal ("zip slip") and size limits; symbolic links in archives are ignored.
+
+## Guest mode clean-up
+
+Removing a guest space deletes the guest's OBS configuration (including stream keys), scene collections, assets and the private data and cache folders OBS used during the session. On Linux, `~/.var/app/com.obsproject.Studio` is removed as well if it was created by the guest session.
+
+Limits: StudioLauncher cannot remove data written outside its control, such as files a guest saved elsewhere (recordings in a folder chosen in OBS), drivers or system components installed separately, web browser sessions opened from OBS docks, or data recovered with forensic tools from the storage medium. Deletion uses the regular file system functions.
+
+## Process isolation
+
+StudioLauncher starts OBS with the permissions of the current user. It needs no administrator rights and does not change system settings. Only one instance may use a data directory at a time (operating system file lock).

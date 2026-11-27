@@ -26,9 +26,9 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@v7
         with:
           go-version: stable
 
@@ -44,7 +44,7 @@ jobs:
           [ -f go.sum ] || go mod tidy
           go run ./tools/catalog-gen -sources catalog/sources.json -out catalog/plugins.json
 
-      - uses: peter-evans/create-pull-request@v7
+      - uses: peter-evans/create-pull-request@v8
         with:
           add-paths: catalog/plugins.json
           branch: automation/plugin-catalog

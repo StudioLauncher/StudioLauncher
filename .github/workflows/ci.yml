@@ -1,0 +1,91 @@
+# Continuous integration: formatting, static analysis, tests on both target
+# platforms and development builds for every push and pull request.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+
+      - name: Install GUI build dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgl1-mesa-dev xorg-dev
+
+      - name: Check go.mod and go.sum
+        run: |
+          if [ ! -f go.sum ]; then
+            echo "::warning::go.sum is missing. Run 'go mod tidy' locally and commit go.sum."
+            go mod tidy
+          else
+            go mod tidy
+            git diff --exit-code go.mod go.sum || { echo "::error::go.mod/go.sum are not tidy. Run 'go mod tidy'."; exit 1; }
+          fi
+
+      - name: Check formatting
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then echo "::error::Run gofmt on: $unformatted"; exit 1; fi
+
+      - name: go vet
+        run: go vet ./...
+
+      - uses: golangci/golangci-lint-action@v8
+        with:
+          version: latest
+
+      - name: Validate plugin catalog
+        run: go test ./internal/plugin/ -run TestShippedCatalog -v
+
+  test:
+    name: Test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      CI: "1"
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+
+      - name: Resolve modules
+        shell: bash
+        run: |
+          [ -f go.sum ] || go mod tidy
+          go mod download
+
+      # The core packages are pure Go; the GUI package is excluded here and
+      # compiled by the build jobs, which provide a C toolchain.
+      - name: Test
+        shell: bash
+        run: go test -count=1 $(go list ./... | grep -v '/internal/ui$' | grep -v '/cmd/')
+
+  build:
+    name: Build
+    needs: [lint, test]
+    uses: ./.github/workflows/build.yml
+    with:
+      version: 0.0.0-dev.${{ github.run_number }}
+      retention-days: 7

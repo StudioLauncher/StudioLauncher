@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/StudioLauncher/StudioLauncher/security/advisories/new
+    about: Please report security issues privately.
+  - name: Documentation
+    url: https://studiolauncher.github.io/StudioLauncher/
+    about: User guide and reference.

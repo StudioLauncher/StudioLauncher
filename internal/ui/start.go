@@ -1,0 +1,76 @@
+package ui
+
+import (
+	"fmt"
+	"log/slog"
+	"strings"
+
+	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/dialog"
+)
+
+// startSelected starts OBS with the selected launch profile and version.
+// The launcher window is hidden while OBS runs and shown again afterwards.
+func (a *App) startSelected() {
+	if a.running != nil {
+		a.showInfo(T("start.title", "Start OBS"), T("start.running", "OBS is already running."))
+		return
+	}
+	prof, ok := a.currentProfile()
+	if !ok {
+		return
+	}
+	inst, ok := a.svc.Runtimes.Get(a.st.SelectedVersion)
+	if !ok {
+		a.showInfo(T("start.title", "Start OBS"), T("start.noversion", "Select an installed OBS version first."))
+		return
+	}
+	if strings.TrimSpace(prof.OBSProfile) == "" || strings.TrimSpace(prof.SceneCollection) == "" {
+		a.showInfo(T("start.title", "Start OBS"), T("start.incomplete", "Select an OBS profile and a scene collection first."))
+		return
+	}
+	a.st.LastProfile[a.space.ID] = prof.ID
+	a.saveState()
+
+	pd := newProgressDialog(a.win, T("start.title", "Start OBS"), T("start.preparing", "Preparing OBS..."))
+	sp := a.space
+	go func() {
+		sess, err := a.svc.Start(pd.Context(), &sp, prof, inst, func(name string, done, total int64) {
+			pd.Update(byteProgress(Tf("start.plugin", "Downloading plugin {{.Name}}", map[string]any{"Name": name}), done, total), done, total)
+		})
+		pd.Close()
+		if err != nil {
+			fyne.Do(func() { a.showError(fmt.Errorf("%s: %w", T("start.failed", "OBS could not be started"), err)) })
+			return
+		}
+		fyne.Do(func() {
+			a.space = sp
+			a.running = sess
+			if len(sess.Warnings) > 0 {
+				// The window is about to be hidden; a system notification
+				// makes the user aware of skipped plugins right away.
+				a.fa.SendNotification(fyne.NewNotification(T("start.warnings", "Notes on the last start"), strings.Join(sess.Warnings, "\n")))
+			}
+			a.win.Hide()
+		})
+
+		if err := sess.Wait(); err != nil {
+			slog.Warn("session cleanup incomplete", "err", err)
+		}
+
+		fyne.Do(func() {
+			a.running = nil
+			a.win.Show()
+			a.win.RequestFocus()
+			a.reloadInstalled()
+			a.reloadProfiles()
+			a.view.refreshAll()
+			if len(sess.Warnings) > 0 {
+				dialog.ShowInformation(T("start.warnings", "Notes on the last start"), strings.Join(sess.Warnings, "\n"), a.win)
+			}
+			if a.space.IsGuest() {
+				a.offerGuestCleanup(false)
+			}
+		})
+	}()
+}

@@ -1,0 +1,140 @@
+# Reusable build workflow. It is called by ci.yml (development builds) and by
+# release.yml (release artifacts) so that both produce identical binaries.
+#
+# The GUI toolkit (Fyne) uses OpenGL through CGO, therefore every platform is
+# built natively on its own runner with a C compiler:
+#   - Windows: MinGW-w64 (UCRT) from MSYS2
+#   - Linux:   GCC in a Debian 12 container, which keeps the glibc baseline
+#              low (2.36) so the binary runs on all current distributions.
+name: Build
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Version string embedded into the binaries (without "v").
+        type: string
+        required: true
+      retention-days:
+        type: number
+        default: 14
+    secrets:
+      WINDOWS_CERTIFICATE_PFX_BASE64:
+        required: false
+      WINDOWS_CERTIFICATE_PASSWORD:
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  PKG: github.com/StudioLauncher/StudioLauncher/internal/buildinfo
+
+jobs:
+  windows:
+    name: Windows x64
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+          cache: true
+
+      - name: Install MinGW-w64
+        id: msys2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: mingw-w64-ucrt-x86_64-gcc
+          update: false
+
+      - name: Put the C compiler on PATH
+        shell: pwsh
+        run: Add-Content $env:GITHUB_PATH "${{ steps.msys2.outputs.msys2-location }}\ucrt64\bin"
+
+      - name: Resolve modules
+        shell: pwsh
+        run: |
+          if (-not (Test-Path go.sum)) { go mod tidy }
+          go mod download
+
+      - name: Build
+        shell: pwsh
+        env:
+          CGO_ENABLED: "1"
+          VERSION: ${{ inputs.version }}
+        run: |
+          $pkg = $env:PKG
+          $date = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+          $ldflags = "-s -w -H=windowsgui -X ${pkg}.Version=$($env:VERSION) -X ${pkg}.Commit=$($env:GITHUB_SHA) -X ${pkg}.Date=$date"
+          New-Item -ItemType Directory -Force dist | Out-Null
+          go build -trimpath -ldflags "$ldflags" -o "dist/StudioLauncher-$env:VERSION-windows-x64.exe" ./cmd/studiolauncher
+
+      # Authenticode signing is optional. It runs when the repository has the
+      # secrets WINDOWS_CERTIFICATE_PFX_BASE64 and WINDOWS_CERTIFICATE_PASSWORD.
+      - name: Sign executable
+        shell: pwsh
+        env:
+          CERT_B64: ${{ secrets.WINDOWS_CERTIFICATE_PFX_BASE64 }}
+          CERT_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          if (-not $env:CERT_B64) { Write-Host "No signing certificate configured; skipping."; exit 0 }
+          $pfx = Join-Path $env:RUNNER_TEMP "cert.pfx"
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:CERT_B64))
+          $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Recurse -Filter signtool.exe |
+            Where-Object { $_.FullName -match "\\x64\\" } | Sort-Object FullName -Descending | Select-Object -First 1
+          & $signtool.FullName sign /fd SHA256 /td SHA256 /tr http://timestamp.digicert.com /f $pfx /p $env:CERT_PASSWORD (Get-ChildItem dist\*.exe).FullName
+          Remove-Item $pfx
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studiolauncher-windows-x64
+          path: dist/*
+          retention-days: ${{ inputs.retention-days }}
+          if-no-files-found: error
+
+  linux:
+    name: Linux x86_64
+    runs-on: ubuntu-latest
+    container: debian:bookworm
+    steps:
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git gcc libc6-dev pkg-config \
+            libgl1-mesa-dev libx11-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev libxxf86vm-dev
+
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+          cache: true
+
+      - name: Resolve modules
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          [ -f go.sum ] || go mod tidy
+          go mod download
+
+      - name: Build
+        env:
+          CGO_ENABLED: "1"
+          VERSION: ${{ inputs.version }}
+        run: |
+          date="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          ldflags="-s -w -X ${PKG}.Version=${VERSION} -X ${PKG}.Commit=${GITHUB_SHA} -X ${PKG}.Date=${date}"
+          mkdir -p dist/StudioLauncher
+          go build -trimpath -ldflags "$ldflags" -o dist/StudioLauncher/studiolauncher ./cmd/studiolauncher
+          cp LICENSE COPYING README.md dist/StudioLauncher/
+          tar -C dist -czf "dist/StudioLauncher-${VERSION}-linux-x86_64.tar.gz" StudioLauncher
+          rm -rf dist/StudioLauncher
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studiolauncher-linux-x86_64
+          path: dist/*
+          retention-days: ${{ inputs.retention-days }}
+          if-no-files-found: error

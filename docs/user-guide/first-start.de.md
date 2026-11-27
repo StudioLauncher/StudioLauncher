@@ -1,0 +1,27 @@
+# Erster Start
+
+Beim ersten Start ist noch keine OBS-Version installiert. StudioLauncher zeigt einen Willkommensbildschirm mit der Liste der verfügbaren Versionen; die neueste stabile Version ist vorausgewählt.
+
+1. Version wählen und **OBS Studio herunterladen** anklicken.
+2. Ist auf dem Computer bereits OBS eingerichtet, wird **Meine vorhandenen OBS-Profile und Szenensammlungen übernehmen** angeboten und ist aktiviert. Die vorhandene Einrichtung wird kopiert, nicht verschoben; das regulär installierte OBS funktioniert unverändert weiter.
+3. Nach dem Download öffnet sich das Hauptfenster mit einem ersten Startprofil.
+
+Unter Linux lädt die erste Installation das OBS-Flatpak samt Laufzeitumgebung. Je nach Verbindung dauert das einige Minuten.
+
+## Hauptfenster
+
+| Bereich | Zweck |
+|---|---|
+| Linke Spalte | Liste der [Startprofile](profiles.md) mit Schaltflächen zum Anlegen, Duplizieren und Löschen |
+| Rechte Spalte | Einstellungen des gewählten Startprofils: Name, OBS-Profil, Szenensammlung, [Plugins](plugins.md), [Assets-Ordner](assets.md) |
+| Unten links | **Beenden** |
+| Unten Mitte | **Import / Export** und **Gast** |
+| Unten rechts | Auswahl der OBS-Version und **OBS starten** |
+
+Ist eine neuere OBS-Version verfügbar, erscheint über den Spalten ein Hinweis mit **Jetzt aktualisieren**. Siehe [OBS-Versionen](versions.md).
+
+## OBS starten
+
+**OBS starten** startet die gewählte OBS-Version mit dem gewählten Startprofil. Solange OBS läuft, ist das Launcher-Fenster ausgeblendet; es erscheint wieder, sobald OBS geschlossen wird. Über das Symbol im Infobereich (sofern die Desktop-Umgebung eines anbietet) lässt es sich auch vorher anzeigen.
+
+StudioLauncher merkt sich das zuletzt genutzte Startprofil und die zuletzt genutzte OBS-Version.

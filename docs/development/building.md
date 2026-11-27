@@ -3,7 +3,7 @@
 ## Requirements
 
 - Go (current stable release, at least the version in `go.mod`)
-- A C compiler for the GUI toolkit (Fyne uses OpenGL through CGO)
+- A C compiler for the GUI toolkit (Fyne uses OpenGL through CGO; on Linux the GLFW 3.4 backend is built for X11 and Wayland, so headers for both are needed)
 
 === "Windows"
 
@@ -18,13 +18,13 @@
 === "Debian / Ubuntu"
 
     ```sh
-    sudo apt install gcc pkg-config libgl1-mesa-dev xorg-dev
+    sudo apt install gcc pkg-config libgl1-mesa-dev libwayland-dev libxkbcommon-dev xorg-dev
     ```
 
 === "Fedora"
 
     ```sh
-    sudo dnf install gcc libXcursor-devel libXrandr-devel mesa-libGL-devel libXi-devel libXinerama-devel libXxf86vm-devel
+    sudo dnf install gcc libXcursor-devel libXrandr-devel mesa-libGL-devel libXi-devel libXinerama-devel libXxf86vm-devel wayland-devel libxkbcommon-devel
     ```
 
 ## First checkout

@@ -27,7 +27,7 @@ jobs:
           go-version: stable
 
       - name: Install GUI build dependencies
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgl1-mesa-dev xorg-dev
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgl1-mesa-dev libwayland-dev libxkbcommon-dev xorg-dev
 
       - name: Check go.mod and go.sum
         run: |

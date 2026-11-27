@@ -6,6 +6,8 @@
 #   - Windows: MinGW-w64 (UCRT) from MSYS2
 #   - Linux:   GCC in a Debian 12 container, which keeps the glibc baseline
 #              low (2.36) so the binary runs on all current distributions.
+#              GLFW 3.4 compiles its X11 and Wayland backends, so both sets of
+#              development headers are installed.
 name: Build
 
 on:
@@ -104,7 +106,7 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends ca-certificates git gcc libc6-dev pkg-config \
-            libgl1-mesa-dev libx11-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev libxxf86vm-dev
+            libgl1-mesa-dev libx11-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev libxxf86vm-dev libwayland-dev libxkbcommon-dev
 
       - uses: actions/checkout@v5
 

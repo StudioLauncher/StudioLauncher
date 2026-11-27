@@ -1,4 +1,344 @@
 {
   "schema": 1,
-  "plugins": []
+  "generated": "2026-11-27T22:55:38Z",
+  "plugins": [
+    {
+      "id": "advanced-scene-switcher",
+      "name": "Advanced Scene Switcher",
+      "module": "advanced-scene-switcher",
+      "author": "WarmUpTill",
+      "homepage": "https://github.com/WarmUpTill/SceneSwitcher",
+      "license": "GPL-2.0",
+      "description": {
+        "de": "Automatisiert Szenenwechsel und viele weitere Abläufe anhand einstellbarer Bedingungen.",
+        "en": "Automates scene switching and many other tasks based on configurable conditions."
+      },
+      "releases": [
+        {
+          "version": "1.37.2",
+          "published": "2026-11-01T18:29:40Z",
+          "obs_min": "30.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/WarmUpTill/SceneSwitcher/releases/download/1.37.2/advanced-scene-switcher-1.37.2-windows-x64-obs32.zip",
+              "sha256": "04f7637265ef0966025bcd2a97a20f328dafc7773568b05ec74f77b6d86bc692",
+              "size": 161164347
+            },
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.SceneSwitcher"
+            }
+          ]
+        },
+        {
+          "version": "1.37.0",
+          "published": "2026-10-28T16:19:54Z",
+          "obs_min": "30.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/WarmUpTill/SceneSwitcher/releases/download/1.37.0/advanced-scene-switcher-1.37.0-windows-x64-obs32.zip",
+              "sha256": "c2683b5264ca403ef2920569bd5764f5001baac7f7ab7c137b4d8360ae197999",
+              "size": 161185429
+            }
+          ]
+        },
+        {
+          "version": "1.36.1",
+          "published": "2026-08-07T17:58:16Z",
+          "obs_min": "30.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/WarmUpTill/SceneSwitcher/releases/download/1.36.1/advanced-scene-switcher-1.36.1-windows-x64-portable.zip",
+              "sha256": "8a7f5fd705863c0cf239f294a0877a7cf0094c0ee053fb420fc527bd5b7a8cc4",
+              "size": 158521126
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "background-removal",
+      "name": "Background Removal",
+      "module": "obs-backgroundremoval",
+      "author": "Locaal AI",
+      "homepage": "https://github.com/locaal-ai/obs-backgroundremoval",
+      "license": "GPL-2.0",
+      "description": {
+        "de": "Entfernt oder verwischt den Hintergrund eines Kamerabilds ohne Greenscreen.",
+        "en": "Removes or blurs the background of a camera image without a green screen."
+      },
+      "releases": [
+        {
+          "version": "1.4.1",
+          "published": "2026-07-26T07:35:21Z",
+          "obs_min": "30.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/royshil/obs-backgroundremoval/releases/download/1.4.1/obs-backgroundremoval-1.4.1-windows-x64.zip",
+              "sha256": "7f9c0118c348111bf384c71e23fd056fd26e999bce90132d91db3017c6fa1b94",
+              "size": 49813325
+            },
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.BackgroundRemoval"
+            }
+          ]
+        },
+        {
+          "version": "1.3.7",
+          "published": "2026-02-25T22:22:35Z",
+          "obs_min": "30.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/royshil/obs-backgroundremoval/releases/download/1.3.7/obs-backgroundremoval-1.3.7-windows-x64.zip",
+              "sha256": "0cd3a4973c9233ad9556dbef47ee03467b94a54464105d4412010feeb3037b27",
+              "size": 76186158
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "distroav",
+      "name": "DistroAV (NDI)",
+      "module": "distroav",
+      "author": "DistroAV",
+      "homepage": "https://github.com/DistroAV/DistroAV",
+      "license": "GPL-2.0",
+      "description": {
+        "de": "Sendet und empfängt Video per NDI über das Netzwerk. Benötigt die NDI-Laufzeit von NDI.",
+        "en": "Sends and receives video over the network with NDI. Requires the NDI runtime from NDI."
+      },
+      "releases": [
+        {
+          "version": "6.2.2",
+          "published": "2026-10-14T19:38:22Z",
+          "obs_min": "31.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/DistroAV/DistroAV/releases/download/6.2.2/distroav-6.2.2-windows-x64-portable.zip",
+              "sha256": "fae95a46683c7326c14dcc1d8c2782e4f0b510db99e0ea423e6a07142c3ceb6b",
+              "size": 2966658
+            },
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.DistroAV"
+            }
+          ]
+        },
+        {
+          "version": "6.2.1",
+          "published": "2026-04-24T16:01:02Z",
+          "obs_min": "31.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/DistroAV/DistroAV/releases/download/6.2.1/distroav-6.2.1-windows-x64-portable.zip",
+              "sha256": "aefea7d559c898abaf1e2f0faeb569168ce4bb43bc0e9451d2b7dda37af308f7",
+              "size": 1406024
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "move-transition",
+      "name": "Move Transition",
+      "module": "move-transition",
+      "author": "Exeldro",
+      "homepage": "https://github.com/exeldro/obs-move-transition",
+      "license": "GPL-2.0",
+      "description": {
+        "de": "Animierte Übergänge und Filter, die Quellen zwischen Szenen verschieben, skalieren und überblenden.",
+        "en": "Animated transitions and filters that move, resize and fade sources between scenes."
+      },
+      "releases": [
+        {
+          "version": "3.2.2",
+          "published": "2026-11-14T16:56:22Z",
+          "obs_min": "30.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/exeldro/obs-move-transition/releases/download/3.2.2/move-transition-3.2.2-windows-OBS33.zip",
+              "sha256": "a7b14030bf525024644e0510fb4254db40c46378358adaac3a68cd23d7e99f8e",
+              "size": 1709434
+            },
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.MoveTransition"
+            }
+          ]
+        },
+        {
+          "version": "3.2.1",
+          "published": "2026-02-10T20:12:38Z",
+          "obs_min": "30.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/exeldro/obs-move-transition/releases/download/3.2.1/move-transition-3.2.1-windows-programdata.zip",
+              "sha256": "54bdd712e10f88fc66ea4abfe25503e3080da66a4afe964b924af38ed7079cc8",
+              "size": 1685403
+            }
+          ]
+        },
+        {
+          "version": "3.2.0",
+          "published": "2025-11-22T20:01:20Z",
+          "obs_min": "30.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/exeldro/obs-move-transition/releases/download/3.2.0/move-transition-3.2.0-windows-programdata.zip",
+              "sha256": "0cd452e838f2e8c53946f376cba554d4a34b8a374d7b69ba1c12ec565d32a39f",
+              "size": 1657237
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shaderfilter",
+      "name": "Shader Filter",
+      "module": "obs-shaderfilter",
+      "author": "Exeldro",
+      "homepage": "https://github.com/exeldro/obs-shaderfilter",
+      "license": "GPL-2.0",
+      "description": {
+        "de": "Wendet eigene Shader-Effekte auf Quellen an.",
+        "en": "Applies custom shader effects to sources."
+      },
+      "releases": [
+        {
+          "version": "2.6.1",
+          "published": "2026-10-24T19:08:51Z",
+          "obs_min": "30.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/exeldro/obs-shaderfilter/releases/download/2.6.1/obs-shaderfilter-2.6.1-windows.zip",
+              "sha256": "bdb5af0c8d6afb9b488a0dd4235a26786c221fb01d9082786e51aceb0deae37d",
+              "size": 4795506
+            },
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.Shaderfilter"
+            }
+          ]
+        },
+        {
+          "version": "2.6.0",
+          "published": "2025-12-27T10:36:54Z",
+          "obs_min": "30.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/exeldro/obs-shaderfilter/releases/download/2.6.0/obs-shaderfilter-2.6.0-windows.zip",
+              "sha256": "0e75fc5f2523befd9c66c0adb14f9c838cc0cd705b32487e121abb03ad2f2486",
+              "size": 4799763
+            }
+          ]
+        },
+        {
+          "version": "2.5.1",
+          "published": "2025-07-12T09:55:45Z",
+          "obs_min": "30.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/exeldro/obs-shaderfilter/releases/download/2.5.1/obs-shaderfilter-2.5.1-windows.zip",
+              "sha256": "3ba34cb27bd371256932004c9e715180cec098a2dfad42a5e407c2304f557ecf",
+              "size": 4776181
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "source-record",
+      "name": "Source Record",
+      "module": "source-record",
+      "author": "Exeldro",
+      "homepage": "https://github.com/exeldro/obs-source-record",
+      "license": "GPL-2.0",
+      "description": {
+        "de": "Nimmt einzelne Quellen oder Szenen zusätzlich zur Hauptaufnahme auf.",
+        "en": "Records individual sources or scenes in addition to the main recording."
+      },
+      "releases": [
+        {
+          "version": "0.5.0",
+          "published": "2026-11-07T10:00:57Z",
+          "obs_min": "30.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/exeldro/obs-source-record/releases/download/0.5.0/source-record-0.5.0-windows-OBS33.zip",
+              "sha256": "76dace28442d8cbcd41635b2f9833ae26d16ee4886e49875728ae364f8436443",
+              "size": 198220
+            },
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.SourceRecord"
+            }
+          ]
+        },
+        {
+          "version": "0.4.8",
+          "published": "2026-03-26T21:21:48Z",
+          "obs_min": "30.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/exeldro/obs-source-record/releases/download/0.4.8/source-record-0.4.8-windows.zip",
+              "sha256": "c2e461afc42746bb8f1861f0aaef63c42f5cc436b55da1a21b3b07bc6d014074",
+              "size": 356380
+            }
+          ]
+        },
+        {
+          "version": "0.4.7",
+          "published": "2026-02-28T20:39:51Z",
+          "obs_min": "30.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/exeldro/obs-source-record/releases/download/0.4.7/source-record-0.4.7-windows.zip",
+              "sha256": "84a84ccfdde7e7cf605a891dc411ef155cacb19cbc4430afd543275954c5eb07",
+              "size": 362082
+            }
+          ]
+        }
+      ]
+    }
+  ]
 }

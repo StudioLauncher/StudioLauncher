@@ -20,34 +20,37 @@ import (
 func usedKeys(t *testing.T) map[string]string {
 	t.Helper()
 	fset := token.NewFileSet()
-	pkgs, err := parser.ParseDir(fset, "..", func(fi os.FileInfo) bool {
-		return !strings.HasSuffix(fi.Name(), "_test.go")
-	}, 0)
+	files, err := filepath.Glob(filepath.Join("..", "*.go"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	keys := map[string]string{}
-	for _, pkg := range pkgs {
-		for name, f := range pkg.Files {
-			ast.Inspect(f, func(n ast.Node) bool {
-				call, ok := n.(*ast.CallExpr)
-				if !ok || len(call.Args) < 2 {
-					return true
-				}
-				id, ok := call.Fun.(*ast.Ident)
-				if !ok || (id.Name != "T" && id.Name != "Tf") {
-					return true
-				}
-				lit, ok := call.Args[0].(*ast.BasicLit)
-				if !ok || lit.Kind != token.STRING {
-					t.Errorf("%s: translation key must be a string literal", fset.Position(call.Pos()))
-					return true
-				}
-				k, _ := strconv.Unquote(lit.Value)
-				keys[k] = filepath.Base(name)
-				return true
-			})
+	for _, name := range files {
+		if strings.HasSuffix(name, "_test.go") {
+			continue
 		}
+		f, err := parser.ParseFile(fset, name, nil, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ast.Inspect(f, func(n ast.Node) bool {
+			call, ok := n.(*ast.CallExpr)
+			if !ok || len(call.Args) < 2 {
+				return true
+			}
+			id, ok := call.Fun.(*ast.Ident)
+			if !ok || (id.Name != "T" && id.Name != "Tf") {
+				return true
+			}
+			lit, ok := call.Args[0].(*ast.BasicLit)
+			if !ok || lit.Kind != token.STRING {
+				t.Errorf("%s: translation key must be a string literal", fset.Position(call.Pos()))
+				return true
+			}
+			k, _ := strconv.Unquote(lit.Value)
+			keys[k] = filepath.Base(name)
+			return true
+		})
 	}
 	return keys
 }

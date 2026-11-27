@@ -170,7 +170,7 @@ func (r Root) EnsureSceneCollection(name string) (SceneCollection, error) {
 
 // Exists reports whether the root contains any OBS data.
 func (r Root) Exists() bool {
-	fi, err := os.Stat(filepath.Join(string(r), "basic"))
+	fi, err := os.Stat(filepath.Join(string(r), "basic")) //nolint:gosec // G703: r is a configuration directory chosen by the application, not untrusted input
 	return err == nil && fi.IsDir()
 }
 

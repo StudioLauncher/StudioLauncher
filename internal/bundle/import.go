@@ -246,7 +246,9 @@ func importCollection(f *zip.File, root obsconfig.Root, fromToken func(string) (
 		return "", err
 	}
 	data, err := io.ReadAll(io.LimitReader(rc, maxMetadataSize))
-	rc.Close()
+	if closeErr := rc.Close(); err == nil {
+		err = closeErr
+	}
 	if err != nil {
 		return "", err
 	}

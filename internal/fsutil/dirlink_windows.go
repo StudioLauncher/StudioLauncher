@@ -34,7 +34,7 @@ func LinkDir(target, link string) error {
 	}
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		return fmt.Errorf("create junction %s -> %s: %v: %s", link, target, err, strings.TrimSpace(string(out)))
+		return fmt.Errorf("create junction %s -> %s: %w: %s", link, target, err, strings.TrimSpace(string(out)))
 	}
 	return nil
 }

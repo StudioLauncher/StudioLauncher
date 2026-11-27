@@ -1,5 +1,7 @@
 # Code scanning of private repositories requires GitHub Advanced Security;
-# while the repository is private the analysis is skipped.
+# while the repository is private the analysis is skipped without starting a
+# runner. Scheduled runs carry no repository information in their event and
+# are skipped as well; pushes and pull requests cover the code.
 name: CodeQL
 
 on:
@@ -14,20 +16,8 @@ permissions:
   contents: read
 
 jobs:
-  visibility:
-    name: Check repository visibility
-    runs-on: ubuntu-latest
-    outputs:
-      private: ${{ steps.vis.outputs.private }}
-    steps:
-      - id: vis
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: echo "private=$(gh api "repos/${GITHUB_REPOSITORY}" --jq .private)" >> "$GITHUB_OUTPUT"
-
   analyze:
-    needs: visibility
-    if: needs.visibility.outputs.private == 'false'
+    if: github.event.repository.private == false
     runs-on: ubuntu-latest
     permissions:
       security-events: write

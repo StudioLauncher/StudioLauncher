@@ -36,7 +36,7 @@ func Setup(dir string, debug bool) (io.Closer, error) {
 		}
 		_ = os.Rename(from, base+"."+strconv.Itoa(i))
 	}
-	f, err := os.OpenFile(base, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
+	f, err := os.OpenFile(base, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
 	if err != nil {
 		return nil, err
 	}

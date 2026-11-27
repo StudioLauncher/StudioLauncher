@@ -171,7 +171,9 @@ func TestWrongKey(t *testing.T) {
 	if _, err := Export(f, ExportOptions{Space: sp, Profile: prof, Key: &k1}); err != nil {
 		t.Fatal(err)
 	}
-	f.Close()
+	if err := f.Close(); err != nil {
+		t.Fatal(err)
+	}
 	guest, _ := space.Store{Dir: t.TempDir()}.NewGuest("x")
 	if _, err := Import(file, &k2, guest); !errors.Is(err, ErrWrongKey) {
 		t.Fatalf("expected ErrWrongKey, got %v", err)

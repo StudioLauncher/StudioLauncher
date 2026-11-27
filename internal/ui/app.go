@@ -17,6 +17,7 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/app"
+	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/storage"
 	"fyne.io/fyne/v2/theme"
@@ -94,7 +95,6 @@ func Run(svc *launch.Service, backendErr error) {
 	a.space = sp
 	svc.CleanupStale()
 
-	a.win.SetMainMenu(a.buildMenu())
 	a.setupTray()
 	a.view = newMainView(a)
 	a.reloadInstalled()
@@ -110,10 +110,10 @@ func Run(svc *launch.Service, backendErr error) {
 // showAppropriateView shows the welcome screen until OBS is installed.
 func (a *App) showAppropriateView() {
 	if len(a.installed) == 0 {
-		a.win.SetContent(a.welcomeView())
+		a.win.SetContent(container.NewBorder(a.headerBar(false), nil, nil, nil, a.welcomeView()))
 		return
 	}
-	a.win.SetContent(a.view.root)
+	a.win.SetContent(container.NewBorder(a.headerBar(true), nil, nil, nil, a.view.root))
 	a.view.refreshAll()
 }
 
@@ -199,15 +199,19 @@ func (a *App) saveProfiles() {
 func (a *App) backgroundRefresh() {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	if err := a.svc.RefreshCatalog(ctx, a.st.ExtraCatalogs); err != nil {
-		slog.Info("catalog refresh incomplete", "err", err)
-	}
-	fyne.Do(func() {
-		if a.view != nil {
-			a.view.refreshPlugins()
-		}
-	})
+	// The OBS version list comes first: it is what the welcome screen waits
+	// for. Catalogs are only fetched when the user configured extra sources.
 	a.refreshAvailable(ctx)
+	if len(a.st.ExtraCatalogs) > 0 {
+		if err := a.svc.RefreshCatalog(ctx, a.st.ExtraCatalogs); err != nil {
+			slog.Info("catalog refresh incomplete", "err", err)
+		}
+		fyne.Do(func() {
+			if a.view != nil {
+				a.view.refreshPlugins()
+			}
+		})
+	}
 }
 
 func (a *App) refreshAvailable(ctx context.Context) {

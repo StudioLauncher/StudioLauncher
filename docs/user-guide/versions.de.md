@@ -13,18 +13,18 @@ Wird eine noch nicht installierte Version gewählt, bietet StudioLauncher den Do
 
 ## Updates
 
-StudioLauncher sucht beim Start und höchstens alle sechs Stunden nach neuen OBS-Versionen (Menü **OBS → Nach Updates suchen** prüft sofort). Gibt es eine Version, die neuer ist als alle installierten, erscheint ein Hinweis:
+StudioLauncher sucht beim Start und höchstens alle sechs Stunden nach neuen OBS-Versionen (**Nach Updates suchen** oben rechts prüft sofort). Gibt es eine Version, die neuer ist als alle installierten, erscheint ein Hinweis:
 
 - **Jetzt aktualisieren** lädt die neue Version herunter und wählt sie aus. Alle Startprofile funktionieren weiter.
 - **Später** blendet den Hinweis aus, bis die nächste Version erscheint.
 
 Ältere Versionen bleiben installiert; ein Zurückwechseln ist jederzeit möglich. Nach einem Update ist die neue Version vorausgewählt, solange keine andere gewählt wird.
 
-Vorabversionen (Beta, Release Candidate) werden nur angeboten, wenn sie unter **Extras → Einstellungen** aktiviert sind.
+Vorabversionen (Beta, Release Candidate) werden nur angeboten, wenn sie unter **Einstellungen** (oben rechts) aktiviert sind.
 
 ## Versionen entfernen
 
-**OBS → OBS-Versionen bereinigen** listet die installierten Versionen mit dem Datum der letzten Nutzung und dem belegten Speicherplatz. Zu entfernende Versionen auswählen und zweimal bestätigen; das Löschen ist endgültig. Profile, Szenensammlungen und Assets bleiben unberührt; entfernte Versionen lassen sich später erneut herunterladen.
+**Versionen bereinigen** oben rechts listet die installierten Versionen mit dem Datum der letzten Nutzung und dem belegten Speicherplatz. Zu entfernende Versionen auswählen und zweimal bestätigen; das Löschen ist endgültig. Profile, Szenensammlungen und Assets bleiben unberührt; entfernte Versionen lassen sich später erneut herunterladen.
 
 ## Wie Versionen getrennt werden
 
@@ -34,4 +34,4 @@ Vorabversionen (Beta, Release Candidate) werden nur angeboten, wenn sie unter **
 
 === "Linux"
 
-    Jede Version wird von Flathub in eine eigene, private Flatpak-Installation geladen und auf den Flathub-Build dieser Version festgelegt. Flathub hält nur einen begrenzten Verlauf vor; sehr alte Versionen werden eventuell nicht mehr angeboten. Jede Version bringt ihre eigene Flatpak-Laufzeitumgebung mit und belegt dadurch mehrere hundert Megabyte.
+    Die Liste der Versionen kommt wie unter Windows aus den GitHub-Releases des OBS-Projekts. Beim Installieren sucht StudioLauncher den Flathub-Build dieser Version, installiert ihn in eine eigene, private Flatpak-Installation und legt ihn auf diesen Build fest. Flathub hält nur einen begrenzten Verlauf vor; wird eine Version dort nicht mehr angeboten, meldet StudioLauncher das. Jede Version bringt ihre eigene Flatpak-Laufzeitumgebung mit und belegt dadurch mehrere hundert Megabyte.

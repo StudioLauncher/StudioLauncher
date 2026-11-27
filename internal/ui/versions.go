@@ -2,6 +2,7 @@ package ui
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -56,6 +57,11 @@ func (a *App) installVersion(av obsruntime.Available, then func(obsruntime.Insta
 		})
 		pd.Close()
 		fyne.Do(func() {
+			if errors.Is(err, obsruntime.ErrNotOnFlathub) {
+				a.showInfo(T("install.failed", "Installation failed"),
+					Tf("install.notonflathub", "OBS Studio {{.Version}} is no longer offered on Flathub. Please choose a newer version.", map[string]any{"Version": av.Version.String()}))
+				return
+			}
 			if err != nil {
 				a.showError(fmt.Errorf("%s: %w", T("install.failed", "Installation failed"), err))
 				return

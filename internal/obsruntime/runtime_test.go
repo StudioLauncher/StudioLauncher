@@ -2,6 +2,9 @@ package obsruntime
 
 import (
 	"context"
+	"errors"
+	"net/http"
+	"net/http/httptest"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -79,8 +82,9 @@ func TestParseRemoteInfo(t *testing.T) {
 	}
 }
 
-func TestFlatpakAvailableGroupsVersions(t *testing.T) {
+func TestFlatpakResolveCommit(t *testing.T) {
 	versions := map[string]string{"c2": "33.0.1", "c1": "32.2.2"}
+	calls := 0
 	b := &FlatpakBackend{
 		Dir: t.TempDir(),
 		Run: func(_ context.Context, env []string, args ...string) ([]byte, error) {
@@ -89,6 +93,7 @@ func TestFlatpakAvailableGroupsVersions(t *testing.T) {
 			case strings.Contains(joined, "remote-info --log"):
 				return []byte(remoteInfoLog), nil
 			case strings.Contains(joined, "remote-info --commit="):
+				calls++
 				c := strings.TrimPrefix(args[2], "--commit=")
 				return []byte("   Version: " + versions[c] + "\n    Commit: " + c + "\n"), nil
 			default:
@@ -97,17 +102,52 @@ func TestFlatpakAvailableGroupsVersions(t *testing.T) {
 		},
 	}
 	b.CacheFile = filepath.Join(b.Dir, "cache.json")
+	ctx := context.Background()
+	stable := func(v string) Available {
+		return Available{Version: obsver.MustParse(v), Remote: flathubRemote, Branch: flatpakStableBranch}
+	}
+
+	if c, err := b.resolveCommit(ctx, stable("33.0.1")); err != nil || c != "c3" {
+		t.Fatalf("newest commit of 33.0.1 expected, got %q, %v", c, err)
+	}
+	if c, err := b.resolveCommit(ctx, stable("32.2.2")); err != nil || c != "c1" {
+		t.Fatalf("32.2.2: got %q, %v", c, err)
+	}
+	before := calls
+	if _, err := b.resolveCommit(ctx, stable("32.2.2")); err != nil {
+		t.Fatal(err)
+	}
+	if calls != before {
+		t.Error("commit versions should be served from the cache")
+	}
+	if _, err := b.resolveCommit(ctx, stable("31.0.0")); !errors.Is(err, ErrNotOnFlathub) {
+		t.Fatalf("expected ErrNotOnFlathub, got %v", err)
+	}
+}
+
+func TestFlatpakAvailableUsesGitHubReleases(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`[
+		  {"tag_name":"33.0.1","prerelease":false},
+		  {"tag_name":"33.1.0-beta1","prerelease":true},
+		  {"tag_name":"29.1.3","prerelease":false}
+		]`))
+	}))
+	defer srv.Close()
+	b := &FlatpakBackend{
+		Dir:      t.TempDir(),
+		Releases: &ghrelease.Client{HTTP: srv.Client(), BaseURL: srv.URL, Repo: "obsproject/obs-studio"},
+		Run:      func(context.Context, []string, ...string) ([]byte, error) { return nil, nil },
+	}
 	av, err := b.Available(context.Background(), false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(av) != 2 {
-		t.Fatalf("expected two distinct versions, got %+v", av)
+	if len(av) != 1 || av[0].Version.String() != "33.0.1" || av[0].Branch != flatpakStableBranch {
+		t.Fatalf("stable list = %+v", av)
 	}
-	if !av[0].Version.Equal(obsver.MustParse("33.0.1")) || av[0].Commit != "c3" {
-		t.Errorf("newest commit should win: %+v", av[0])
-	}
-	if av[1].Commit != "c1" {
-		t.Errorf("unexpected second entry: %+v", av[1])
+	av, _ = b.Available(context.Background(), true)
+	if len(av) != 2 || av[0].Branch != flatpakBetaBranch || av[0].Remote != flathubBetaRemote {
+		t.Fatalf("list with pre-releases = %+v", av)
 	}
 }

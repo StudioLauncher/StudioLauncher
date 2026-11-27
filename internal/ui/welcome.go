@@ -90,6 +90,7 @@ func (w *welcomeState) setAvailable(av []obsruntime.Available, err error) {
 	}
 	switch {
 	case errors.Is(err, obsruntime.ErrFlatpakMissing):
+		w.btn.Disable()
 		w.status.SetText(T("welcome.noflatpak", "Flatpak is required to run OBS Studio on Linux but was not found. Install Flatpak from your distribution and restart StudioLauncher (see https://flatpak.org/setup/)."))
 	case err != nil && len(opts) == 0:
 		w.status.SetText(T("welcome.offline", "The list of OBS versions could not be loaded. Check the internet connection and restart StudioLauncher."))

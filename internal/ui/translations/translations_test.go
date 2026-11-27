@@ -55,8 +55,16 @@ func usedKeys(t *testing.T) map[string]string {
 	return keys
 }
 
+// toolkitKeys are strings that Fyne itself translates with lang.L but for
+// which its built-in translations lack an entry in some languages. They are
+// provided by the application's translation files.
+var toolkitKeys = []string{"(Select one)"}
+
 func TestAllKeysTranslated(t *testing.T) {
 	keys := usedKeys(t)
+	for _, k := range toolkitKeys {
+		keys[k] = "fyne"
+	}
 	if len(keys) < 50 {
 		t.Fatalf("found only %d keys; parser setup is probably wrong", len(keys))
 	}

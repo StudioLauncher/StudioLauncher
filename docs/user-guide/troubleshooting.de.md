@@ -1,6 +1,6 @@
 # Fehlerbehebung
 
-Die Protokolldatei (**Extras → Protokolldatei öffnen**) verzeichnet jeden Download, jede Installation und jeden Start. Die beiden vorherigen Protokolle bleiben als `.1` und `.2` erhalten. Stream-Schlüssel aus OBS-Protokollen oder -Einstellungen nie veröffentlichen.
+Die Protokolldatei (**Hilfe → Protokolldatei öffnen**, oben rechts) verzeichnet jeden Download, jede Installation und jeden Start. Die beiden vorherigen Protokolle bleiben als `.1` und `.2` erhalten. Stream-Schlüssel aus OBS-Protokollen oder -Einstellungen nie veröffentlichen.
 
 ## Das Launcher-Fenster erscheint nicht
 
@@ -15,7 +15,7 @@ OBS Studio selbst benötigt Direct3D 11 und läuft in VMs ohne Grafikkarte langs
 ## OBS startet nicht (Windows)
 
 - **`VCRUNTIME140.dll` oder `MSVCP140.dll` fehlt:** das aktuelle *Microsoft Visual C++ Redistributable (x64)* von der Microsoft-Website installieren.
-- **Meldung „OBS … is damaged or incomplete“:** Möglicherweise hat ein Virenscanner Dateien entfernt. Version entfernen (**OBS → OBS-Versionen bereinigen**) und neu installieren.
+- **Meldung „OBS … is damaged or incomplete“:** Möglicherweise hat ein Virenscanner Dateien entfernt. Version entfernen (**Versionen bereinigen**, oben rechts) und neu installieren.
 - **Ordner `config.backup-…` in einem Versionsordner:** Diese Version wurde direkt, ohne Launcher, gestartet. StudioLauncher hat die dabei entstandene Konfiguration beiseitegelegt statt sie zu löschen.
 
 ## Flatpak nicht gefunden (Linux)

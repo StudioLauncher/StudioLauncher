@@ -57,7 +57,14 @@ When both are set, the Windows executable is signed with `signtool` and timestam
 
 ## One-time repository setup
 
-1. *Settings → Pages → Source*: **GitHub Actions**.
-2. *Settings → Actions → General → Workflow permissions*: enable **Allow GitHub Actions to create and approve pull requests** (catalog workflow).
-3. Recommended branch protection for `main`: require pull requests and the checks *Lint* and *Test*.
-4. *Settings → Code security*: enable private vulnerability reporting (referenced by `SECURITY.md`).
+1. Organisation *StudioLauncher → Settings → Actions → General → Workflow permissions*: enable **Allow GitHub Actions to create and approve pull requests** (catalog workflow). For repositories owned by an organisation this option is set at organisation level; the repository setting stays greyed out until it is enabled there.
+2. Recommended branch protection for `main`: require pull requests and the checks *Lint* and *Test*.
+
+### When the repository becomes public
+
+Some features are only available for public repositories on the Free plan. While the repository is private, the Pages and CodeQL workflows and the attestation step of the release workflow are skipped automatically; after switching to public:
+
+1. *Settings → Pages → Build and deployment → Source*: **GitHub Actions**, then run the *Pages* workflow once.
+2. *Settings → Advanced Security* (formerly *Code security*) → **Private vulnerability reporting**: enable (referenced by `SECURITY.md`).
+
+Until Pages is live the launcher uses the plugin catalog embedded in the binary.

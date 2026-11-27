@@ -129,7 +129,16 @@ jobs:
         working-directory: dist
         run: sha256sum * > SHA256SUMS && cat SHA256SUMS
 
+      # Artifact attestations are only available for public repositories
+      # (or GitHub Enterprise Cloud); private repositories skip this step.
+      - name: Check repository visibility
+        id: vis
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "private=$(gh api "repos/${GITHUB_REPOSITORY}" --jq .private)" >> "$GITHUB_OUTPUT"
+
       - name: Attest build provenance
+        if: steps.vis.outputs.private == 'false'
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: dist/StudioLauncher-*

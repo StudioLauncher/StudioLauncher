@@ -37,9 +37,9 @@ jobs:
     name: Windows x64
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@v7
         with:
           go-version: stable
           cache: true
@@ -90,7 +90,7 @@ jobs:
           & $signtool.FullName sign /fd SHA256 /td SHA256 /tr http://timestamp.digicert.com /f $pfx /p $env:CERT_PASSWORD (Get-ChildItem dist\*.exe).FullName
           Remove-Item $pfx
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: studiolauncher-windows-x64
           path: dist/*
@@ -108,9 +108,9 @@ jobs:
           apt-get install -y --no-install-recommends ca-certificates git gcc libc6-dev pkg-config \
             libgl1-mesa-dev libx11-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev libxxf86vm-dev libwayland-dev libxkbcommon-dev
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@v7
         with:
           go-version: stable
           cache: true
@@ -134,7 +134,7 @@ jobs:
           tar -C dist -czf "dist/StudioLauncher-${VERSION}-linux-x86_64.tar.gz" StudioLauncher
           rm -rf dist/StudioLauncher
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: studiolauncher-linux-x86_64
           path: dist/*

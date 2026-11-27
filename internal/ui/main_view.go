@@ -37,13 +37,13 @@ type mainView struct {
 	editor     *fyne.Container
 	emptyHint  fyne.CanvasObject
 	nameEntry  *widget.Entry
-	obsProfile *widget.Select
-	collection *widget.Select
+	obsProfile *dropDown
+	collection *dropDown
 	plugins    *fyne.Container
 	catalogBtn *widget.Button
 	assetsPath *widget.Label
 
-	versionSel *widget.Select
+	versionSel *dropDown
 	versionMap map[string]versionChoice
 	startBtn   *widget.Button
 	guestBtn   *widget.Button
@@ -99,12 +99,12 @@ func newMainView(a *App) *mainView {
 		v.updateProfile(func(p *space.Profile) { p.Name = strings.TrimSpace(s) })
 		v.list.Refresh()
 	}
-	v.obsProfile = widget.NewSelect(nil, func(s string) {
+	v.obsProfile = newDropDown(a.win, nil, func(s string) {
 		if !v.updating {
 			v.updateProfile(func(p *space.Profile) { p.OBSProfile = s })
 		}
 	})
-	v.collection = widget.NewSelect(nil, func(s string) {
+	v.collection = newDropDown(a.win, nil, func(s string) {
 		if !v.updating {
 			v.updateProfile(func(p *space.Profile) { p.SceneCollection = s })
 		}
@@ -114,8 +114,8 @@ func newMainView(a *App) *mainView {
 
 	form := widget.NewForm(
 		widget.NewFormItem(T("main.name", "Name"), v.nameEntry),
-		widget.NewFormItem(T("main.obsprofile", "OBS profile"), container.NewBorder(nil, nil, nil, newProfileBtn, v.obsProfile)),
-		widget.NewFormItem(T("main.collection", "Scene collection"), container.NewBorder(nil, nil, nil, newCollectionBtn, v.collection)),
+		widget.NewFormItem(T("main.obsprofile", "OBS profile"), container.NewBorder(nil, nil, nil, newProfileBtn, v.obsProfile.Object())),
+		widget.NewFormItem(T("main.collection", "Scene collection"), container.NewBorder(nil, nil, nil, newCollectionBtn, v.collection.Object())),
 	)
 
 	v.plugins = container.NewVBox()
@@ -153,8 +153,9 @@ func newMainView(a *App) *mainView {
 	exitBtn := widget.NewButtonWithIcon(T("main.exit", "Exit"), theme.LogoutIcon(), a.quit)
 	transferBtn := widget.NewButtonWithIcon(T("main.transfer", "Import / Export"), theme.UploadIcon(), a.showTransferDialog)
 	v.guestBtn = widget.NewButtonWithIcon(T("main.guest", "Guest"), theme.LoginIcon(), a.showGuestDialog)
-	v.versionSel = widget.NewSelect(nil, v.onVersionSelected)
+	v.versionSel = newDropDown(a.win, nil, v.onVersionSelected)
 	v.versionSel.PlaceHolder = T("main.version.none", "No OBS version")
+	v.versionSel.Refresh()
 	v.startBtn = widget.NewButtonWithIcon(T("main.start", "Start OBS"), theme.MediaPlayIcon(), a.startSelected)
 	v.startBtn.Importance = widget.HighImportance
 	bottom := container.NewHBox(
@@ -162,7 +163,9 @@ func newMainView(a *App) *mainView {
 		layout.NewSpacer(),
 		transferBtn, v.guestBtn,
 		layout.NewSpacer(),
-		widget.NewLabel(T("main.version", "OBS version")), v.versionSel, v.startBtn,
+		widget.NewLabel(T("main.version", "OBS version")),
+		container.NewGridWrap(fyne.NewSize(220, v.startBtn.MinSize().Height), v.versionSel.Object()),
+		v.startBtn,
 	)
 
 	v.banners = container.NewVBox()

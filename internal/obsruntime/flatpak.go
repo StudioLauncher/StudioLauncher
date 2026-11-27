@@ -95,11 +95,29 @@ func (b *FlatpakBackend) run(ctx context.Context, installDir string, args ...str
 	}
 	ctx, cancel := context.WithTimeout(ctx, flatpakTimeout)
 	defer cancel()
-	env := append(os.Environ(), "FLATPAK_USER_DIR="+installDir)
+	// The output of flatpak is parsed by field names such as "Commit:" and
+	// "History:", which flatpak translates into the user's language. The
+	// C locale keeps the output stable; OBS itself is started with the
+	// user's locale (see Prepare).
+	env := append(withoutLocale(os.Environ()), "FLATPAK_USER_DIR="+installDir, "LC_ALL=C", "LANGUAGE=")
 	start := time.Now()
 	out, err := r(ctx, env, args...)
 	slog.Info("flatpak", "args", strings.Join(args, " "), "dir", installDir, "duration", time.Since(start).Round(time.Millisecond), "err", err)
 	return out, err
+}
+
+// withoutLocale removes locale variables so that the values appended by the
+// caller take effect regardless of the user's environment.
+func withoutLocale(env []string) []string {
+	out := env[:0:0]
+	for _, kv := range env {
+		k, _, _ := strings.Cut(kv, "=")
+		if k == "LC_ALL" || k == "LANGUAGE" || k == "LC_MESSAGES" {
+			continue
+		}
+		out = append(out, kv)
+	}
+	return out
 }
 
 func (b *FlatpakBackend) catalogDir() string { return filepath.Join(b.Dir, ".catalog") }

@@ -151,3 +151,30 @@ func TestFlatpakAvailableUsesGitHubReleases(t *testing.T) {
 		t.Fatalf("list with pre-releases = %+v", av)
 	}
 }
+
+// TestFlatpakRunsInCLocale guards the parsing of flatpak output: field names
+// are translated, so queries must run with LC_ALL=C.
+func TestFlatpakRunsInCLocale(t *testing.T) {
+	t.Setenv("LC_ALL", "de_DE.UTF-8")
+	t.Setenv("LANGUAGE", "de")
+	var env []string
+	b := &FlatpakBackend{Dir: t.TempDir(), Run: func(_ context.Context, e []string, _ ...string) ([]byte, error) {
+		env = e
+		return nil, nil
+	}}
+	if _, err := b.run(context.Background(), b.Dir, "--version"); err != nil {
+		t.Fatal(err)
+	}
+	var lcAll, language []string
+	for _, kv := range env {
+		if strings.HasPrefix(kv, "LC_ALL=") {
+			lcAll = append(lcAll, kv)
+		}
+		if strings.HasPrefix(kv, "LANGUAGE=") {
+			language = append(language, kv)
+		}
+	}
+	if len(lcAll) != 1 || lcAll[0] != "LC_ALL=C" || len(language) != 1 || language[0] != "LANGUAGE=" {
+		t.Fatalf("locale not forced: LC_ALL=%v LANGUAGE=%v", lcAll, language)
+	}
+}

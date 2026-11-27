@@ -25,6 +25,7 @@ Variables that OBS evaluates for plugins (`OBS_PLUGINS_PATH`, `OBS_PLUGINS_DATA_
 | 0 | Normal exit |
 | 1 | Start-up error (data directory not writable, log file not creatable) |
 | 2 | Another instance is using the same data directory |
+| 3 | No usable OpenGL (window could not be created); a message box explains the cause |
 
 ## Arguments passed to OBS
 

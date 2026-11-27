@@ -2,6 +2,16 @@
 
 The log file (**Tools → Open log file**) records every download, installation and start. The two previous log files are kept as `.1` and `.2`. Never publish stream keys from OBS logs or settings.
 
+## The launcher window does not appear
+
+StudioLauncher draws its window with OpenGL 2.1 or newer. Virtual machines without 3D acceleration only offer OpenGL 1.1; StudioLauncher then shows a message box with the cause and exits.
+
+- **VirtualBox:** *Settings → Display*: graphics controller *VBoxSVGA*, enable *3D acceleration*, install the Guest Additions.
+- **VMware:** *Settings → Display*: enable *Accelerate 3D graphics*, install VMware Tools.
+- **Hyper-V, KVM/QEMU and others without 3D for Windows guests:** use the Mesa software renderer. Download the release archive `mesa3d-…-release-msvc.7z` from [mesa-dist-win](https://github.com/pal1000/mesa-dist-win/releases) and copy all `.dll` files from its `x64` folder next to `StudioLauncher-….exe`.
+
+OBS Studio itself needs Direct3D 11 and is slow in virtual machines without GPU; the VM is suitable for testing the launcher, not for production use.
+
 ## OBS does not start (Windows)
 
 - **Missing `VCRUNTIME140.dll` or `MSVCP140.dll`:** install the current *Microsoft Visual C++ Redistributable (x64)* from Microsoft's website.

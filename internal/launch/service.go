@@ -64,9 +64,6 @@ func New(layout appdir.Layout) (*Service, error) {
 	if c, err := plugin.Parse(catalog.Embedded); err == nil {
 		s.catalog = c
 	}
-	if c, ok := s.cachedCatalog(); ok {
-		s.catalog = plugin.Merge(s.catalog, c)
-	}
 	be, err := obsruntime.Default(obsruntime.Config{
 		RuntimesDir: layout.Runtimes(), DownloadsDir: layout.Downloads(), CacheDir: layout.Cache(),
 		HTTP: hc, UserAgent: ua, Releases: rel,
@@ -82,15 +79,6 @@ func (s *Service) catalogCacheFile(i int) string {
 	return filepath.Join(s.Layout.Cache(), fmt.Sprintf("catalog-%d.json", i))
 }
 
-func (s *Service) cachedCatalog() (plugin.Catalog, bool) {
-	data, err := os.ReadFile(s.catalogCacheFile(0))
-	if err != nil {
-		return plugin.Catalog{}, false
-	}
-	c, err := plugin.Parse(data)
-	return c, err == nil
-}
-
 // Catalog returns the current plugin catalog.
 func (s *Service) Catalog() plugin.Catalog {
 	s.mu.RLock()
@@ -98,17 +86,18 @@ func (s *Service) Catalog() plugin.Catalog {
 	return s.catalog
 }
 
-// RefreshCatalog merges the embedded catalog, the published catalog and
-// the user's extra catalogs (later sources win). Failures of individual
-// sources are logged and returned joined; the catalog is updated with
-// whatever could be loaded.
+// RefreshCatalog merges the embedded catalog with the user's extra
+// catalogs (later sources win). Without extra catalogs no network access
+// takes place. Failures of individual sources are logged and returned
+// joined; the catalog is updated with whatever could be loaded, so an
+// unreachable source never removes the embedded plugins.
 func (s *Service) RefreshCatalog(ctx context.Context, extra []string) error {
 	parts := []plugin.Catalog{}
 	if c, err := plugin.Parse(catalog.Embedded); err == nil {
 		parts = append(parts, c)
 	}
 	var errs []error
-	for i, url := range append([]string{catalog.DefaultURL}, extra...) {
+	for i, url := range extra {
 		c, err := plugin.Fetch(ctx, &http.Client{Timeout: 20 * time.Second}, url, s.UserAgent, s.catalogCacheFile(i))
 		if err != nil {
 			slog.Warn("catalog source unavailable", "url", url, "err", err)

@@ -17,6 +17,7 @@ On Linux the first installation downloads the OBS Flatpak including its runtime.
 | Bottom left | **Exit** |
 | Bottom centre | **Import / Export** and **Guest** |
 | Bottom right | OBS version selection and **Start OBS** |
+| Top right | **Check for updates**, **Remove versions**, **Settings** and **Help** (documentation, data folder, log file, about) |
 
 When a newer OBS version is available, a notice with **Update now** appears above the columns. See [OBS versions](versions.md).
 

@@ -19,7 +19,7 @@ Unter Linux sind Plugins [Flathub-Erweiterungen](https://flathub.org/apps/search
 
 ## Katalogquellen
 
-Der Katalog wird bei jedem Start von der Projektwebsite aktualisiert (**Katalog aktualisieren** lädt ihn sofort). Weitere Kataloge, etwa ein eigener einer Organisation, lassen sich unter **Extras → Einstellungen** hinzufügen. Kataloge müssen HTTPS verwenden und für jeden Download eine Prüfsumme angeben.
+Der Plugin-Katalog ist in StudioLauncher eingebaut; neue Einträge kommen mit neuen StudioLauncher-Versionen. StudioLauncher ist von keinem Projektserver abhängig: Führt kein Katalog ein Plugin für die Plattform, werden einfach keine Plugins angeboten. Weitere Kataloge, etwa ein eigener einer Organisation, lassen sich unter **Einstellungen** (oben rechts) hinzufügen; sie werden beim Start und mit **Katalog aktualisieren** geladen. Kataloge müssen HTTPS verwenden und für jeden Download eine Prüfsumme angeben.
 
 Ein Plugin für den eingebauten Katalog lässt sich über eine [Katalog-Anfrage](https://github.com/StudioLauncher/StudioLauncher/issues/new?template=plugin_request.yml) vorschlagen.
 

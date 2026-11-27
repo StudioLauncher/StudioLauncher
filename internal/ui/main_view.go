@@ -40,6 +40,7 @@ type mainView struct {
 	obsProfile *widget.Select
 	collection *widget.Select
 	plugins    *fyne.Container
+	catalogBtn *widget.Button
 	assetsPath *widget.Label
 
 	versionSel *widget.Select
@@ -118,9 +119,11 @@ func newMainView(a *App) *mainView {
 	)
 
 	v.plugins = container.NewVBox()
+	v.catalogBtn = widget.NewButtonWithIcon(T("main.plugins.refresh", "Refresh catalog"), theme.ViewRefreshIcon(), v.refreshCatalog)
+	v.catalogBtn.Importance = widget.LowImportance
 	pluginHeader := container.NewBorder(nil, nil,
 		widget.NewLabelWithStyle(T("main.plugins", "Plugins"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
-		widget.NewButtonWithIcon(T("main.plugins.refresh", "Refresh catalog"), theme.ViewRefreshIcon(), v.refreshCatalog))
+		v.catalogBtn)
 
 	v.assetsPath = widget.NewLabel("")
 	v.assetsPath.Truncation = fyne.TextTruncateEllipsis
@@ -250,6 +253,13 @@ func (v *mainView) refreshPlugins() {
 
 func (v *mainView) refreshPluginsLocked(p space.Profile) {
 	a := v.a
+	// Refreshing only makes sense for catalogs that are loaded from the
+	// network; the embedded catalog changes with launcher updates only.
+	if len(a.st.ExtraCatalogs) > 0 {
+		v.catalogBtn.Show()
+	} else {
+		v.catalogBtn.Hide()
+	}
 	platform := a.svc.Runtimes.Backend.PluginPlatform()
 	selected := map[string]bool{}
 	for _, id := range p.Plugins {
@@ -280,7 +290,7 @@ func (v *mainView) refreshPluginsLocked(p space.Profile) {
 		objs = append(objs, row, widget.NewLabel(T("main.plugins.orphan", "This plugin is no longer listed in the catalog.")))
 	}
 	if len(objs) == 0 {
-		hint := widget.NewLabel(T("main.plugins.empty", "No plugins are available for this platform yet. Refresh the catalog or add a catalog source in the settings."))
+		hint := widget.NewLabel(T("main.plugins.empty", "No plugins are available for this platform. The plugin catalog is built into StudioLauncher and grows with new releases; further catalogs can be added in the settings."))
 		hint.Wrapping = fyne.TextWrapWord
 		objs = append(objs, hint)
 	}

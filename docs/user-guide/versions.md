@@ -13,18 +13,18 @@ Choosing a version that is not installed yet offers to download it. The selectio
 
 ## Updates
 
-StudioLauncher checks for new OBS versions at start and at most every six hours (menu **OBS → Check for updates** checks immediately). When a version newer than all installed ones exists, a notice appears:
+StudioLauncher checks for new OBS versions at start and at most every six hours (**Check for updates** at the top right checks immediately). When a version newer than all installed ones exists, a notice appears:
 
 - **Update now** downloads the new version and selects it. All launch profiles keep working with it.
 - **Later** hides the notice until the next version is published.
 
 Older versions stay installed, so switching back is always possible. After an update the new version is preselected unless you choose another one.
 
-Pre-releases (beta, release candidate) are only offered when enabled in **Tools → Settings**.
+Pre-releases (beta, release candidate) are only offered when enabled in **Settings** (top right).
 
 ## Removing versions
 
-**OBS → Remove OBS versions** lists installed versions with the date of last use and the disk space they occupy. Select the versions to remove and confirm twice; removal is permanent. Profiles, scene collections and assets are not affected, and removed versions can be downloaded again later.
+**Remove versions** at the top right lists installed versions with the date of last use and the disk space they occupy. Select the versions to remove and confirm twice; removal is permanent. Profiles, scene collections and assets are not affected, and removed versions can be downloaded again later.
 
 ## How versions are isolated
 
@@ -34,4 +34,4 @@ Pre-releases (beta, release candidate) are only offered when enabled in **Tools 
 
 === "Linux"
 
-    Each version is installed from Flathub into a private Flatpak installation and pinned to the Flathub build of that version. Flathub keeps a limited history; very old versions may no longer be offered. Every version includes its own Flatpak runtime, which needs several hundred megabytes of disk space per version.
+    The list of versions comes from the OBS project's GitHub releases, as on Windows. On installation StudioLauncher looks up the Flathub build of that version, installs it into a private Flatpak installation and pins it to that build. Flathub keeps a limited history; if a version is no longer offered there, StudioLauncher says so. Every version includes its own Flatpak runtime, which needs several hundred megabytes of disk space per version.

@@ -7,7 +7,7 @@ The plugin catalog lists plugins that StudioLauncher can install. Two files in t
 | `catalog/sources.json` | humans | which plugins exist and where their releases come from |
 | `catalog/plugins.json` | `tools/catalog-gen` | verified releases with URLs and SHA-256 digests |
 
-`plugins.json` is embedded into every build and published at `https://studiolauncher.github.io/StudioLauncher/catalog/plugins.json`, which the launcher loads at start-up. The *Plugin catalog* workflow regenerates it weekly and opens a pull request when something changed.
+`plugins.json` is embedded into every build; it is the launcher's only default catalog, so the launcher never depends on project infrastructure. The *Plugin catalog* workflow regenerates it weekly and opens a pull request when something changed; merged changes reach users with the next release. The Pages workflow additionally publishes the file at `https://studiolauncher.github.io/StudioLauncher/catalog/plugins.json`, which users can add as an extra catalog to receive entries between releases.
 
 ## plugins.json
 
@@ -108,4 +108,4 @@ The generator reads the newest non-pre-release GitHub releases, selects assets w
 
 ## Custom catalogs
 
-Organisations can host their own catalog in the same format and add its URL in **Tools → Settings**. Entries of later catalogs replace entries with the same `id` from earlier ones; the order is: embedded catalog, project catalog, custom catalogs in the listed order.
+Organisations can host their own catalog in the same format and add its URL in **Settings**. Entries of later catalogs replace entries with the same `id` from earlier ones; the order is: embedded catalog, then custom catalogs in the listed order. An unreachable catalog never removes entries of the embedded one.

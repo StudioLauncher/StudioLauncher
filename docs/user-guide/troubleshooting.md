@@ -1,6 +1,6 @@
 # Troubleshooting
 
-The log file (**Tools → Open log file**) records every download, installation and start. The two previous log files are kept as `.1` and `.2`. Never publish stream keys from OBS logs or settings.
+The log file (**Help → Open log file**, top right) records every download, installation and start. The two previous log files are kept as `.1` and `.2`. Never publish stream keys from OBS logs or settings.
 
 ## The launcher window does not appear
 
@@ -15,7 +15,7 @@ OBS Studio itself needs Direct3D 11 and is slow in virtual machines without GPU;
 ## OBS does not start (Windows)
 
 - **Missing `VCRUNTIME140.dll` or `MSVCP140.dll`:** install the current *Microsoft Visual C++ Redistributable (x64)* from Microsoft's website.
-- **"OBS … is damaged or incomplete":** an antivirus program may have removed files. Remove the version (**OBS → Remove OBS versions**) and install it again.
+- **"OBS … is damaged or incomplete":** an antivirus program may have removed files. Remove the version (**Remove versions**, top right) and install it again.
 - **Folder `config.backup-…` inside a version folder:** this version was started directly, outside the launcher. StudioLauncher moved the configuration OBS created then aside instead of deleting it.
 
 ## Flatpak not found (Linux)

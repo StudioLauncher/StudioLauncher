@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -14,6 +15,7 @@ import (
 	"time"
 
 	"github.com/StudioLauncher/StudioLauncher/internal/fsutil"
+	"github.com/StudioLauncher/StudioLauncher/internal/ghrelease"
 	"github.com/StudioLauncher/StudioLauncher/internal/jsonfile"
 	"github.com/StudioLauncher/StudioLauncher/internal/obsver"
 	"github.com/StudioLauncher/StudioLauncher/internal/plugin"
@@ -28,7 +30,7 @@ const (
 	flathubBetaURL        = "https://dl.flathub.org/beta-repo/flathub-beta.flatpakrepo"
 	flatpakStableBranch   = "stable"
 	flatpakBetaBranch     = "beta"
-	flatpakHistoryEntries = 15
+	flatpakHistoryEntries = 40
 )
 
 // Runner executes the flatpak command. It exists so that tests can replace
@@ -65,6 +67,10 @@ var ErrFlatpakMissing = errors.New("flatpak is not installed; install it from yo
 type FlatpakBackend struct {
 	Dir string // root for all installations
 	Run Runner
+	// Releases lists OBS versions (GitHub releases of the OBS project).
+	Releases *ghrelease.Client
+	// ReleaseMaxAge limits how often the release list is refreshed.
+	ReleaseMaxAge time.Duration
 	// CacheFile maps Flathub commits to OBS versions. Commits are
 	// immutable, so the cache never needs to be invalidated.
 	CacheFile string
@@ -78,13 +84,22 @@ func (b *FlatpakBackend) Name() string { return "flatpak" }
 // PluginPlatform implements Backend.
 func (b *FlatpakBackend) PluginPlatform() string { return plugin.PlatformFlatpak }
 
+// flatpakTimeout bounds a single flatpak invocation. Installations download
+// several hundred megabytes; metadata queries finish in seconds.
+const flatpakTimeout = 30 * time.Minute
+
 func (b *FlatpakBackend) run(ctx context.Context, installDir string, args ...string) ([]byte, error) {
 	r := b.Run
 	if r == nil {
 		r = ExecRunner
 	}
+	ctx, cancel := context.WithTimeout(ctx, flatpakTimeout)
+	defer cancel()
 	env := append(os.Environ(), "FLATPAK_USER_DIR="+installDir)
-	return r(ctx, env, args...)
+	start := time.Now()
+	out, err := r(ctx, env, args...)
+	slog.Info("flatpak", "args", strings.Join(args, " "), "dir", installDir, "duration", time.Since(start).Round(time.Millisecond), "err", err)
+	return out, err
 }
 
 func (b *FlatpakBackend) catalogDir() string { return filepath.Join(b.Dir, ".catalog") }
@@ -154,81 +169,110 @@ func (b *FlatpakBackend) loadCommitCache() map[string]string {
 	return m
 }
 
-// Available implements Backend. It lists the versions found in the recent
-// Flathub history of OBS. Several commits may carry the same OBS version
-// (rebuilds against a new runtime); the newest commit of each version wins.
+// Available implements Backend. The list of OBS versions comes from the OBS
+// project's GitHub releases, exactly as on Windows: one fast request instead
+// of a Flathub history scan, and the same version list on every platform.
+// Which Flathub build carries a version is only determined on installation
+// (see resolveCommit). If the flatpak command is missing, the list is still
+// returned together with ErrFlatpakMissing so that the user sees both the
+// versions and what is needed to install them.
 func (b *FlatpakBackend) Available(ctx context.Context, includePrerelease bool) ([]Available, error) {
+	if b.Releases == nil {
+		return nil, errors.New("no release source configured")
+	}
+	rels, listErr := b.Releases.List(ctx, b.ReleaseMaxAge)
+	if len(rels) == 0 && listErr != nil {
+		return nil, listErr
+	}
+	minV := obsver.MustParse(MinZipVersion)
+	var out []Available
+	for _, r := range rels {
+		v, err := obsver.Parse(r.TagName)
+		if err != nil || v.Less(minV) {
+			continue
+		}
+		pre := r.Prerelease || v.Prerelease()
+		if pre && !includePrerelease {
+			continue
+		}
+		a := Available{
+			Backend: b.Name(), Version: v, Prerelease: pre, Published: r.PublishedAt, ReleaseURL: r.HTMLURL,
+			Remote: flathubRemote, Branch: flatpakStableBranch,
+		}
+		if pre {
+			a.Remote, a.Branch = flathubBetaRemote, flatpakBetaBranch
+		}
+		out = append(out, a)
+	}
+	sortAvailable(out)
+	if _, err := exec.LookPath("flatpak"); err != nil && b.Run == nil {
+		return out, ErrFlatpakMissing
+	}
+	return out, listErr
+}
+
+// ErrNotOnFlathub is returned when Flathub no longer offers a build of the
+// requested OBS version (Flathub keeps a limited history).
+var ErrNotOnFlathub = errors.New("this OBS version is not available on Flathub (anymore)")
+
+// resolveCommit finds the newest Flathub commit that carries version v. The
+// branch history is walked from new to old; versions of commits are cached
+// because commits never change.
+func (b *FlatpakBackend) resolveCommit(ctx context.Context, a Available) (string, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	dir := b.catalogDir()
-	if err := b.ensureRemotes(ctx, dir, includePrerelease); err != nil {
-		return nil, err
+	if err := b.ensureRemotes(ctx, dir, a.Branch == flatpakBetaBranch); err != nil {
+		return "", err
+	}
+	ref := FlatpakAppID + "//" + a.Branch
+	raw, err := b.run(ctx, dir, "--user", "remote-info", "--log", a.Remote, ref)
+	if err != nil {
+		return "", err
+	}
+	head, history := parseRemoteInfo(raw)
+	entries := append([]infoBlock{head}, history...)
+	if len(entries) > flatpakHistoryEntries {
+		entries = entries[:flatpakHistoryEntries]
 	}
 	cache := b.loadCommitCache()
-	seen := map[string]bool{}
-	var out []Available
-
-	type source struct{ remote, branch string }
-	sources := []source{{flathubRemote, flatpakStableBranch}}
-	if includePrerelease {
-		sources = append(sources, source{flathubBetaRemote, flatpakBetaBranch})
-	}
-	for _, src := range sources {
-		ref := FlatpakAppID + "//" + src.branch
-		raw, err := b.run(ctx, dir, "--user", "remote-info", "--log", src.remote, ref)
-		if err != nil {
-			if src.branch == flatpakBetaBranch {
-				continue // no beta published at the moment
-			}
-			return nil, err
+	defer func() {
+		if b.CacheFile != "" {
+			_ = jsonfile.Write(b.CacheFile, cache)
 		}
-		head, history := parseRemoteInfo(raw)
-		entries := append([]infoBlock{head}, history...)
-		if len(entries) > flatpakHistoryEntries {
-			entries = entries[:flatpakHistoryEntries]
+	}()
+	want := a.Version.String()
+	for _, e := range entries {
+		commit := e["Commit"]
+		if commit == "" {
+			continue
 		}
-		for _, e := range entries {
-			commit := e["Commit"]
-			if commit == "" {
-				continue
-			}
-			version := e["Version"]
-			if version == "" {
-				version = cache[commit]
-			}
-			if version == "" {
-				info, err := b.run(ctx, dir, "--user", "remote-info", "--commit="+commit, src.remote, ref)
-				if err != nil {
-					continue // pruned or unavailable historic commit
-				}
-				h, _ := parseRemoteInfo(info)
-				version = h["Version"]
-			}
-			if version == "" {
-				continue
-			}
-			cache[commit] = version
-			v, err := obsver.Parse(version)
+		version := e["Version"]
+		if version == "" {
+			version = cache[commit]
+		}
+		if version == "" {
+			info, err := b.run(ctx, dir, "--user", "remote-info", "--commit="+commit, a.Remote, ref)
 			if err != nil {
-				continue
+				continue // pruned historic commit
 			}
-			key := src.branch + "/" + v.String()
-			if seen[key] {
-				continue
-			}
-			seen[key] = true
-			out = append(out, Available{
-				Backend: b.Name(), Version: v, Prerelease: src.branch == flatpakBetaBranch || v.Prerelease(),
-				Published: parseFlatpakDate(e["Date"]), Remote: src.remote, Branch: src.branch, Commit: commit,
-				ReleaseURL: "https://github.com/obsproject/obs-studio/releases/tag/" + v.String(),
-			})
+			h, _ := parseRemoteInfo(info)
+			version = h["Version"]
+		}
+		if version == "" {
+			continue
+		}
+		cache[commit] = version
+		if v, err := obsver.Parse(version); err == nil && v.String() == want {
+			return commit, nil
+		}
+		// History is ordered from new to old; once it is older than the
+		// wanted version, the version cannot appear any more.
+		if v, err := obsver.Parse(version); err == nil && v.Less(a.Version) {
+			break
 		}
 	}
-	if b.CacheFile != "" {
-		_ = jsonfile.Write(b.CacheFile, cache)
-	}
-	sortAvailable(out)
-	return out, nil
+	return "", fmt.Errorf("OBS %s: %w", want, ErrNotOnFlathub)
 }
 
 func (b *FlatpakBackend) installDir(v obsver.Version) string {
@@ -241,6 +285,13 @@ func (b *FlatpakBackend) Install(ctx context.Context, a Available, p Progress) (
 		p = func(string, int64, int64) {}
 	}
 	p("flatpak", 0, -1)
+	if a.Commit == "" {
+		commit, err := b.resolveCommit(ctx, a)
+		if err != nil {
+			return Installed{}, err
+		}
+		a.Commit = commit
+	}
 	dir := b.installDir(a.Version)
 	beta := a.Branch == flatpakBetaBranch
 	if err := b.ensureRemotes(ctx, dir, beta); err != nil {
@@ -254,7 +305,7 @@ func (b *FlatpakBackend) Install(ctx context.Context, a Available, p Progress) (
 	if err != nil {
 		return Installed{}, err
 	}
-	if a.Commit != "" && strings.TrimSpace(string(current)) != a.Commit {
+	if strings.TrimSpace(string(current)) != a.Commit {
 		// Pin the deployment to the commit that carries the requested
 		// version. Flatpak keeps the runtime of the newer commit if it is
 		// compatible, so this step usually downloads little.

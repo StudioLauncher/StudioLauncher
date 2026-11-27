@@ -19,7 +19,7 @@ On Linux plugins are [Flathub extensions](https://flathub.org/apps/search?q=com.
 
 ## Catalog sources
 
-The catalog is updated from the project website at every start (**Refresh catalog** loads it immediately). Further catalogs, for example an organisation's own, can be added in **Tools → Settings**. Catalogs must use HTTPS and list a checksum for every download.
+The plugin catalog is built into StudioLauncher; new entries arrive with new StudioLauncher releases. StudioLauncher does not depend on any project server: if no catalog lists a plugin for the platform, simply no plugins are offered. Further catalogs, for example an organisation's own, can be added in **Settings** (top right); they are loaded at start and with **Refresh catalog**. Catalogs must use HTTPS and list a checksum for every download.
 
 To propose a plugin for the built-in catalog, open a [catalog request](https://github.com/StudioLauncher/StudioLauncher/issues/new?template=plugin_request.yml).
 

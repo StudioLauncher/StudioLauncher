@@ -23,33 +23,44 @@ const (
 	issuesURL = buildinfo.RepoURL + "/issues"
 )
 
-func (a *App) buildMenu() *fyne.MainMenu {
-	quit := fyne.NewMenuItem(T("menu.quit", "Quit"), a.quit)
-	quit.IsQuit = true
-	file := fyne.NewMenu(T("menu.file", "File"),
-		fyne.NewMenuItem(T("transfer.import", "Import profile..."), func() { a.chooseImportFile(a.space, nil, nil) }),
-		fyne.NewMenuItem(T("transfer.export", "Export profile..."), func() { a.startExport(nil) }),
-		fyne.NewMenuItemSeparator(),
-		fyne.NewMenuItem(T("guest.title", "Guest mode")+"...", a.showGuestDialog),
-		fyne.NewMenuItemSeparator(),
-		quit,
+// headerBar is the top row of the window: the product name on the left and
+// secondary actions on the right. Primary actions (start, import/export,
+// guest mode, exit) live in the bottom bar of the main view, so the most
+// frequent task needs no menu navigation. full adds the actions that only
+// make sense once OBS is installed.
+func (a *App) headerBar(full bool) fyne.CanvasObject {
+	title := widget.NewLabelWithStyle(buildinfo.AppName, fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
+
+	var actions []fyne.CanvasObject
+	if full {
+		update := widget.NewButtonWithIcon(T("update.check.title", "Check for updates"), theme.ViewRefreshIcon(), a.checkForUpdates)
+		update.Importance = widget.LowImportance
+		cleanup := widget.NewButtonWithIcon(T("header.cleanup", "Remove versions"), theme.DeleteIcon(), a.showCleanupDialog)
+		cleanup.Importance = widget.LowImportance
+		actions = append(actions, update, cleanup)
+	}
+	settings := widget.NewButtonWithIcon(T("settings.title", "Settings"), theme.SettingsIcon(), a.showSettings)
+	settings.Importance = widget.LowImportance
+	var help *widget.Button
+	help = widget.NewButtonWithIcon(T("menu.help", "Help"), theme.HelpIcon(), func() {
+		menu := fyne.NewMenu("",
+			fyne.NewMenuItem(T("menu.docs", "Documentation"), func() { a.openURL(docsURL) }),
+			fyne.NewMenuItem(T("menu.issue", "Report a problem"), func() { a.openURL(issuesURL) }),
+			fyne.NewMenuItemSeparator(),
+			fyne.NewMenuItem(T("menu.datadir", "Open data folder"), func() { a.openPath(a.svc.Layout.Root) }),
+			fyne.NewMenuItem(T("menu.log", "Open log file"), func() { a.openPath(logging.Path(a.svc.Layout.Logs())) }),
+			fyne.NewMenuItemSeparator(),
+			fyne.NewMenuItem(T("about.title", "About StudioLauncher"), a.showAbout),
+		)
+		widget.ShowPopUpMenuAtRelativePosition(menu, a.win.Canvas(), fyne.NewPos(0, help.Size().Height), help)
+	})
+	help.Importance = widget.LowImportance
+	actions = append(actions, settings, help)
+
+	return container.NewVBox(
+		container.NewBorder(nil, nil, container.NewPadded(title), container.NewHBox(actions...)),
+		widget.NewSeparator(),
 	)
-	obs := fyne.NewMenu("OBS",
-		fyne.NewMenuItem(T("update.check.title", "Check for updates"), a.checkForUpdates),
-		fyne.NewMenuItem(T("cleanup.title", "Remove OBS versions")+"...", a.showCleanupDialog),
-	)
-	tools := fyne.NewMenu(T("menu.tools", "Tools"),
-		fyne.NewMenuItem(T("settings.title", "Settings")+"...", a.showSettings),
-		fyne.NewMenuItem(T("menu.datadir", "Open data folder"), func() { a.openPath(a.svc.Layout.Root) }),
-		fyne.NewMenuItem(T("menu.log", "Open log file"), func() { a.openPath(logging.Path(a.svc.Layout.Logs())) }),
-	)
-	help := fyne.NewMenu(T("menu.help", "Help"),
-		fyne.NewMenuItem(T("menu.docs", "Documentation"), func() { a.openURL(docsURL) }),
-		fyne.NewMenuItem(T("menu.issue", "Report a problem"), func() { a.openURL(issuesURL) }),
-		fyne.NewMenuItemSeparator(),
-		fyne.NewMenuItem(T("about.title", "About StudioLauncher"), a.showAbout),
-	)
-	return fyne.NewMainMenu(file, obs, tools, help)
 }
 
 // setupTray adds a system tray entry on desktop platforms. It is the way

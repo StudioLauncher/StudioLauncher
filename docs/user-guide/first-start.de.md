@@ -17,6 +17,7 @@ Unter Linux lädt die erste Installation das OBS-Flatpak samt Laufzeitumgebung. 
 | Unten links | **Beenden** |
 | Unten Mitte | **Import / Export** und **Gast** |
 | Unten rechts | Auswahl der OBS-Version und **OBS starten** |
+| Oben rechts | **Nach Updates suchen**, **Versionen bereinigen**, **Einstellungen** und **Hilfe** (Dokumentation, Datenordner, Protokolldatei, Info) |
 
 Ist eine neuere OBS-Version verfügbar, erscheint über den Spalten ein Hinweis mit **Jetzt aktualisieren**. Siehe [OBS-Versionen](versions.md).
 

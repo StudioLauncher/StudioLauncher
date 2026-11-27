@@ -3,10 +3,15 @@
 // Logs are written to <data>/logs/studiolauncher.log. The previous files are
 // kept as .1 and .2 so that a problem from the last session can still be
 // inspected after a restart, while the directory never grows unbounded.
+//
+// The standard library logger ("log") is redirected into the same file.
+// Fyne reports its errors through it; without the redirection they would be
+// lost in GUI builds on Windows, which have no console.
 package logging
 
 import (
 	"io"
+	"log"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -50,6 +55,11 @@ func Setup(dir string, debug bool) (io.Closer, error) {
 	if fi, err := os.Stderr.Stat(); err == nil && fi.Mode()&os.ModeCharDevice != 0 {
 		w = io.MultiWriter(f, os.Stderr)
 	}
+	// slog.SetDefault also redirects package log into the slog handler;
+	// setting the log output afterwards sends it to the watcher instead,
+	// which forwards it unchanged to the file.
 	slog.SetDefault(slog.New(slog.NewTextHandler(w, &slog.HandlerOptions{Level: level})))
+	log.SetOutput(&lineWatcher{w: w, onFatal: fatalHook})
+	log.SetFlags(log.LstdFlags)
 	return f, nil
 }

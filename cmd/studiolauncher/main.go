@@ -6,7 +6,7 @@
 //
 // Without flags the data directory is resolved as described in package
 // appdir. Exit codes: 0 on normal exit, 1 on startup errors, 2 when another
-// instance is already running.
+// instance is already running, 3 when no usable OpenGL is available.
 package main
 
 import (
@@ -48,6 +48,11 @@ func run() int {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
+	logging.OnGraphicsFailure(func(cause string) {
+		slog.Error("graphics initialisation failed", "cause", cause)
+		showAlert("StudioLauncher", graphicsHelp(cause, logging.Path(layout.Logs())))
+		os.Exit(3)
+	})
 	closer, err := logging.Setup(layout.Logs(), *debug)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -75,4 +80,18 @@ func run() int {
 	ui.Run(svc, backendErr)
 	slog.Info("exiting")
 	return 0
+}
+
+// graphicsHelp explains the most common cause of a failing window: a system
+// without OpenGL 2.1, typically a virtual machine without 3D acceleration.
+// The text is bilingual because the translation system belongs to the GUI,
+// which is exactly what could not start.
+func graphicsHelp(cause, logFile string) string {
+	return "Das Programmfenster konnte nicht geöffnet werden. StudioLauncher benötigt OpenGL 2.1 oder neuer.\n" +
+		"In virtuellen Maschinen bitte die 3D-Beschleunigung aktivieren oder eine Software-OpenGL (Mesa) verwenden.\n\n" +
+		"The window could not be opened. StudioLauncher requires OpenGL 2.1 or newer.\n" +
+		"In virtual machines, enable 3D acceleration or use a software OpenGL implementation (Mesa).\n\n" +
+		"Ursache / Cause: " + cause + "\n" +
+		"Protokoll / Log: " + logFile + "\n\n" +
+		"https://studiolauncher.github.io/StudioLauncher/user-guide/troubleshooting/"
 }

@@ -2,6 +2,16 @@
 
 Die Protokolldatei (**Extras → Protokolldatei öffnen**) verzeichnet jeden Download, jede Installation und jeden Start. Die beiden vorherigen Protokolle bleiben als `.1` und `.2` erhalten. Stream-Schlüssel aus OBS-Protokollen oder -Einstellungen nie veröffentlichen.
 
+## Das Launcher-Fenster erscheint nicht
+
+StudioLauncher zeichnet sein Fenster mit OpenGL 2.1 oder neuer. Virtuelle Maschinen ohne 3D-Beschleunigung bieten nur OpenGL 1.1; StudioLauncher zeigt dann ein Hinweisfenster mit der Ursache und beendet sich.
+
+- **VirtualBox:** *Ändern → Anzeige*: Grafikcontroller *VBoxSVGA*, *3D-Beschleunigung aktivieren*, Gasterweiterungen installieren.
+- **VMware:** *Einstellungen → Anzeige*: *3D-Grafik beschleunigen* aktivieren, VMware Tools installieren.
+- **Hyper-V, KVM/QEMU und andere ohne 3D für Windows-Gäste:** den Mesa-Software-Renderer verwenden. Das Archiv `mesa3d-…-release-msvc.7z` von [mesa-dist-win](https://github.com/pal1000/mesa-dist-win/releases) herunterladen und alle `.dll`-Dateien aus dessen Ordner `x64` neben `StudioLauncher-….exe` kopieren.
+
+OBS Studio selbst benötigt Direct3D 11 und läuft in VMs ohne Grafikkarte langsam; die VM eignet sich zum Testen des Launchers, nicht für den Produktivbetrieb.
+
 ## OBS startet nicht (Windows)
 
 - **`VCRUNTIME140.dll` oder `MSVCP140.dll` fehlt:** das aktuelle *Microsoft Visual C++ Redistributable (x64)* von der Microsoft-Website installieren.

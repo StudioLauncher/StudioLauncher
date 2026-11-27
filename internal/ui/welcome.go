@@ -17,7 +17,7 @@ import (
 // installed.
 type welcomeState struct {
 	a           *App
-	sel         *widget.Select
+	sel         *dropDown
 	status      *widget.Label
 	btn         *widget.Button
 	importCheck *widget.Check
@@ -36,8 +36,9 @@ func (a *App) welcomeView() fyne.CanvasObject {
 			"and does not change other OBS installations on this computer."))
 	text.Wrapping = fyne.TextWrapWord
 
-	w.sel = widget.NewSelect(nil, nil)
+	w.sel = newDropDown(a.win, nil, nil)
 	w.sel.PlaceHolder = T("welcome.loading", "Loading available versions...")
+	w.sel.Refresh()
 	w.status = widget.NewLabel("")
 	w.status.Wrapping = fyne.TextWrapWord
 	w.btn = widget.NewButtonWithIcon(T("welcome.download", "Download OBS Studio"), theme.DownloadIcon(), w.install)
@@ -45,7 +46,7 @@ func (a *App) welcomeView() fyne.CanvasObject {
 	w.btn.Disable()
 
 	items := []fyne.CanvasObject{title, text, widget.NewSeparator(),
-		widget.NewLabel(T("welcome.version", "Version")), w.sel}
+		widget.NewLabel(T("welcome.version", "Version")), w.sel.Object()}
 	if c := obsconfig.SystemCandidates(); len(c) > 0 && !a.st.SystemImportOffered {
 		w.importSrc = string(c[0])
 		w.importCheck = widget.NewCheck(Tf("welcome.import",

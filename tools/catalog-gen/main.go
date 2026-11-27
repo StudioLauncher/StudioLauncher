@@ -301,7 +301,10 @@ func addFlatpak(ctx context.Context, e *plugin.Entry, s Source, warn *warnings) 
 	art := plugin.Artifact{Platform: plugin.PlatformFlatpak, Format: plugin.FormatFlatpak, FlatpakRef: s.Flatpak.Ref}
 	version := ""
 	if _, err := exec.LookPath("flatpak"); err == nil {
-		out, err := exec.CommandContext(ctx, "flatpak", "remote-info", "--user", "flathub", s.Flatpak.Ref+"//stable").CombinedOutput()
+		cmd := exec.CommandContext(ctx, "flatpak", "remote-info", "--user", "flathub", s.Flatpak.Ref+"//stable")
+		// Field names in the output are translated; parse the C locale.
+		cmd.Env = append(os.Environ(), "LC_ALL=C", "LANGUAGE=")
+		out, err := cmd.CombinedOutput()
 		if err != nil {
 			warn.add("%s: Flatpak extension %s not found on Flathub: %s", s.ID, s.Flatpak.Ref, strings.TrimSpace(string(out)))
 			return

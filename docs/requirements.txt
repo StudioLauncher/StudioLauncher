@@ -1,5 +1,5 @@
 # Documentation toolchain for the Pages workflow. MkDocs 2 is not compatible
 # with Material for MkDocs, hence the upper bound.
 mkdocs>=1.6,<2
-mkdocs-material>=9.5,<10
+mkdocs-material>=9.8.2,<10
 mkdocs-static-i18n>=1.2,<2

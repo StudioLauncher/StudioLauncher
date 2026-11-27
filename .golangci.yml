@@ -22,6 +22,12 @@ linters:
     presets:
       - std-error-handling
 
+issues:
+  # Report every finding in one run instead of the default sample of three
+  # per linter, so that CI does not need several rounds to surface them.
+  max-issues-per-linter: 0
+  max-same-issues: 0
+
 formatters:
   enable:
     - gofmt

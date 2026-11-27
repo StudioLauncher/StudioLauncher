@@ -60,7 +60,7 @@ func removeFile(path string) error {
 	if err != nil && errors.Is(err, fs.ErrPermission) {
 		// Read-only files (common in extracted archives on Windows) must be
 		// made writable before they can be deleted.
-		if chmodErr := os.Chmod(path, 0o644); chmodErr == nil {
+		if chmodErr := os.Chmod(path, 0o600); chmodErr == nil {
 			err = os.Remove(path)
 		}
 	}

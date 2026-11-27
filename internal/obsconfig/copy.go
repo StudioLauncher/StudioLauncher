@@ -11,35 +11,43 @@ import (
 // copyTree copies regular files from src to dst. Unlike fsutil.CopyDir it
 // skips the backup files (*.bak) OBS writes next to scene collections, which
 // would otherwise show up as duplicates after an import.
+//
+// The source is read through an os.Root, so all reads are confined to src
+// even if a directory inside it is replaced by a link while copying.
 func copyTree(src, dst string) error {
-	return filepath.WalkDir(src, func(p string, d fs.DirEntry, err error) error {
+	root, err := os.OpenRoot(src)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	return fs.WalkDir(root.FS(), ".", func(rel string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
-		rel, err := filepath.Rel(src, p)
-		if err != nil {
-			return err
-		}
-		target := filepath.Join(dst, rel)
+		target := filepath.Join(dst, filepath.FromSlash(rel))
 		if d.IsDir() {
 			return os.MkdirAll(target, 0o755)
 		}
 		if !d.Type().IsRegular() || strings.HasSuffix(strings.ToLower(d.Name()), ".bak") {
 			return nil
 		}
-		in, err := os.Open(p)
-		if err != nil {
-			return err
-		}
-		defer in.Close()
-		out, err := os.Create(target)
-		if err != nil {
-			return err
-		}
-		if _, err := io.Copy(out, in); err != nil {
-			_ = out.Close()
-			return err
-		}
-		return out.Close()
+		return copyFromRoot(root, rel, target)
 	})
+}
+
+func copyFromRoot(root *os.Root, rel, target string) error {
+	in, err := root.Open(filepath.FromSlash(rel))
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	out, err := os.Create(target)
+	if err != nil {
+		return err
+	}
+	if _, err := io.Copy(out, in); err != nil {
+		_ = out.Close()
+		return err
+	}
+	return out.Close()
 }

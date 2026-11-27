@@ -139,7 +139,7 @@ func (s Store) Install(ctx context.Context, c Candidate, progress download.Progr
 	if err != nil {
 		return Installed{}, err
 	}
-	defer fsutil.RemoveTree(tmp)
+	defer func() { _ = fsutil.RemoveTree(tmp) }()
 	extracted := filepath.Join(tmp, "x")
 	if err := archive.ExtractZip(archivePath, extracted); err != nil {
 		return Installed{}, err

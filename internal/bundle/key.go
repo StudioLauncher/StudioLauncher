@@ -80,13 +80,13 @@ func (k Key) passphrase() string { return k.body() }
 func ParseKey(s string) (Key, error) {
 	var b strings.Builder
 	for _, r := range strings.ToUpper(s) {
-		switch {
-		case r == '-' || r == ' ' || r == '\t' || r == '\n' || r == '\r':
-		case r == '0':
+		switch r {
+		case '-', ' ', '\t', '\n', '\r':
+		case '0':
 			b.WriteRune('O')
-		case r == '1':
+		case '1':
 			b.WriteRune('I')
-		case r == '8':
+		case '8':
 			b.WriteRune('B')
 		default:
 			b.WriteRune(r)

@@ -214,7 +214,7 @@ func (m *Manager) Install(ctx context.Context, a Available, p Progress) (Install
 	}
 	kept := r.Installed[:0]
 	for _, i := range r.Installed {
-		if !(i.Backend == inst.Backend && i.Version.Equal(inst.Version)) {
+		if i.Backend != inst.Backend || !i.Version.Equal(inst.Version) {
 			kept = append(kept, i)
 		}
 	}
@@ -239,7 +239,7 @@ func (m *Manager) Remove(ctx context.Context, v string) error {
 	}
 	kept := r.Installed[:0]
 	for _, i := range r.Installed {
-		if !(i.Backend == inst.Backend && i.Version.Equal(inst.Version)) {
+		if i.Backend != inst.Backend || !i.Version.Equal(inst.Version) {
 			kept = append(kept, i)
 		}
 	}

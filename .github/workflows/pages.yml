@@ -4,7 +4,8 @@
 #
 # One-time setup: Settings -> Pages -> Build and deployment -> Source:
 # "GitHub Actions". GitHub Pages is not available for private repositories
-# on the Free plan; while the repository is private the jobs are skipped.
+# on the Free plan; while the repository is private the jobs are skipped
+# without starting a runner.
 name: Pages
 
 on:
@@ -25,20 +26,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  visibility:
-    name: Check repository visibility
-    runs-on: ubuntu-latest
-    outputs:
-      private: ${{ steps.vis.outputs.private }}
-    steps:
-      - id: vis
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: echo "private=$(gh api "repos/${GITHUB_REPOSITORY}" --jq .private)" >> "$GITHUB_OUTPUT"
-
   build:
-    needs: visibility
-    if: needs.visibility.outputs.private == 'false'
+    if: github.event.repository.private == false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

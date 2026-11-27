@@ -339,7 +339,9 @@ func writeSummary(c plugin.Catalog, warn warnings) {
 	if path == "" {
 		return
 	}
-	f, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY|os.O_CREATE, 0o644)
+	// The path is provided by the GitHub Actions runner for exactly this
+	// purpose.
+	f, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY|os.O_CREATE, 0o600) //nolint:gosec // G703: runner-provided summary file
 	if err != nil {
 		return
 	}

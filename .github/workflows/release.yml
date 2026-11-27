@@ -57,11 +57,11 @@ jobs:
       version: ${{ steps.next.outputs.version }}
       prerelease: ${{ steps.next.outputs.prerelease }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@v7
         with:
           go-version: stable
 
@@ -90,8 +90,8 @@ jobs:
     name: Test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-go@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version: stable
       - name: Test
@@ -117,9 +117,9 @@ jobs:
       id-token: write      # build provenance attestation
       attestations: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           pattern: studiolauncher-*
@@ -133,7 +133,7 @@ jobs:
       # (or GitHub Enterprise Cloud); private repositories skip this step.
       - name: Attest build provenance
         if: github.event.repository.private == false
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: dist/StudioLauncher-*
 

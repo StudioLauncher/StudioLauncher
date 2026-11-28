@@ -1,7 +1,7 @@
 # Command line
 
 ```text
-studiolauncher [--data-dir DIR] [--debug] [--version]
+studiolauncher [--data-dir DIR] [--debug] [--version] [--unregister [--quiet]]
 ```
 
 | Option | Description |
@@ -9,6 +9,8 @@ studiolauncher [--data-dir DIR] [--debug] [--version]
 | `--data-dir DIR` | Use `DIR` as data root (see [data directory](data-directory.md)) |
 | `--debug` | Write debug messages to the log file |
 | `--version` | Print version, commit and build date, then exit |
+| `--unregister` | Remove the start menu entry, desktop shortcut and (Windows) the entry in the list of installed apps, then exit. Used by *Uninstall* in Windows. Program file and data are kept. |
+| `--quiet` | With `--unregister`: show no message |
 
 ## Environment
 

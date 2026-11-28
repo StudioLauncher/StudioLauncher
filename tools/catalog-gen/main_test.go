@@ -79,3 +79,15 @@ func TestSelectAssetsWithRule(t *testing.T) {
 		t.Errorf("got %+v", got)
 	}
 }
+
+func TestRemoteInfoVersion(t *testing.T) {
+	for out, want := range map[string]string{
+		"     ID: x\n Version: 0.3.5\n Subject: Update (abc)\n":                          "0.3.5",
+		"     ID: x\n Subject: Update to 1.2 (#12)\n    Date: 2026-11-20 10:00:00 +0000": "1.2",
+		"     ID: x\n Subject: Export x\n    Date: 2026-11-02 10:00:00 +0000":            "2026.11.2",
+	} {
+		if got := remoteInfoVersion(out); got != want {
+			t.Errorf("remoteInfoVersion(%q) = %q, want %q", out, got, want)
+		}
+	}
+}

@@ -535,11 +535,7 @@ func addFlatpak(ctx context.Context, e *plugin.Entry, s Source, warn *warnings) 
 			warn.add("%s: Flatpak extension %s not found on Flathub: %s", s.ID, s.Flatpak.Ref, strings.TrimSpace(string(out)))
 			return
 		}
-		for _, line := range strings.Split(string(out), "\n") {
-			if k, v, ok := strings.Cut(strings.TrimSpace(line), ":"); ok && k == "Version" {
-				version = strings.TrimSpace(v)
-			}
-		}
+		version = remoteInfoVersion(string(out))
 	} else {
 		slog.Info("flatpak not available; extension reference not verified", "ref", s.Flatpak.Ref)
 	}
@@ -552,6 +548,36 @@ func addFlatpak(ctx context.Context, e *plugin.Entry, s Source, warn *warnings) 
 		return
 	}
 	e.Releases = append(e.Releases, plugin.Release{Version: version, OBSMin: s.OBSMin, OBSMax: s.OBSMax, Artifacts: []plugin.Artifact{art}})
+}
+
+var versionInText = regexp.MustCompile(`\b(\d+\.\d+(?:\.\d+)?)\b`)
+
+// remoteInfoVersion picks a version from the output of "flatpak
+// remote-info". The Version field comes from the extension's AppStream
+// data, which some extensions do not have. Then the version in the commit
+// subject ("Update to 0.4.0") is used, and as last resort the commit date
+// as YYYY.M.D, so that Flatpak-only plugins are still listed.
+func remoteInfoVersion(out string) string {
+	fields := map[string]string{}
+	for _, line := range strings.Split(out, "\n") {
+		if k, v, ok := strings.Cut(strings.TrimSpace(line), ":"); ok {
+			fields[strings.TrimSpace(k)] = strings.TrimSpace(v)
+		}
+	}
+	if v := fields["Version"]; v != "" {
+		if _, err := obsver.Parse(v); err == nil {
+			return v
+		}
+	}
+	if m := versionInText.FindStringSubmatch(fields["Subject"]); m != nil {
+		if _, err := obsver.Parse(m[1]); err == nil {
+			return m[1]
+		}
+	}
+	if d, err := time.Parse("2006-01-02", strings.Fields(fields["Date"] + " ")[0]); err == nil {
+		return fmt.Sprintf("%d.%d.%d", d.Year(), int(d.Month()), d.Day())
+	}
+	return fields["Version"]
 }
 
 // sameContent compares catalogs while ignoring the generation timestamp, so

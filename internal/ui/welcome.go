@@ -67,24 +67,33 @@ func (a *App) welcomeView() fyne.CanvasObject {
 func (w *welcomeState) setAvailable(av []obsruntime.Available, err error) {
 	var opts []string
 	w.byLabel = map[string]obsruntime.Available{}
+	disabled := map[string]bool{}
 	for _, v := range av {
-		label := v.Version.String()
-		if v.Prerelease {
-			label += " (" + T("version.beta", "pre-release") + ")"
-		}
+		label := versionLabel(v)
 		w.byLabel[label] = v
+		disabled[label] = v.Unavailable
 		opts = append(opts, label)
 	}
 	w.sel.Options = opts
-	if len(opts) > 0 {
-		// The list is sorted newest first; preselect the newest stable one.
-		pick := opts[0]
+	w.sel.Disabled = disabled
+	// The list is sorted newest first; preselect the newest installable
+	// stable version, or the newest installable one.
+	pick := ""
+	for _, o := range opts {
+		if !disabled[o] && !w.byLabel[o].Prerelease {
+			pick = o
+			break
+		}
+	}
+	if pick == "" {
 		for _, o := range opts {
-			if !w.byLabel[o].Prerelease {
+			if !disabled[o] {
 				pick = o
 				break
 			}
 		}
+	}
+	if pick != "" {
 		w.sel.SetSelected(pick)
 		w.btn.Enable()
 		w.status.SetText("")
@@ -133,4 +142,16 @@ func (a *App) ensureDefaultProfile() {
 	a.profiles = []space.Profile{p}
 	a.selected = p.ID
 	a.saveProfiles()
+}
+
+// versionLabel is the text of a version in selection lists.
+func versionLabel(v obsruntime.Available) string {
+	label := v.Version.String()
+	if v.Prerelease {
+		label += " (" + T("version.beta", "pre-release") + ")"
+	}
+	if v.Unavailable {
+		label += " " + T("version.unavailable", "(Flatpak error)")
+	}
+	return label
 }

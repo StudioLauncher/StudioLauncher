@@ -354,16 +354,22 @@ func (v *mainView) refreshVersions() {
 		v.versionMap[label] = versionChoice{installed: &inst}
 		opts = append(opts, label)
 	}
+	disabled := map[string]bool{}
 	for i := range a.available {
 		av := a.available[i]
 		if installed[av.Version.String()] {
 			continue
 		}
 		label := Tf("version.download", "{{.Version}} - download", map[string]any{"Version": av.Version.String()})
+		if av.Unavailable {
+			label = versionLabel(av)
+			disabled[label] = true
+		}
 		v.versionMap[label] = versionChoice{available: &av}
 		opts = append(opts, label)
 	}
 	v.versionSel.Options = opts
+	v.versionSel.Disabled = disabled
 	v.versionSel.ClearSelected()
 	for label, c := range v.versionMap {
 		if c.installed != nil && c.installed.Version.String() == a.st.SelectedVersion {

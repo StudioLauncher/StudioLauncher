@@ -55,7 +55,13 @@ type Available struct {
 	// FlatpakBackend
 	Remote string
 	Branch string
-	Commit string
+	// Candidates are the Flathub commits that probably carry this version,
+	// newest first.
+	Candidates []string
+
+	// Unavailable marks versions that exist upstream but cannot be
+	// installed with this backend (no Flathub build, Flatpak missing).
+	Unavailable bool
 }
 
 // Installed is an installed OBS version.

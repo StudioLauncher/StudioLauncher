@@ -5,9 +5,9 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
-	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/StudioLauncher/StudioLauncher/internal/ghrelease"
 	"github.com/StudioLauncher/StudioLauncher/internal/obsver"
@@ -82,45 +82,72 @@ func TestParseRemoteInfo(t *testing.T) {
 	}
 }
 
-func TestFlatpakResolveCommit(t *testing.T) {
-	versions := map[string]string{"c2": "33.0.1", "c1": "32.2.2"}
-	calls := 0
+func TestAssignCommits(t *testing.T) {
+	day := func(d int) time.Time { return time.Date(2026, 10, d, 12, 0, 0, 0, time.UTC) }
+	releases := []releaseTime{
+		{obsver.MustParse("33.0.1"), day(20)},
+		{obsver.MustParse("32.2.2"), day(1)},
+		{obsver.MustParse("33.0.0"), day(10)},
+	}
+	commits := []flathubCommit{ // newest first, as flatpak lists them
+		{"c5", day(25)},                     // rebuild of 33.0.1
+		{"c4", day(20).Add(-2 * time.Hour)}, // published shortly before the GitHub release
+		{"c3", day(12)},                     // 33.0.0
+		{"c2", day(3)},                      // 32.2.2
+		{"c1", day(1).Add(-48 * time.Hour)}, // older than every release in the list
+	}
+	m := assignCommits(releases, commits)
+	check := func(v string, want ...string) {
+		t.Helper()
+		got := m[v]
+		if strings.Join(got, ",") != strings.Join(want, ",") {
+			t.Errorf("%s: got %v, want %v", v, got, want)
+		}
+	}
+	check("33.0.1", "c5", "c4")
+	check("33.0.0", "c3")
+	check("32.2.2", "c2")
+}
+
+func TestFlatpakInstallVerifiesVersion(t *testing.T) {
+	// The first candidate turns out to contain another version; the second
+	// one is correct.
+	deployed := "head"
+	versionOf := map[string]string{"head": "33.0.1", "cA": "33.0.1", "cB": "33.0.0"}
 	b := &FlatpakBackend{
 		Dir: t.TempDir(),
-		Run: func(_ context.Context, env []string, args ...string) ([]byte, error) {
-			joined := strings.Join(args, " ")
+		Run: func(_ context.Context, _ []string, args ...string) ([]byte, error) {
 			switch {
-			case strings.Contains(joined, "remote-info --log"):
-				return []byte(remoteInfoLog), nil
-			case strings.Contains(joined, "remote-info --commit="):
-				calls++
-				c := strings.TrimPrefix(args[2], "--commit=")
-				return []byte("   Version: " + versions[c] + "\n    Commit: " + c + "\n"), nil
-			default:
-				return nil, nil
+			case args[1] == "update":
+				for _, a := range args {
+					if c, ok := strings.CutPrefix(a, "--commit="); ok {
+						deployed = c
+					}
+				}
+			case args[1] == "info" && args[2] == "--show-commit":
+				return []byte(deployed + "\n"), nil
+			case args[1] == "info":
+				return []byte("        ID: com.obsproject.Studio\n   Version: " + versionOf[deployed] + "\n"), nil
 			}
+			return nil, nil
 		},
 	}
-	b.CacheFile = filepath.Join(b.Dir, "cache.json")
-	ctx := context.Background()
-	stable := func(v string) Available {
-		return Available{Version: obsver.MustParse(v), Remote: flathubRemote, Branch: flatpakStableBranch}
-	}
-
-	if c, err := b.resolveCommit(ctx, stable("33.0.1")); err != nil || c != "c3" {
-		t.Fatalf("newest commit of 33.0.1 expected, got %q, %v", c, err)
-	}
-	if c, err := b.resolveCommit(ctx, stable("32.2.2")); err != nil || c != "c1" {
-		t.Fatalf("32.2.2: got %q, %v", c, err)
-	}
-	before := calls
-	if _, err := b.resolveCommit(ctx, stable("32.2.2")); err != nil {
+	inst, err := b.Install(context.Background(), Available{
+		Version: obsver.MustParse("33.0.0"), Remote: flathubRemote, Branch: flatpakStableBranch,
+		Candidates: []string{"cA", "cB"},
+	}, nil)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if calls != before {
-		t.Error("commit versions should be served from the cache")
+	if inst.Commit != "cB" || deployed != "cB" {
+		t.Fatalf("installed %q (deployed %q), want cB", inst.Commit, deployed)
 	}
-	if _, err := b.resolveCommit(ctx, stable("31.0.0")); !errors.Is(err, ErrNotOnFlathub) {
+
+	_, err = b.Install(context.Background(), Available{
+		Version: obsver.MustParse("31.0.0"), Remote: flathubRemote, Branch: flatpakStableBranch,
+		Candidates: []string{"cA"},
+	}, nil)
+	if !errors.Is(err, ErrNotOnFlathub) {
 		t.Fatalf("expected ErrNotOnFlathub, got %v", err)
 	}
 }
@@ -128,26 +155,43 @@ func TestFlatpakResolveCommit(t *testing.T) {
 func TestFlatpakAvailableUsesGitHubReleases(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte(`[
-		  {"tag_name":"33.0.1","prerelease":false},
-		  {"tag_name":"33.1.0-beta1","prerelease":true},
-		  {"tag_name":"29.1.3","prerelease":false}
+		  {"tag_name":"33.1.0-beta1","prerelease":true,"published_at":"2026-11-20T12:00:00Z"},
+		  {"tag_name":"33.0.1","prerelease":false,"published_at":"2026-10-29T12:00:00Z"},
+		  {"tag_name":"32.2.2","prerelease":false,"published_at":"2026-08-01T12:00:00Z"},
+		  {"tag_name":"32.2.1","prerelease":false,"published_at":"2026-07-01T12:00:00Z"},
+		  {"tag_name":"29.1.3","prerelease":false,"published_at":"2023-07-01T12:00:00Z"}
 		]`))
 	}))
 	defer srv.Close()
 	b := &FlatpakBackend{
 		Dir:      t.TempDir(),
 		Releases: &ghrelease.Client{HTTP: srv.Client(), BaseURL: srv.URL, Repo: "obsproject/obs-studio"},
-		Run:      func(context.Context, []string, ...string) ([]byte, error) { return nil, nil },
+		// Flathub history: c3 (33.0.1), c2 and c1 (32.2.2); nothing for 32.2.1.
+		Run: func(_ context.Context, _ []string, args ...string) ([]byte, error) {
+			if strings.Contains(strings.Join(args, " "), "remote-info --log") {
+				return []byte(remoteInfoLog), nil
+			}
+			return nil, nil
+		},
 	}
 	av, err := b.Available(context.Background(), false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(av) != 1 || av[0].Version.String() != "33.0.1" || av[0].Branch != flatpakStableBranch {
+	if len(av) != 3 || av[0].Version.String() != "33.0.1" || av[0].Branch != flatpakStableBranch {
 		t.Fatalf("stable list = %+v", av)
 	}
+	if av[0].Unavailable || strings.Join(av[0].Candidates, ",") != "c3" {
+		t.Errorf("33.0.1 should map to c3: %+v", av[0])
+	}
+	if av[1].Unavailable || strings.Join(av[1].Candidates, ",") != "c2,c1" {
+		t.Errorf("32.2.2 should map to c2,c1: %+v", av[1])
+	}
+	if !av[2].Unavailable {
+		t.Errorf("32.2.1 has no Flathub build and must be unavailable: %+v", av[2])
+	}
 	av, _ = b.Available(context.Background(), true)
-	if len(av) != 2 || av[0].Branch != flatpakBetaBranch || av[0].Remote != flathubBetaRemote {
+	if len(av) != 4 || av[0].Branch != flatpakBetaBranch || av[0].Remote != flathubBetaRemote {
 		t.Fatalf("list with pre-releases = %+v", av)
 	}
 }

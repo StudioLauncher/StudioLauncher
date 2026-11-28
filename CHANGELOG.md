@@ -17,3 +17,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 - Configuration backup before the first start of a newer OBS version.
 - Clean-up dialog for unused OBS versions.
 - English and German user interface and documentation.
+- Software rendering fallback (embedded Mesa llvmpipe) for Windows systems without OpenGL, such as virtual machines.
+- Plugin catalog covering the OBS plugins offered on Flathub, with a versioned compatibility list (catalog revision) that can be updated from the project repository.
+- Plugin release selection per launch profile.
+- Automatic use of plugins installed system wide on Windows, such as the Stream Deck integration.
+- Self-extracting, password-protected full backups and restore wizard.
+- Start menu, desktop and app list integration with automatic update to newer launcher versions.

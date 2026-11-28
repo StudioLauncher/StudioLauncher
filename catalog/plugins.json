@@ -1,7 +1,97 @@
 {
   "schema": 1,
-  "generated": "2026-11-27T22:55:38Z",
+  "revision": 1,
+  "generated": "2026-11-28T19:28:39Z",
   "plugins": [
+    {
+      "id": "advanced-masks",
+      "name": "Advanced Masks",
+      "module": "obs-advanced-masks",
+      "author": "FiniteSingularity",
+      "homepage": "https://github.com/FiniteSingularity/obs-advanced-masks",
+      "license": "GPL-2.0",
+      "description": {
+        "de": "Form-, Verlaufs- und quellenbasierte Masken mit weichen Kanten für beliebige Quellen.",
+        "en": "Shape, gradient and source based masks with feathering for any source."
+      },
+      "releases": [
+        {
+          "version": "1.6.1",
+          "published": "2026-10-24T13:49:35Z",
+          "obs_min": "30.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/FiniteSingularity/obs-advanced-masks/releases/download/v1.6.1/obs-advanced-masks-1.6.1-windows-x64.zip",
+              "sha256": "01461323311160438db2c45abe6da916775c55d264f06efa8f11c20d3b5d904e",
+              "size": 1717627
+            },
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.AdvancedMasks"
+            }
+          ]
+        },
+        {
+          "version": "1.6.0",
+          "published": "2026-10-13T20:20:36Z",
+          "obs_min": "30.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/FiniteSingularity/obs-advanced-masks/releases/download/v1.6.0/obs-advanced-masks-1.6.0-windows-x64.zip",
+              "sha256": "8e5e395901ee43f3adf4e8a8ca37cca02bdd37989cd0f50176046e2c4a407087",
+              "size": 1718631
+            }
+          ]
+        },
+        {
+          "version": "1.5.4",
+          "published": "2025-08-02T20:35:14Z",
+          "obs_min": "28.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/FiniteSingularity/obs-advanced-masks/releases/download/v1.5.4/obs-advanced-masks-1.5.4-windows.zip",
+              "sha256": "7ad71a7e4d1b3a042d46a4905844ffdcf8198828553457992e6fa8875e9a8ced",
+              "size": 3332905
+            }
+          ]
+        },
+        {
+          "version": "1.5.3",
+          "published": "2025-07-23T20:33:48Z",
+          "obs_min": "28.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/FiniteSingularity/obs-advanced-masks/releases/download/v1.5.3/obs-advanced-masks-1.5.3-windows.zip",
+              "sha256": "468e18a4fce7008fd391215b7ab2d6bbc26aa043404a5423254dd0ec1ee0e35d",
+              "size": 3339559
+            }
+          ]
+        },
+        {
+          "version": "1.5.2",
+          "published": "2025-06-19T16:18:13Z",
+          "obs_min": "28.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/FiniteSingularity/obs-advanced-masks/releases/download/v1.5.2/obs-advanced-masks-1.5.2-windows.zip",
+              "sha256": "709e7b93806319b629be4f7855ba071a75c5c7b7eee352230c9b9da7c145318c",
+              "size": 3345158
+            }
+          ]
+        }
+      ]
+    },
     {
       "id": "advanced-scene-switcher",
       "name": "Advanced Scene Switcher",
@@ -17,14 +107,23 @@
         {
           "version": "1.37.2",
           "published": "2026-11-01T18:29:40Z",
-          "obs_min": "30.0.0",
+          "obs_min": "31.1.0",
           "artifacts": [
             {
               "platform": "windows-x64",
               "format": "zip",
               "url": "https://github.com/WarmUpTill/SceneSwitcher/releases/download/1.37.2/advanced-scene-switcher-1.37.2-windows-x64-obs32.zip",
               "sha256": "04f7637265ef0966025bcd2a97a20f328dafc7773568b05ec74f77b6d86bc692",
-              "size": 161164347
+              "size": 161164347,
+              "obs_min": "32.0.0"
+            },
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/WarmUpTill/SceneSwitcher/releases/download/1.37.2/advanced-scene-switcher-1.37.2-windows-x64.zip",
+              "sha256": "6cac51299d1367a80d00509ac7ad3c1fa12f4807883c0e01db7568aa98a3f28d",
+              "size": 161163416,
+              "obs_max": "32.0.0"
             },
             {
               "platform": "flatpak",
@@ -36,28 +135,290 @@
         {
           "version": "1.37.0",
           "published": "2026-10-28T16:19:54Z",
-          "obs_min": "30.0.0",
+          "obs_min": "31.1.0",
           "artifacts": [
             {
               "platform": "windows-x64",
               "format": "zip",
               "url": "https://github.com/WarmUpTill/SceneSwitcher/releases/download/1.37.0/advanced-scene-switcher-1.37.0-windows-x64-obs32.zip",
               "sha256": "c2683b5264ca403ef2920569bd5764f5001baac7f7ab7c137b4d8360ae197999",
-              "size": 161185429
+              "size": 161185429,
+              "obs_min": "32.0.0"
+            },
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/WarmUpTill/SceneSwitcher/releases/download/1.37.0/advanced-scene-switcher-1.37.0-windows-x64.zip",
+              "sha256": "696281eb89e7a4efe31dea1b1723ad860308cface3fd4cb1b920816003e725e5",
+              "size": 161184498,
+              "obs_max": "32.0.0"
             }
           ]
         },
         {
           "version": "1.36.1",
           "published": "2026-08-07T17:58:16Z",
+          "obs_min": "31.1.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/WarmUpTill/SceneSwitcher/releases/download/1.36.1/advanced-scene-switcher-1.36.1-windows-x64.zip",
+              "sha256": "7119dff4c4cb7b5e0a7cf8e9549cee2d157a0621f4797f4ce3caa1f7cb66b286",
+              "size": 158520893
+            }
+          ]
+        },
+        {
+          "version": "1.35.1",
+          "published": "2026-07-07T19:06:27Z",
+          "obs_min": "31.1.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/WarmUpTill/SceneSwitcher/releases/download/1.35.1/advanced-scene-switcher-1.35.1-windows-x64.zip",
+              "sha256": "9cdd6bc9165d375c2d05e4bc98c9196fe55df8e7b0678d59458375faf83a8a07",
+              "size": 85813449
+            }
+          ]
+        },
+        {
+          "version": "1.35.0",
+          "published": "2026-07-06T16:07:54Z",
+          "obs_min": "31.1.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/WarmUpTill/SceneSwitcher/releases/download/1.35.0/advanced-scene-switcher-1.35.0-windows-x64.zip",
+              "sha256": "87ab1d2f80af8267387933eb632473abf91a4a3712396d186775d4c66b7ca338",
+              "size": 85810008
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aitum-multistream",
+      "name": "Aitum Multistream",
+      "module": "aitum-multistream",
+      "author": "Aitum",
+      "homepage": "https://github.com/Aitum/obs-aitum-multistream",
+      "license": "GPL-2.0",
+      "description": {
+        "de": "Streamt gleichzeitig zu mehreren Plattformen, jeweils mit eigenen Encoder-Einstellungen.",
+        "en": "Streams to several platforms at once, each with its own encoder settings."
+      },
+      "releases": [
+        {
+          "version": "1.0.10",
+          "published": "2026-11-26T09:10:39Z",
+          "obs_min": "31.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/Aitum/obs-aitum-multistream/releases/download/1.0.10/aitum-multistream-windows.zip",
+              "sha256": "2b99451df94e7f641edea608dbbbab1eaa37f156a88df7e1f905789a0c48dade",
+              "size": 2583593
+            },
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.AitumMultistream"
+            }
+          ]
+        },
+        {
+          "version": "1.0.9",
+          "published": "2026-10-19T12:15:53Z",
+          "obs_min": "31.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/Aitum/obs-aitum-multistream/releases/download/1.0.9/aitum-multistream-windows.zip",
+              "sha256": "a23554830bb70a1ad1c4084c13d51aef4dd0e9e6475039731a0317a863d58f63",
+              "size": 2587234
+            }
+          ]
+        },
+        {
+          "version": "1.0.8",
+          "published": "2026-05-18T07:53:02Z",
+          "obs_min": "31.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/Aitum/obs-aitum-multistream/releases/download/1.0.8/aitum-multistream-windows.zip",
+              "sha256": "0d6c3e3466a1dab20f6000b78178a7b30040b9e9ec81daf66948f237c246472c",
+              "size": 2555877
+            }
+          ]
+        },
+        {
+          "version": "1.0.7",
+          "published": "2025-01-16T14:59:40Z",
           "obs_min": "30.0.0",
           "artifacts": [
             {
               "platform": "windows-x64",
               "format": "zip",
-              "url": "https://github.com/WarmUpTill/SceneSwitcher/releases/download/1.36.1/advanced-scene-switcher-1.36.1-windows-x64-portable.zip",
-              "sha256": "8a7f5fd705863c0cf239f294a0877a7cf0094c0ee053fb420fc527bd5b7a8cc4",
-              "size": 158521126
+              "url": "https://github.com/Aitum/obs-aitum-multistream/releases/download/1.0.7/aitum-multistream-windows.zip",
+              "sha256": "a6b9dbf7a6cb5bb9a3ff6c428bbb1f472d4dd176e79b7542a2c9d60d4fdf9fe9",
+              "size": 2568289
+            }
+          ]
+        },
+        {
+          "version": "1.0.6",
+          "published": "2024-12-19T15:27:20Z",
+          "obs_min": "30.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/Aitum/obs-aitum-multistream/releases/download/1.0.6/aitum-multistream-windows.zip",
+              "sha256": "eb260a312363f3e70b9174d6644eb5a426589bc0b9070af6f51a81e4af8f685d",
+              "size": 2548566
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aitum-stream-suite",
+      "name": "Aitum Stream Suite",
+      "module": "aitum-stream-suite",
+      "author": "Aitum",
+      "homepage": "https://github.com/Aitum/obs-aitum-stream-suite",
+      "license": "GPL-2.0",
+      "description": {
+        "de": "Sammlung von Streaming-Werkzeugen, u. a. Multistreaming und Hochkant-Ausgabe.",
+        "en": "Collection of streaming tools including multistreaming and vertical output."
+      },
+      "releases": [
+        {
+          "version": "1.2.6",
+          "published": "2026-11-16T13:06:34Z",
+          "obs_min": "31.1.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/Aitum/obs-aitum-stream-suite/releases/download/1.2.6/aitum-stream-suite-windows.zip",
+              "sha256": "201695286feb627a787e2027e1559279a0bf187b6f85e2edd363ccc13a2572a3",
+              "size": 18988365
+            },
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.AitumStreamSuite"
+            }
+          ]
+        },
+        {
+          "version": "1.2.5",
+          "published": "2026-10-26T17:04:23Z",
+          "obs_min": "31.1.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/Aitum/obs-aitum-stream-suite/releases/download/1.2.5/aitum-stream-suite-windows.zip",
+              "sha256": "793f0f5285ed60d3bb3b594f621d3ee67bc9298a1dc812bdf26e3aee75d50d34",
+              "size": 18832602
+            }
+          ]
+        },
+        {
+          "version": "1.2.4",
+          "published": "2026-09-22T15:01:44Z",
+          "obs_min": "31.1.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/Aitum/obs-aitum-stream-suite/releases/download/1.2.4/aitum-stream-suite-windows.zip",
+              "sha256": "3d7493194c62a413a43e810c379eae6a7114ab60253ed204b1e5311a9cdfbb63",
+              "size": 16693865
+            }
+          ]
+        },
+        {
+          "version": "1.2.3",
+          "published": "2026-09-03T13:55:45Z",
+          "obs_min": "31.1.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/Aitum/obs-aitum-stream-suite/releases/download/1.2.3/aitum-stream-suite-windows.zip",
+              "sha256": "84e6d3f77015641be5560182108a29fe8968c5749ad0d031e8b738ca3ed0d400",
+              "size": 16568326
+            }
+          ]
+        },
+        {
+          "version": "1.2.2",
+          "published": "2026-09-01T15:09:53Z",
+          "obs_min": "31.1.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/Aitum/obs-aitum-stream-suite/releases/download/1.2.2/aitum-stream-suite-windows.zip",
+              "sha256": "ddf0d1de4e2d94714d0bf318c51d9a04c0198dbd0171363c0901712e4441d7b4",
+              "size": 16549899
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "audio-monitor",
+      "name": "Audio Monitor",
+      "module": "audio-monitor",
+      "author": "Exeldro",
+      "homepage": "https://github.com/exeldro/obs-audio-monitor",
+      "license": "GPL-2.0",
+      "description": {
+        "de": "Hört Audioquellen auf zusätzlichen Ausgabegeräten ab und zeigt Pegelanzeigen als Dock.",
+        "en": "Monitors audio sources on additional audio devices and shows volume meters as a dock."
+      },
+      "releases": [
+        {
+          "version": "0.10.1",
+          "published": "2026-04-26T06:51:14Z",
+          "obs_min": "31.1.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/exeldro/obs-audio-monitor/releases/download/0.10.1/audio-monitor-0.10.1-windows.zip",
+              "sha256": "99a0419594e5affabdfd87accf716f0aaf33dd932f850c06f54145311be7b588",
+              "size": 1685891
+            },
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.AudioMonitor"
+            }
+          ]
+        },
+        {
+          "version": "0.10.0",
+          "published": "2025-08-29T15:32:12Z",
+          "obs_min": "31.1.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/exeldro/obs-audio-monitor/releases/download/0.10.0/audio-monitor-0.10.0-windows-x64.zip",
+              "sha256": "2dca56b6757e8b93aa0a566c33c8e8c7e4c35fe01bd83d14f526ed4482ac8d39",
+              "size": 1782618
             }
           ]
         }
@@ -69,7 +430,7 @@
       "module": "obs-backgroundremoval",
       "author": "Locaal AI",
       "homepage": "https://github.com/locaal-ai/obs-backgroundremoval",
-      "license": "GPL-2.0",
+      "license": "GPL-3.0",
       "description": {
         "de": "Entfernt oder verwischt den Hintergrund eines Kamerabilds ohne Greenscreen.",
         "en": "Removes or blurs the background of a camera image without a green screen."
@@ -78,7 +439,7 @@
         {
           "version": "1.4.1",
           "published": "2026-07-26T07:35:21Z",
-          "obs_min": "30.0.0",
+          "obs_min": "31.1.0",
           "artifacts": [
             {
               "platform": "windows-x64",
@@ -97,7 +458,7 @@
         {
           "version": "1.3.7",
           "published": "2026-02-25T22:22:35Z",
-          "obs_min": "30.0.0",
+          "obs_min": "31.1.0",
           "artifacts": [
             {
               "platform": "windows-x64",
@@ -105,6 +466,244 @@
               "url": "https://github.com/royshil/obs-backgroundremoval/releases/download/1.3.7/obs-backgroundremoval-1.3.7-windows-x64.zip",
               "sha256": "0cd3a4973c9233ad9556dbef47ee03467b94a54464105d4412010feeb3037b27",
               "size": 76186158
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "color-monitor",
+      "name": "Color Monitor",
+      "module": "color-monitor",
+      "author": "Norihiro Kamae",
+      "homepage": "https://github.com/norihiro/obs-color-monitor",
+      "license": "GPL-2.0",
+      "description": {
+        "de": "Vektorskop, Waveform und Histogramm von Quellen oder der Programmausgabe für die Farbkorrektur.",
+        "en": "Vectorscope, waveform and histogram of sources or the program output for color correction."
+      },
+      "releases": [
+        {
+          "version": "0.10.0",
+          "published": "2026-11-02T03:32:41Z",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/norihiro/obs-color-monitor/releases/download/0.10.0/color-monitor-0.10.0-obs30-Windows-x64.zip",
+              "sha256": "8b36ede3240432b558476981f7a8922d8120283052ad9173925cdcfa030c5ff6",
+              "size": 4976738,
+              "obs_min": "30.0.0",
+              "obs_max": "31.0.0"
+            },
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/norihiro/obs-color-monitor/releases/download/0.10.0/color-monitor-0.10.0-obs31-Windows-x64.zip",
+              "sha256": "9169ad5c3a7441350a0b6c2c29dae8ba647ee55d1a2a84d4eb0fcb7490297f0c",
+              "size": 5091938,
+              "obs_min": "31.0.0",
+              "obs_max": "32.0.0"
+            },
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/norihiro/obs-color-monitor/releases/download/0.10.0/color-monitor-0.10.0-obs32-Windows-x64.zip",
+              "sha256": "79d8420fd383907dc7e6b4fbfc85ce59a9e235ee209f141adf548214362f09cf",
+              "size": 5091938,
+              "obs_min": "32.0.0",
+              "obs_max": "33.0.0"
+            },
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/norihiro/obs-color-monitor/releases/download/0.10.0/color-monitor-0.10.0-obs33-Windows-x64.zip",
+              "sha256": "93371aa1b236e461c8fcaa3ee1ba2bb71480e931fe9bf5edceb9ae8041e884f8",
+              "size": 5455182,
+              "obs_min": "33.0.0"
+            },
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.ColorMonitor"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "composite-blur",
+      "name": "Composite Blur",
+      "module": "obs-composite-blur",
+      "author": "FiniteSingularity",
+      "homepage": "https://github.com/FiniteSingularity/obs-composite-blur",
+      "license": "GPL-2.0",
+      "description": {
+        "de": "Hochwertige Weichzeichner (Gauß, Box, Bewegung, Zoom) mit Masken.",
+        "en": "High quality blur filters (Gaussian, box, motion, zoom) with masks."
+      },
+      "releases": [
+        {
+          "version": "1.6.1",
+          "published": "2026-10-24T13:47:35Z",
+          "obs_min": "30.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/FiniteSingularity/obs-composite-blur/releases/download/v1.6.1/obs-composite-blur-1.6.1-windows-x64.zip",
+              "sha256": "65dfa54db99cfb04df669223455831497649a4ac7c1f534f8b2474e1716969b6",
+              "size": 258635
+            },
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.CompositeBlur"
+            }
+          ]
+        },
+        {
+          "version": "1.6.0",
+          "published": "2026-10-15T09:14:46Z",
+          "obs_min": "30.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/FiniteSingularity/obs-composite-blur/releases/download/v1.6.0/obs-composite-blur-1.6.0-windows-x64.zip",
+              "sha256": "38a1e544ebffa5ec96823274a662454833147b523173d688a0337139748fc70e",
+              "size": 256305
+            }
+          ]
+        },
+        {
+          "version": "1.5.2",
+          "published": "2025-07-23T19:55:01Z",
+          "obs_min": "28.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/FiniteSingularity/obs-composite-blur/releases/download/v1.5.2/obs-composite-blur-1.5.2-windows.zip",
+              "sha256": "b563edc30d1e5093bcd1b60728c008c6d4cab8accb2b3b0dfaf0b9ccdf04dc0b",
+              "size": 453613
+            }
+          ]
+        },
+        {
+          "version": "1.5.1",
+          "published": "2025-03-01T02:25:12Z",
+          "obs_min": "28.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/FiniteSingularity/obs-composite-blur/releases/download/v1.5.1/obs-composite-blur-1.5.1-windows.zip",
+              "sha256": "1f658d091c5616edc584f2ca54f0d19288c2d0718c6528108fa876c109fcb90f",
+              "size": 448324
+            }
+          ]
+        },
+        {
+          "version": "1.5.0",
+          "published": "2025-02-27T01:22:00Z",
+          "obs_min": "28.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/FiniteSingularity/obs-composite-blur/releases/download/v1.5.0/obs-composite-blur-1.5.0-windows.zip",
+              "sha256": "91c09f708b08b7354dfd1681f5c70d319c8d5c1029ae78065438898fe021849d",
+              "size": 431355
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "countdown",
+      "name": "Countdown Timer",
+      "module": "obs-plugin-countdown",
+      "author": "Ashmanix",
+      "homepage": "https://github.com/ashmanix/obs-plugin-countdown",
+      "license": "GPL-2.0",
+      "description": {
+        "de": "Countdown- und Timer-Dock, das die Restzeit in eine Textquelle schreibt.",
+        "en": "Countdown and timer dock that writes the remaining time into a text source."
+      },
+      "releases": [
+        {
+          "version": "2.2.1",
+          "published": "2026-11-08T18:30:56Z",
+          "obs_min": "31.1.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/ashmanix/obs-plugin-countdown/releases/download/2.2.1/obs-plugin-countdown-2.2.1-windows-x64.zip",
+              "sha256": "23f79c3b456001eda8e4bc2c556ee6bb868ac7800b0012fcfdec8fc14e4820c2",
+              "size": 1434718
+            },
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.Countdown"
+            }
+          ]
+        },
+        {
+          "version": "2.2.0",
+          "published": "2026-05-10T17:45:57Z",
+          "obs_min": "31.1.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/ashmanix/obs-plugin-countdown/releases/download/2.2.0/obs-plugin-countdown-2.2.0-windows-x64.zip",
+              "sha256": "8662a31c97c9cf1ad01952b7f069fba42a136dd82948957a750387ea0be8f6bb",
+              "size": 1434697
+            }
+          ]
+        },
+        {
+          "version": "2.1.1",
+          "published": "2025-09-27T13:35:24Z",
+          "obs_min": "31.1.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/ashmanix/obs-plugin-countdown/releases/download/2.1.1/obs-plugin-countdown-2.1.1-windows-x64.zip",
+              "sha256": "e3b2087c84f3e77ce69b3ebc0cdaaa7d66f95a541dbdb3d3bad4b8f45235212b",
+              "size": 1427039
+            }
+          ]
+        },
+        {
+          "version": "2.1.0",
+          "published": "2025-08-04T15:54:30Z",
+          "obs_min": "31.1.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/ashmanix/obs-plugin-countdown/releases/download/2.1.0/obs-plugin-countdown-2.1.0-windows-x64.zip",
+              "sha256": "ba2c306e046a80e0898d268a9c289e1eed8b60e2a2e24b7140fc362bee3a7fd8",
+              "size": 1432940
+            }
+          ]
+        },
+        {
+          "version": "2.0.12",
+          "published": "2025-07-20T11:48:36Z",
+          "obs_min": "31.1.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/ashmanix/obs-plugin-countdown/releases/download/2.0.12/obs-plugin-countdown-2.0.12-windows-x64.zip",
+              "sha256": "d8f80a2d3fa4d5d17113ef3020c24c8f5f45a006552d6cb522de75403a0e2f2e",
+              "size": 1033483
             }
           ]
         }
@@ -125,14 +724,14 @@
         {
           "version": "6.2.2",
           "published": "2026-10-14T19:38:22Z",
-          "obs_min": "31.0.0",
+          "obs_min": "31.1.0",
           "artifacts": [
             {
               "platform": "windows-x64",
               "format": "zip",
-              "url": "https://github.com/DistroAV/DistroAV/releases/download/6.2.2/distroav-6.2.2-windows-x64-portable.zip",
-              "sha256": "fae95a46683c7326c14dcc1d8c2782e4f0b510db99e0ea423e6a07142c3ceb6b",
-              "size": 2966658
+              "url": "https://github.com/DistroAV/DistroAV/releases/download/6.2.2/distroav-6.2.2-windows-x64.zip",
+              "sha256": "8dae9321c81440f9f7f55b8691c99b94943189e9a8bc20b28cbbe818d546fccd",
+              "size": 2937057
             },
             {
               "platform": "flatpak",
@@ -144,14 +743,192 @@
         {
           "version": "6.2.1",
           "published": "2026-04-24T16:01:02Z",
+          "obs_min": "31.1.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/DistroAV/DistroAV/releases/download/6.2.1/distroav-6.2.1-windows-x64.zip",
+              "sha256": "dbca75ba1d418918c9653159c211ca771c4781b6583b8030765e5322406886ab",
+              "size": 1405660
+            }
+          ]
+        },
+        {
+          "version": "6.2.0",
+          "published": "2026-04-20T22:06:44Z",
+          "obs_min": "31.1.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/DistroAV/DistroAV/releases/download/6.2.0/distroav-6.2.0-windows-x64.zip",
+              "sha256": "98c9dae9134b4488ca239703705b3ebf7978f4cf87dcdc6692d2b0086649302e",
+              "size": 1372943
+            }
+          ]
+        },
+        {
+          "version": "6.1.1",
+          "published": "2025-06-12T13:46:37Z",
           "obs_min": "31.0.0",
           "artifacts": [
             {
               "platform": "windows-x64",
               "format": "zip",
-              "url": "https://github.com/DistroAV/DistroAV/releases/download/6.2.1/distroav-6.2.1-windows-x64-portable.zip",
-              "sha256": "aefea7d559c898abaf1e2f0faeb569168ce4bb43bc0e9451d2b7dda37af308f7",
-              "size": 1406024
+              "url": "https://github.com/DistroAV/DistroAV/releases/download/6.1.1/distroav-6.1.1-windows-x64.zip",
+              "sha256": "e5690fe6ae589e19be003413835f9169a8f18df0bc53b858d7292928b661c529",
+              "size": 1261552
+            }
+          ]
+        },
+        {
+          "version": "6.1.0",
+          "published": "2025-06-03T05:02:03Z",
+          "obs_min": "31.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/DistroAV/DistroAV/releases/download/6.1.0/distroav-6.1.0-windows-x64.zip",
+              "sha256": "a026968f6f0ba8b8dcc6a83e96b8a50f44c9bcbe0e3239e663cdc0046855630c",
+              "size": 1264421
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "downstream-keyer",
+      "name": "Downstream Keyer",
+      "module": "downstream-keyer",
+      "author": "Exeldro",
+      "homepage": "https://github.com/exeldro/obs-downstream-keyer",
+      "license": "GPL-2.0",
+      "description": {
+        "de": "Legt Quellen über jede Szene, zum Beispiel Logos oder Bauchbinden.",
+        "en": "Overlays sources on top of every scene, for example logos or lower thirds."
+      },
+      "releases": [
+        {
+          "version": "0.4.5",
+          "published": "2026-10-28T16:41:28Z",
+          "obs_min": "31.1.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/exeldro/obs-downstream-keyer/releases/download/0.4.5/downstream-keyer-0.4.5-windows.zip",
+              "sha256": "355592b7e150004027f441021afbcb0846d5adb307b69471a53fa7b5e116981d",
+              "size": 894542
+            },
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.DownstreamKeyer"
+            }
+          ]
+        },
+        {
+          "version": "0.4.4",
+          "published": "2025-12-14T19:44:13Z",
+          "obs_min": "31.1.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/exeldro/obs-downstream-keyer/releases/download/0.4.4/downstream-keyer-0.4.4-windows.zip",
+              "sha256": "dcc11f9a3150ca9e0090a40ddb49ef8c0e31399257b8faee6dd6f94f9a8327c9",
+              "size": 892214
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "input-overlay",
+      "name": "Input Overlay",
+      "module": "input-overlay",
+      "author": "univrsal",
+      "homepage": "https://github.com/univrsal/input-overlay",
+      "license": "GPL-2.0",
+      "description": {
+        "de": "Zeigt Tastatur-, Maus- und Gamepad-Eingaben als Einblendung.",
+        "en": "Shows keyboard, mouse and gamepad input as an overlay."
+      },
+      "releases": [
+        {
+          "version": "5.1.3",
+          "published": "2026-10-29T21:24:06Z",
+          "obs_min": "33.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/univrsal/input-overlay/releases/download/5.1.3/input-overlay-5.1.3-windows-x64.zip",
+              "sha256": "b2851522cb40a1133f489f5c035cc5bfbc92881111037d00467da429ce768a8e",
+              "size": 4293301
+            },
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.InputOverlay"
+            }
+          ]
+        },
+        {
+          "version": "5.1.2",
+          "published": "2026-10-25T15:23:39Z",
+          "obs_min": "33.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/univrsal/input-overlay/releases/download/5.1.2/input-overlay-5.1.2-windows-x64.zip",
+              "sha256": "36556ff0f92b38934302670846a5477955f7f3486695ee79e92d12d088d1368c",
+              "size": 4293865
+            }
+          ]
+        },
+        {
+          "version": "5.1.1",
+          "published": "2026-10-24T19:12:11Z",
+          "obs_min": "33.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/univrsal/input-overlay/releases/download/5.1.1/input-overlay-5.1.1-windows-x64.zip",
+              "sha256": "93e199288f935e77ac1cbefaa63be300d25974a6dfa62a1565fa817f3f5233d5",
+              "size": 4295303
+            }
+          ]
+        },
+        {
+          "version": "5.0.6",
+          "published": "2024-10-24T17:27:11Z",
+          "obs_min": "30.1.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/univrsal/input-overlay/releases/download/5.0.6/input-overlay-5.0.6-windows-x64.zip",
+              "sha256": "f0e46728bfcd02a4ab168e5ac9a246e6f1bc6523d5fbd8418d421503f76cd96d",
+              "size": 3612951
+            }
+          ]
+        },
+        {
+          "version": "5.0.5",
+          "published": "2024-03-01T09:01:18Z",
+          "obs_min": "28.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/univrsal/input-overlay/releases/download/v5.0.5/input-overlay-5.0.5-windows-x64.zip",
+              "sha256": "a7b3395830829e3affecb6ae76134af4b624135d7dc51a8c2f189b651384a8ec",
+              "size": 3548105
             }
           ]
         }
@@ -172,14 +949,23 @@
         {
           "version": "3.2.2",
           "published": "2026-11-14T16:56:22Z",
-          "obs_min": "30.0.0",
+          "obs_min": "31.1.0",
           "artifacts": [
             {
               "platform": "windows-x64",
               "format": "zip",
               "url": "https://github.com/exeldro/obs-move-transition/releases/download/3.2.2/move-transition-3.2.2-windows-OBS33.zip",
               "sha256": "a7b14030bf525024644e0510fb4254db40c46378358adaac3a68cd23d7e99f8e",
-              "size": 1709434
+              "size": 1709434,
+              "obs_min": "33.0.0"
+            },
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/exeldro/obs-move-transition/releases/download/3.2.2/move-transition-3.2.2-windows.zip",
+              "sha256": "c17e17d0e47466c6b98a0df229ec6796e3b436324cc95874bb05450515819b99",
+              "size": 1709592,
+              "obs_max": "33.0.0"
             },
             {
               "platform": "flatpak",
@@ -191,28 +977,237 @@
         {
           "version": "3.2.1",
           "published": "2026-02-10T20:12:38Z",
-          "obs_min": "30.0.0",
+          "obs_min": "31.1.0",
           "artifacts": [
             {
               "platform": "windows-x64",
               "format": "zip",
-              "url": "https://github.com/exeldro/obs-move-transition/releases/download/3.2.1/move-transition-3.2.1-windows-programdata.zip",
-              "sha256": "54bdd712e10f88fc66ea4abfe25503e3080da66a4afe964b924af38ed7079cc8",
-              "size": 1685403
+              "url": "https://github.com/exeldro/obs-move-transition/releases/download/3.2.1/move-transition-3.2.1-windows.zip",
+              "sha256": "cc74ddbaeefe9af8e1f3946faecf6fe3bc1154b371d427ed2d3a855c0e2e154c",
+              "size": 1547613
             }
           ]
         },
         {
           "version": "3.2.0",
           "published": "2025-11-22T20:01:20Z",
+          "obs_min": "31.1.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/exeldro/obs-move-transition/releases/download/3.2.0/move-transition-3.2.0-windows.zip",
+              "sha256": "711a6afc94d44a27896a046f2cbec5d1e6b44d8c8f99906fa0991c4d6f098969",
+              "size": 1516412
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mute-filter",
+      "name": "Mute Filter",
+      "module": "mute-filter",
+      "author": "Norihiro Kamae",
+      "homepage": "https://github.com/norihiro/obs-mute-filter",
+      "license": "GPL-2.0",
+      "description": {
+        "de": "Schaltet den Ton einer Quelle stumm und behält das Bild, etwa bei Medien- oder Browserquellen.",
+        "en": "Mutes the audio of a source while keeping its video, for example for media or browser sources."
+      },
+      "releases": [
+        {
+          "version": "0.4.0",
+          "published": "2026-03-29T05:30:19Z",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/norihiro/obs-mute-filter/releases/download/0.4.0/mute-filter-0.4.0-obs28-Windows.zip",
+              "sha256": "758f420ac0554d308a63d6c94c944e38a8ca8e374d3bead3cea7ced588e48d40",
+              "size": 504552,
+              "obs_min": "28.0.0"
+            },
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.MuteFilter"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "retro-effects",
+      "name": "Retro Effects",
+      "module": "obs-retro-effects",
+      "author": "FiniteSingularity",
+      "homepage": "https://github.com/FiniteSingularity/obs-retro-effects",
+      "license": "GPL-2.0",
+      "description": {
+        "de": "Filter, die Röhrenbildschirme, VHS-Bänder, Pixel-Optik und andere Retro-Looks nachahmen.",
+        "en": "Filters imitating CRT screens, VHS tapes, pixelation and other retro looks."
+      },
+      "releases": [
+        {
+          "version": "1.1.1",
+          "published": "2026-10-24T13:45:59Z",
           "obs_min": "30.0.0",
           "artifacts": [
             {
               "platform": "windows-x64",
               "format": "zip",
-              "url": "https://github.com/exeldro/obs-move-transition/releases/download/3.2.0/move-transition-3.2.0-windows-programdata.zip",
-              "sha256": "0cd452e838f2e8c53946f376cba554d4a34b8a374d7b69ba1c12ec565d32a39f",
-              "size": 1657237
+              "url": "https://github.com/FiniteSingularity/obs-retro-effects/releases/download/1.1.1/obs-retro-effects-1.1.1-windows-x64.zip",
+              "sha256": "43df5e2b860c125a8ea7a1a6e89b611e2ac3129fef5dc85da87747d8d6967921",
+              "size": 390631
+            },
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.RetroEffects"
+            }
+          ]
+        },
+        {
+          "version": "1.1.0",
+          "published": "2026-10-11T05:22:51Z",
+          "obs_min": "30.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/FiniteSingularity/obs-retro-effects/releases/download/1.1.0/obs-retro-effects-1.1.0-windows-x64.zip",
+              "sha256": "8ecbc7abcbf4321290afbc3cc7d7785c0776bd5fb63f82aaed95fa6a7cabdb51",
+              "size": 391243
+            }
+          ]
+        },
+        {
+          "version": "1.0.3",
+          "published": "2026-08-20T15:51:46Z",
+          "obs_min": "28.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/FiniteSingularity/obs-retro-effects/releases/download/1.0.3/obs-retro-effects-1.0.3-windows.zip",
+              "sha256": "3af179aaba17c53790595922fc9c2672406f6e124a445f732856164278eb7a33",
+              "size": 633898
+            }
+          ]
+        },
+        {
+          "version": "1.0.2",
+          "published": "2025-11-14T00:57:34Z",
+          "obs_min": "28.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/FiniteSingularity/obs-retro-effects/releases/download/1.0.2/obs-retro-effects-1.0.2-windows.zip",
+              "sha256": "3b7239d01b2f71193c906041f2dbe94aba94cd5d492633ae00bedbfeafad6b2e",
+              "size": 629747
+            }
+          ]
+        },
+        {
+          "version": "1.0.1",
+          "published": "2025-08-02T21:14:04Z",
+          "obs_min": "28.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/FiniteSingularity/obs-retro-effects/releases/download/1.0.1/obs-retro-effects-1.0.1-windows.zip",
+              "sha256": "0f17882936be0b139e268f0651733a157810fa1478662d4a2f4ed1e90f6ace07",
+              "size": 618180
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scale-to-sound",
+      "name": "Scale to Sound",
+      "module": "scale-to-sound",
+      "author": "dimtpap",
+      "homepage": "https://github.com/dimtpap/obs-scale-to-sound",
+      "license": "GPL-2.0",
+      "description": {
+        "de": "Skaliert eine Quelle mit der Lautstärke einer Audioquelle.",
+        "en": "Scales a source with the volume of an audio source."
+      },
+      "releases": [
+        {
+          "version": "1.2.5",
+          "published": "2025-07-13T12:49:31Z",
+          "obs_min": "31.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/dimtpap/obs-scale-to-sound/releases/download/1.2.5/scale-to-sound-1.2.5-windows-x64.zip",
+              "sha256": "72f1588a1dc46db7cacaee42003f3f0102fc8cb254c6afd6a8559cbae87c1fd8",
+              "size": 98434
+            },
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.ScaleToSound"
+            }
+          ]
+        },
+        {
+          "version": "1.2.4",
+          "published": "2024-04-02T16:41:07Z",
+          "obs_min": "30.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/dimtpap/obs-scale-to-sound/releases/download/1.2.4/scale-to-sound-1.2.4-windows-x64.zip",
+              "sha256": "bddbe72788b26f80aa1ac2133ecb2b29d985ceff20ae3dd6c4261c50340ea2f7",
+              "size": 98349
+            }
+          ]
+        },
+        {
+          "version": "1.2.3",
+          "published": "2023-06-17T07:49:19Z",
+          "obs_min": "28.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/dimtpap/obs-scale-to-sound/releases/download/1.2.3/scale-to-sound-1.2.3-windows-x64.zip",
+              "sha256": "d5555766bd3fffb261056c50d9832667d52aa483e2c238c456e7e918d711e8e6",
+              "size": 95667
+            }
+          ]
+        },
+        {
+          "version": "1.2.2",
+          "published": "2022-09-16T10:45:50Z",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/dimtpap/obs-scale-to-sound/releases/download/1.2.2/obs-scale-to-sound-1.2.2-windows.zip",
+              "sha256": "046e239a4009d8c7c7d8bca68b9525cbb439d53d4b7a03f991dc3091a3fdbea7",
+              "size": 156313
+            }
+          ]
+        },
+        {
+          "version": "1.2.1",
+          "published": "2022-02-24T13:58:46Z",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/dimtpap/obs-scale-to-sound/releases/download/1.2.1/obs-scale-to-sound-1.2.1-windows.zip",
+              "sha256": "60f87a226e799247d18defc838e15bcb4ea340b8e0a49d9312bdbc4009388936",
+              "size": 156218
             }
           ]
         }
@@ -233,7 +1228,7 @@
         {
           "version": "2.6.1",
           "published": "2026-10-24T19:08:51Z",
-          "obs_min": "30.0.0",
+          "obs_min": "28.0.0",
           "artifacts": [
             {
               "platform": "windows-x64",
@@ -252,7 +1247,7 @@
         {
           "version": "2.6.0",
           "published": "2025-12-27T10:36:54Z",
-          "obs_min": "30.0.0",
+          "obs_min": "28.0.0",
           "artifacts": [
             {
               "platform": "windows-x64",
@@ -266,7 +1261,7 @@
         {
           "version": "2.5.1",
           "published": "2025-07-12T09:55:45Z",
-          "obs_min": "30.0.0",
+          "obs_min": "28.0.0",
           "artifacts": [
             {
               "platform": "windows-x64",
@@ -274,6 +1269,34 @@
               "url": "https://github.com/exeldro/obs-shaderfilter/releases/download/2.5.1/obs-shaderfilter-2.5.1-windows.zip",
               "sha256": "3ba34cb27bd371256932004c9e715180cec098a2dfad42a5e407c2304f557ecf",
               "size": 4776181
+            }
+          ]
+        },
+        {
+          "version": "2.5.0",
+          "published": "2025-05-19T18:35:42Z",
+          "obs_min": "28.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/exeldro/obs-shaderfilter/releases/download/2.5.0/obs-shaderfilter-2.5.0-windows.zip",
+              "sha256": "cdf1fd76b9254c870fc6d2e1f7bed1f87baec4a567d9b43f967155e397767cf9",
+              "size": 4772948
+            }
+          ]
+        },
+        {
+          "version": "2.4.3",
+          "published": "2025-04-14T13:32:17Z",
+          "obs_min": "28.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/exeldro/obs-shaderfilter/releases/download/2.4.3/obs-shaderfilter-2.4.3-windows.zip",
+              "sha256": "f5b694927cf1921ed1323e1a132e353b6f6b38f83f0161f619798e3bd4215dae",
+              "size": 4756679
             }
           ]
         }
@@ -335,6 +1358,285 @@
               "url": "https://github.com/exeldro/obs-source-record/releases/download/0.4.7/source-record-0.4.7-windows.zip",
               "sha256": "84a84ccfdde7e7cf605a891dc411ef155cacb19cbc4430afd543275954c5eb07",
               "size": 362082
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stroke-glow-shadow",
+      "name": "Stroke Glow Shadow",
+      "module": "obs-stroke-glow-shadow",
+      "author": "FiniteSingularity",
+      "homepage": "https://github.com/FiniteSingularity/obs-stroke-glow-shadow",
+      "license": "GPL-2.0",
+      "description": {
+        "de": "Kontur-, Leucht- und Schattenfilter für Quellen.",
+        "en": "Outline, glow and drop shadow filters for sources."
+      },
+      "releases": [
+        {
+          "version": "1.6.1",
+          "published": "2026-10-24T16:02:21Z",
+          "obs_min": "30.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/FiniteSingularity/obs-stroke-glow-shadow/releases/download/v1.6.1/obs-stroke-glow-shadow-1.6.1-windows-x64.zip",
+              "sha256": "dbda14c4dbc046bca4d5951b22973aa661362110609cc1ee5d320249f572aa79",
+              "size": 198601
+            },
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.StrokeGlowShadow"
+            }
+          ]
+        },
+        {
+          "version": "1.6.0",
+          "published": "2026-10-22T01:27:23Z",
+          "obs_min": "30.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/FiniteSingularity/obs-stroke-glow-shadow/releases/download/v1.6.0/obs-stroke-glow-shadow-1.6.0-windows-x64.zip",
+              "sha256": "19f61d667908fe035ece5c6dbd8b762206f8ffebb944153d653932906895b3a2",
+              "size": 195892
+            }
+          ]
+        },
+        {
+          "version": "1.5.3",
+          "published": "2025-11-07T15:40:02Z",
+          "obs_min": "28.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/FiniteSingularity/obs-stroke-glow-shadow/releases/download/v1.5.3/obs-stroke-glow-shadow-1.5.3-windows.zip",
+              "sha256": "767d09818702a569b37064438e8496a4c05bc3277f3f1d155e6dd9ea0f1c8633",
+              "size": 360065
+            }
+          ]
+        },
+        {
+          "version": "1.5.2",
+          "published": "2025-03-20T16:19:54Z",
+          "obs_min": "28.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/FiniteSingularity/obs-stroke-glow-shadow/releases/download/v1.5.2/obs-stroke-glow-shadow-1.5.2-windows.zip",
+              "sha256": "ae0242b3b8d739d504dff0081a242a7925c782277228db3814acabf8974cee3e",
+              "size": 358241
+            }
+          ]
+        },
+        {
+          "version": "1.5.1",
+          "published": "2025-03-03T16:19:00Z",
+          "obs_min": "28.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/FiniteSingularity/obs-stroke-glow-shadow/releases/download/v1.5.1/obs-stroke-glow-shadow-1.5.1-windows.zip",
+              "sha256": "e85bd9c73d2027fcf16b1e418af1f475b644b61054afe5ff34b53af791848391",
+              "size": 358466
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "transition-table",
+      "name": "Transition Table",
+      "module": "transition-table",
+      "author": "Exeldro",
+      "homepage": "https://github.com/exeldro/obs-transition-table",
+      "license": "GPL-2.0",
+      "description": {
+        "de": "Legt fest, welcher Übergang zwischen bestimmten Szenen verwendet wird.",
+        "en": "Defines which transition is used between specific scenes."
+      },
+      "releases": [
+        {
+          "version": "0.3.1",
+          "published": "2025-12-16T09:03:55Z",
+          "obs_min": "31.1.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/exeldro/obs-transition-table/releases/download/0.3.1/transition-table-0.3.1-windows.zip",
+              "sha256": "cb94c0ab78dae2344feaf890a1dd1097983e0d892d00065bdb8401841744c686",
+              "size": 951169
+            },
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.TransitionTable"
+            }
+          ]
+        },
+        {
+          "version": "0.3.0",
+          "published": "2025-12-15T20:48:01Z",
+          "obs_min": "31.1.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/exeldro/obs-transition-table/releases/download/0.3.0/transition-table-0.3.0-windows.zip",
+              "sha256": "687694c7ead2a38fd2e8b8866af67ae5b01aedc4a6c988a6c665be801dbcf613",
+              "size": 951483
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vertical-canvas",
+      "name": "Vertical Canvas",
+      "module": "vertical-canvas",
+      "author": "Aitum",
+      "homepage": "https://github.com/Aitum/obs-vertical-canvas",
+      "license": "GPL-2.0",
+      "description": {
+        "de": "Zweite, hochkante Arbeitsfläche zum Streamen und Aufnehmen für Kurzvideo-Plattformen.",
+        "en": "Second, vertical canvas for streaming and recording to short-video platforms."
+      },
+      "releases": [
+        {
+          "version": "1.6.8",
+          "published": "2026-11-18T15:55:23Z",
+          "obs_min": "31.1.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/Aitum/obs-vertical-canvas/releases/download/1.6.8/vertical-canvas-windows.zip",
+              "sha256": "158008f5d14b65a8491177c6a1d59d618d863ff8fbda6f941da6808ede2c9934",
+              "size": 2763142
+            },
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.VerticalCanvas"
+            }
+          ]
+        },
+        {
+          "version": "1.6.7",
+          "published": "2026-10-27T11:12:41Z",
+          "obs_min": "31.1.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/Aitum/obs-vertical-canvas/releases/download/1.6.7/vertical-canvas-windows.zip",
+              "sha256": "f158525a0505f86344f649e70ba03034a89e271c1d82d7b63563588e5473fe3d",
+              "size": 2760797
+            }
+          ]
+        },
+        {
+          "version": "1.6.6",
+          "published": "2026-10-06T17:36:07Z",
+          "obs_min": "31.1.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/Aitum/obs-vertical-canvas/releases/download/1.6.6/vertical-canvas-windows.zip",
+              "sha256": "6bfba04ed6d9d7511c78bb38fc194066dae4c8f222ba2bee55d39ec2f8baf8d3",
+              "size": 2761635
+            }
+          ]
+        },
+        {
+          "version": "1.6.5",
+          "published": "2026-10-05T11:55:28Z",
+          "obs_min": "31.1.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/Aitum/obs-vertical-canvas/releases/download/1.6.5/vertical-canvas-windows.zip",
+              "sha256": "fe3d9a15c126656028e62415d3ead881d4052bfaa50d1db26ca0b0f91ae81d22",
+              "size": 2757176
+            }
+          ]
+        },
+        {
+          "version": "1.6.4",
+          "published": "2026-05-21T11:45:13Z",
+          "obs_min": "31.1.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/Aitum/obs-vertical-canvas/releases/download/1.6.4/vertical-canvas-windows.zip",
+              "sha256": "3ba2ecd7d1e6b7bd5920cf40f6dd03c042979e0778ec17169797cb748176718b",
+              "size": 2709353
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "waveform",
+      "name": "Waveform",
+      "module": "waveform",
+      "author": "phandasm",
+      "homepage": "https://github.com/phandasm/waveform",
+      "license": "GPL-3.0",
+      "description": {
+        "de": "Audiospektrum und Wellenform als Quelle.",
+        "en": "Audio spectrum and waveform visualisation as a source."
+      },
+      "releases": [
+        {
+          "version": "1.9.1",
+          "published": "2026-07-14T21:26:47Z",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/phandasm/waveform/releases/download/v1.9.1/Waveform_v1.9.1_OBS_32.0.4_Windows_x86_64.zip",
+              "sha256": "db7a44985ff799949dd57e4477381fa83ad417a6ed1020976cd9dfdbefa4cdff",
+              "size": 2865594,
+              "obs_min": "32.0.0"
+            },
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/phandasm/waveform/releases/download/v1.9.1/Waveform_v1.9.1_Windows_x86_64.zip",
+              "sha256": "b506d2c19f5dbbcdeb455c2a8c11e5dd8d60e7250af82bf67ccf673887e9dc18",
+              "size": 2860114,
+              "obs_max": "32.0.0"
+            },
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.waveform"
+            }
+          ]
+        },
+        {
+          "version": "1.9.0",
+          "published": "2026-07-12T00:03:18Z",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/phandasm/waveform/releases/download/v1.9.0/Waveform_v1.9.0_Windows_x86_64.zip",
+              "sha256": "46a501454b81ce967fd8687a489dd2b905f75b0dbf6c7732ff13c4626a2b2577",
+              "size": 2873888
             }
           ]
         }

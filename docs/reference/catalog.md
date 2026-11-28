@@ -105,8 +105,7 @@ At launch the plugin is linked into the layout the started OBS version expects: 
       "overrides": { "3.0.0": { "obs_max": "33.0.0" }, "2.9.9": { "skip": true } },
       "github": {
         "repo": "exeldro/obs-move-transition",
-        "releases": 5,
-        "assets": [ { "platform": "windows-x64", "pattern": "(?i)[-_]windows([-_]x64)?\\.zip$" } ]
+        "releases": 5
       },
       "flatpak": { "ref": "com.obsproject.Studio.Plugin.MoveTransition" }
     }
@@ -120,10 +119,16 @@ The generator reads the newest non-pre-release GitHub releases (default 5), sele
 |---|---|
 | `obs_min`, `obs_max` | OBS range of all releases. Without `obs_min` the generator reads `buildspec.json` of the plugin at the release tag (the OBS version it was built against, as used by the official plugin template) and uses its major and minor version. `github.no_buildspec` disables this. |
 | `overrides` | per plugin version: `obs_min`, `obs_max` or `skip`. This is where known incompatibilities are recorded. |
-| `github.assets` | asset rules; without rules `(?i)[-_]windows([-_]x64)?\.zip$` is used for `windows-x64`. A rule can carry `obs_min`/`obs_max`. With `obs_from_name: true` the first capture group of the pattern is the OBS major version the asset was built for (for example `(?i)-obs(\d+)-windows-x64\.zip$`); every matching asset becomes an artifact for that major version. |
+| `github.assets` | optional asset rules `{ "platform", "pattern" }` with regular expressions. A rule can carry `obs_min`/`obs_max`. With `obs_from_name: true` the first capture group of the pattern is the OBS major version the asset was built for (for example `(?i)-obs(\d+)-windows-x64\.zip$`). Without rules the Windows x64 ZIP archive is detected automatically, see below. |
 | `flatpak.ref` | Flathub extension id |
 
 Plugins without `module` or without `github` are only offered as Flatpak extensions.
+
+### Automatic detection of Windows archives
+
+Plugin authors name their release archives in many ways (`…-windows.zip`, `…-windows-x64.zip`, `…-windows-x64-portable.zip`, `…-windows-programdata.zip`, `…-windows-OBS33.zip`, `…-obs32-Windows-x64.zip`, `…_Windows_x86_64.zip`). Without asset rules the generator considers ZIP archives whose name contains `windows` (or `win64`) and skips 32 bit and ARM builds, installers, sources, debug symbols and `legacy` duplicates. Plain archives are preferred over `portable` and `programdata` variants; the launcher normalises all layouts.
+
+If archive names carry an OBS major version (`obs32`, `OBS33`), one archive per major version is used. Each covers its major version up to the next one with an archive; the newest is open-ended, so it is the automatic choice for newer OBS versions until the author publishes a new build. An archive without version in the name then covers the OBS versions below the oldest named one.
 
 ### Adding a plugin
 

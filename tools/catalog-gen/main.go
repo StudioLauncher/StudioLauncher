@@ -89,7 +89,8 @@ type Override struct {
 type GitHubSource struct {
 	Repo     string `json:"repo"`
 	Releases int    `json:"releases,omitempty"` // default 5
-	// Assets select the release assets; defaultAssets is used when empty.
+	// Assets select the release assets; without rules the Windows archive
+	// is detected automatically (see autoWindowsAssets).
 	Assets []AssetRule `json:"assets,omitempty"`
 	// NoBuildspec disables reading obs_min from buildspec.json.
 	NoBuildspec bool `json:"no_buildspec,omitempty"`
@@ -105,15 +106,9 @@ type AssetRule struct {
 	OBSMax string `json:"obs_max,omitempty"`
 	// OBSFromName marks patterns whose first capture group is the OBS
 	// major version the asset was built for (for example "-obs32-"). Every
-	// matching asset becomes an artifact for [major, major+1).
+	// matching asset becomes an artifact; see obsChain for the ranges.
 	OBSFromName bool `json:"obs_from_name,omitempty"`
 }
-
-// defaultAssets matches the archive names produced by the official OBS
-// plugin template ("<name>-<version>-windows-x64.zip") and by plugins that
-// omit the architecture ("<name>-<version>-windows.zip"). Installer,
-// ProgramData and legacy variants contain the same module and are skipped.
-var defaultAssets = []AssetRule{{Platform: plugin.PlatformWindowsX64, Pattern: `(?i)[-_]windows([-_]x64)?\.zip$`}}
 
 // FlatpakSource names a Flathub extension.
 type FlatpakSource struct {
@@ -236,10 +231,6 @@ func githubReleases(ctx context.Context, hc *http.Client, s Source, known map[st
 	if limit <= 0 {
 		limit = 5
 	}
-	rules := s.GitHub.Assets
-	if len(rules) == 0 {
-		rules = defaultAssets
-	}
 	var out []plugin.Release
 	for _, r := range rels {
 		if len(out) >= limit {
@@ -266,28 +257,19 @@ func githubReleases(ctx context.Context, hc *http.Client, s Source, known map[st
 			Version: version, Published: r.PublishedAt,
 			OBSMin: obsMin, OBSMax: first(ov.OBSMax, s.OBSMax),
 		}
-		for _, rule := range rules {
-			re, err := regexp.Compile(rule.Pattern)
-			if err != nil {
-				warn.add("%s: invalid pattern %q: %v", s.ID, rule.Pattern, err)
+		for _, sel := range selectAssets(s, r, warn) {
+			if a, ok := known[sel.asset.URL]; ok && a.Platform == sel.rule.Platform {
+				a.OBSMin, a.OBSMax = sel.obsMin, sel.obsMax
+				rel.Artifacts = append(rel.Artifacts, a)
 				continue
 			}
-			for _, m := range pickAssets(r, re, rule.OBSFromName) {
-				if a, ok := known[m.asset.URL]; ok && a.Platform == rule.Platform {
-					rel.Artifacts = append(rel.Artifacts, a)
-					continue
-				}
-				a, err := verifyAsset(ctx, hc, s, rule, m.asset, workDir)
-				if err != nil {
-					warn.add("%s %s (%s): %v", s.ID, version, m.asset.Name, err)
-					continue
-				}
-				a.OBSMin, a.OBSMax = rule.OBSMin, rule.OBSMax
-				if m.major > 0 {
-					a.OBSMin, a.OBSMax = fmt.Sprintf("%d.0.0", m.major), fmt.Sprintf("%d.0.0", m.major+1)
-				}
-				rel.Artifacts = append(rel.Artifacts, a)
+			a, err := verifyAsset(ctx, hc, s, sel.rule, sel.asset, workDir)
+			if err != nil {
+				warn.add("%s %s (%s): %v", s.ID, version, sel.asset.Name, err)
+				continue
 			}
+			a.OBSMin, a.OBSMax = sel.obsMin, sel.obsMax
+			rel.Artifacts = append(rel.Artifacts, a)
 		}
 		if len(rel.Artifacts) > 0 {
 			out = append(out, rel)
@@ -296,38 +278,170 @@ func githubReleases(ctx context.Context, hc *http.Client, s Source, known map[st
 	return out
 }
 
-type assetMatch struct {
-	asset ghrelease.Asset
-	major int // OBS major version from the asset name, 0 if not used
+// selected is a release asset chosen for the catalog together with the
+// OBS range of the resulting artifact.
+type selected struct {
+	asset          ghrelease.Asset
+	rule           AssetRule
+	obsMin, obsMax string
 }
 
-// pickAssets returns the first matching asset, or with perOBS every
-// matching asset together with the OBS major version captured by the
-// pattern.
-func pickAssets(r ghrelease.Release, re *regexp.Regexp, perOBS bool) []assetMatch {
-	var out []assetMatch
-	for _, a := range r.Assets {
-		n := strings.ToLower(a.Name)
-		if strings.Contains(n, "pdb") || strings.Contains(n, "debug") {
+// selectAssets applies the asset rules of s to a release, or the automatic
+// detection when s has no rules.
+func selectAssets(s Source, r ghrelease.Release, warn *warnings) []selected {
+	if len(s.GitHub.Assets) == 0 {
+		return autoWindowsAssets(r.Assets)
+	}
+	var out []selected
+	for _, rule := range s.GitHub.Assets {
+		re, err := regexp.Compile(rule.Pattern)
+		if err != nil {
+			warn.add("%s: invalid pattern %q: %v", s.ID, rule.Pattern, err)
 			continue
 		}
-		m := re.FindStringSubmatch(a.Name)
-		if m == nil {
-			continue
+		var majors []majorAsset
+		for _, a := range r.Assets {
+			if ignoredAsset(a.Name) {
+				continue
+			}
+			m := re.FindStringSubmatch(a.Name)
+			if m == nil {
+				continue
+			}
+			if !rule.OBSFromName {
+				out = append(out, selected{asset: a, rule: rule, obsMin: rule.OBSMin, obsMax: rule.OBSMax})
+				break
+			}
+			if len(m) < 2 {
+				continue
+			}
+			if major, err := strconv.Atoi(m[1]); err == nil && major >= 20 && major <= 99 {
+				majors = append(majors, majorAsset{asset: a, major: major})
+			}
 		}
-		if !perOBS {
-			return []assetMatch{{asset: a}}
-		}
-		if len(m) < 2 {
-			continue
-		}
-		major, err := strconv.Atoi(m[1])
-		if err != nil || major < 20 || major > 99 {
-			continue
-		}
-		out = append(out, assetMatch{asset: a, major: major})
+		out = append(out, obsChain(rule, majors, nil)...)
 	}
 	return out
+}
+
+type majorAsset struct {
+	asset ghrelease.Asset
+	major int
+}
+
+// obsChain turns builds for individual OBS major versions into artifacts
+// with consecutive ranges: each build covers its major version up to the
+// next one that has a build, the newest build is open-ended. A build
+// without OBS version in its name (plain) covers everything below the
+// oldest major version. The open upper end follows the "best candidate"
+// rule: a build for OBS 33 is the best guess for OBS 34 until the author
+// publishes one; the per-profile version selection allows a different
+// choice.
+func obsChain(rule AssetRule, majors []majorAsset, plain *ghrelease.Asset) []selected {
+	sort.SliceStable(majors, func(i, j int) bool { return majors[i].major < majors[j].major })
+	var out []selected
+	for i, m := range majors {
+		if i > 0 && majors[i-1].major == m.major {
+			continue
+		}
+		sel := selected{asset: m.asset, rule: rule, obsMin: fmt.Sprintf("%d.0.0", m.major)}
+		for _, n := range majors[i+1:] {
+			if n.major > m.major {
+				sel.obsMax = fmt.Sprintf("%d.0.0", n.major)
+				break
+			}
+		}
+		out = append(out, sel)
+	}
+	if plain != nil {
+		sel := selected{asset: *plain, rule: rule}
+		if len(majors) > 0 {
+			sel.obsMax = fmt.Sprintf("%d.0.0", majors[0].major)
+		}
+		out = append(out, sel)
+	}
+	return out
+}
+
+var (
+	obsMajorInName = regexp.MustCompile(`(?i)(?:^|[-_.])obs[-_]?(\d{2})(?:[-_.]|$)`)
+	nameTokens     = regexp.MustCompile(`[-_. ]+`)
+)
+
+// ignoredAsset reports assets that never contain a usable Windows x64
+// plugin archive.
+func ignoredAsset(name string) bool {
+	n := strings.ToLower(name)
+	return strings.Contains(n, "pdb") || strings.Contains(n, "debug") || strings.Contains(n, "dbgsym")
+}
+
+// autoWindowsAssets selects the Windows x64 ZIP archives of a release.
+// Plugin authors name their archives in many ways, for example
+//
+//	move-transition-3.2.2-windows-OBS33.zip
+//	advanced-scene-switcher-1.37.2-windows-x64-obs32.zip
+//	color-monitor-0.10.0-obs32-Windows-x64.zip
+//	distroav-6.2.2-windows-x64-portable.zip
+//	audio-monitor-0.10.1-windows.zip, ...-windows-programdata.zip
+//	Waveform_v1.9.1_Windows_x86_64.zip
+//
+// Archives for 32 bit or ARM, installers, sources, debug symbols and the
+// "legacy" duplicates are skipped. When the name carries an OBS major
+// version, one archive per major version is used (see obsChain). Among
+// archives of the same kind, the plain one is preferred over "portable"
+// and "programdata" variants; the launcher normalises all layouts anyway.
+func autoWindowsAssets(assets []ghrelease.Asset) []selected {
+	rule := AssetRule{Platform: plugin.PlatformWindowsX64}
+	best := map[int]ghrelease.Asset{} // major (0 = none) -> asset
+	score := map[int]int{}
+	for _, a := range assets {
+		n := strings.ToLower(a.Name)
+		if !strings.HasSuffix(n, ".zip") || ignoredAsset(n) {
+			continue
+		}
+		n = strings.NewReplacer("x86_64", "x64", "x86-64", "x64", "amd64", "x64").Replace(strings.TrimSuffix(n, ".zip"))
+		tokens := map[string]bool{}
+		for _, t := range nameTokens.Split(n, -1) {
+			tokens[t] = true
+		}
+		if !tokens["windows"] && !tokens["win64"] && !tokens["win"] {
+			continue
+		}
+		skip := false
+		for _, t := range []string{"x86", "win32", "32bit", "arm64", "aarch64", "installer", "setup", "legacy", "source", "src", "macos", "linux"} {
+			if tokens[t] {
+				skip = true
+			}
+		}
+		if skip {
+			continue
+		}
+		major := 0
+		if m := obsMajorInName.FindStringSubmatch(n); m != nil {
+			major, _ = strconv.Atoi(m[1])
+		}
+		sc := 0
+		switch {
+		case tokens["programdata"]:
+			sc = 2
+		case tokens["portable"]:
+			sc = 1
+		}
+		if prev, ok := score[major]; !ok || sc < prev {
+			best[major], score[major] = a, sc
+		}
+	}
+	var majors []majorAsset
+	for m, a := range best {
+		if m > 0 {
+			majors = append(majors, majorAsset{asset: a, major: m})
+		}
+	}
+	var plain *ghrelease.Asset
+	if a, ok := best[0]; ok {
+		plain = &a
+	}
+	return obsChain(rule, majors, plain)
 }
 
 // buildspecOBS reads the OBS version a release was built against from

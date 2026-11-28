@@ -1,7 +1,6 @@
 package main
 
 import (
-	"regexp"
 	"testing"
 
 	"github.com/StudioLauncher/StudioLauncher/internal/ghrelease"
@@ -23,32 +22,60 @@ func TestOBSFloor(t *testing.T) {
 	}
 }
 
-func TestPickAssets(t *testing.T) {
-	r := ghrelease.Release{Assets: []ghrelease.Asset{
-		{Name: "color-monitor-0.10.0-obs31-Windows-x64.zip"},
-		{Name: "color-monitor-0.10.0-obs32-Windows-x64.zip"},
-		{Name: "color-monitor-0.10.0-obs32-Windows-x64-Installer.exe"},
-		{Name: "color-monitor-0.10.0-obs32-Windows-arm64.zip"},
-	}}
-	got := pickAssets(r, regexp.MustCompile(`(?i)-obs(\d+)-windows-x64\.zip$`), true)
-	if len(got) != 2 || got[0].major != 31 || got[1].major != 32 {
-		t.Errorf("per-OBS assets: %+v", got)
+func names(assets ...string) []ghrelease.Asset {
+	var out []ghrelease.Asset
+	for _, n := range assets {
+		out = append(out, ghrelease.Asset{Name: n})
 	}
+	return out
+}
 
-	def := regexp.MustCompile(defaultAssets[0].Pattern)
-	names := map[string]bool{
-		"audio-monitor-0.10.1-windows.zip":                         true,
-		"obs-composite-blur-1.6.1-windows-x64.zip":                 true,
-		"obs-composite-blur-1.6.1-windows-legacy-x64.zip":          false,
-		"obs-composite-blur-1.6.1-windows-portable-legacy-x64.zip": false,
-		"audio-monitor-0.10.1-windows-programdata.zip":             false,
-		"input-overlay-5.0.5-windows-x86.zip":                      false,
-		"vertical-canvas-windows.zip":                              true,
-		"move-transition-3.2.2-windows-installer.exe":              false,
+func TestAutoWindowsAssets(t *testing.T) {
+	type want struct{ name, min, max string }
+	cases := []struct {
+		assets []string
+		want   []want
+	}{
+		{[]string{"audio-monitor-0.10.1-windows.zip", "audio-monitor-0.10.1-windows-programdata.zip", "audio-monitor-0.10.1-windows-installer.exe", "audio-monitor-0.10.1-source.tar.xz"},
+			[]want{{"audio-monitor-0.10.1-windows.zip", "", ""}}},
+		{[]string{"move-transition-3.2.1-windows-programdata.zip", "move-transition-3.2.1-windows-installer.exe"},
+			[]want{{"move-transition-3.2.1-windows-programdata.zip", "", ""}}},
+		{[]string{"move-transition-3.2.2-windows.zip", "move-transition-3.2.2-windows-OBS33.zip"},
+			[]want{{"move-transition-3.2.2-windows-OBS33.zip", "33.0.0", ""}, {"move-transition-3.2.2-windows.zip", "", "33.0.0"}}},
+		{[]string{"advanced-scene-switcher-1.37.2-windows-x64-obs32.zip", "advanced-scene-switcher-1.37.2-windows-x64-obs31.zip", "advanced-scene-switcher-1.37.2-macos.pkg"},
+			[]want{{"advanced-scene-switcher-1.37.2-windows-x64-obs31.zip", "31.0.0", "32.0.0"}, {"advanced-scene-switcher-1.37.2-windows-x64-obs32.zip", "32.0.0", ""}}},
+		{[]string{"color-monitor-0.10.0-obs31-Windows-x64.zip", "color-monitor-0.10.0-obs32-Windows-x64.zip", "color-monitor-0.10.0-obs32-Windows-arm64.zip", "color-monitor-0.10.0-obs32-Windows-x64-Installer.exe"},
+			[]want{{"color-monitor-0.10.0-obs31-Windows-x64.zip", "31.0.0", "32.0.0"}, {"color-monitor-0.10.0-obs32-Windows-x64.zip", "32.0.0", ""}}},
+		{[]string{"distroav-6.2.2-windows-x64-portable.zip", "distroav-6.2.2-windows-x64-Installer.exe"},
+			[]want{{"distroav-6.2.2-windows-x64-portable.zip", "", ""}}},
+		{[]string{"obs-composite-blur-1.6.1-windows-x64.zip", "obs-composite-blur-1.6.1-windows-legacy-x64.zip", "obs-composite-blur-1.6.1-windows-portable-legacy-x64.zip"},
+			[]want{{"obs-composite-blur-1.6.1-windows-x64.zip", "", ""}}},
+		{[]string{"input-overlay-5.0.5-windows-x64.zip", "input-overlay-5.0.5-windows-x86.zip", "input-overlay-5.0.5-linux-x86_64.zip", "input-overlay-5.0.5-presets.zip"},
+			[]want{{"input-overlay-5.0.5-windows-x64.zip", "", ""}}},
+		{[]string{"Waveform_v1.9.1_Windows_x86_64.zip"}, []want{{"Waveform_v1.9.1_Windows_x86_64.zip", "", ""}}},
+		{[]string{"obs-teleport-0.8.0-windows.zip", "obs-backgroundremoval-1.4.1-windows-x64.pdb.zip"}, []want{{"obs-teleport-0.8.0-windows.zip", "", ""}}},
 	}
-	for n, want := range names {
-		if got := def.MatchString(n); got != want {
-			t.Errorf("default pattern on %q = %v, want %v", n, got, want)
+	for _, tc := range cases {
+		got := autoWindowsAssets(names(tc.assets...))
+		if len(got) != len(tc.want) {
+			t.Errorf("%v: got %d assets: %+v", tc.assets, len(got), got)
+			continue
 		}
+		for i, w := range tc.want {
+			g := got[i]
+			if g.asset.Name != w.name || g.obsMin != w.min || g.obsMax != w.max {
+				t.Errorf("%v[%d] = %s [%s,%s), want %s [%s,%s)", tc.assets, i, g.asset.Name, g.obsMin, g.obsMax, w.name, w.min, w.max)
+			}
+		}
+	}
+}
+
+func TestSelectAssetsWithRule(t *testing.T) {
+	s := Source{ID: "x", GitHub: &GitHubSource{Assets: []AssetRule{{Platform: "windows-x64", Pattern: `(?i)-obs(\d+)-windows-x64\.zip$`, OBSFromName: true}}}}
+	r := ghrelease.Release{Assets: names("x-obs30-Windows-x64.zip", "x-obs32-Windows-x64.zip")}
+	var w warnings
+	got := selectAssets(s, r, &w)
+	if len(got) != 2 || got[0].obsMax != "32.0.0" || got[1].obsMin != "32.0.0" || got[1].obsMax != "" {
+		t.Errorf("got %+v", got)
 	}
 }

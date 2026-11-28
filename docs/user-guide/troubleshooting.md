@@ -4,11 +4,22 @@ The log file (**Help → Open log file**, top right) records every download, ins
 
 ## The launcher window does not appear
 
-StudioLauncher draws its window with OpenGL 2.1 or newer. Virtual machines without 3D acceleration only offer OpenGL 1.1; StudioLauncher then shows a message box with the cause and exits.
+StudioLauncher draws its window with OpenGL 2.1 or newer. Windows virtual machines without 3D acceleration often offer only Direct3D (Microsoft Basic Display Adapter) and no usable OpenGL.
+
+**Windows:** StudioLauncher includes a software renderer for this case (Mesa *llvmpipe*). If the window cannot be opened, the launcher unpacks it once into the data folder (`softgl\`, about 60 MB) and restarts from there; the first start therefore takes a few seconds longer. Later starts use software rendering right away. **Settings → Window rendering** selects the behaviour:
+
+| Setting | Effect |
+|---|---|
+| Automatic | Use the graphics driver; without OpenGL, switch to software rendering permanently |
+| Always software rendering | Software rendering on every start |
+| Always graphics driver (OpenGL) | No software rendering; without OpenGL a message box appears |
+
+Software rendering only affects the launcher window. OBS Studio keeps rendering with Direct3D 11 and does not inherit these settings.
+
+**Linux:** all common distributions ship Mesa, which falls back to llvmpipe without a GPU. If OpenGL is still missing, StudioLauncher shows a message box with the cause. In virtual machines, enable 3D acceleration:
 
 - **VirtualBox:** *Settings → Display*: graphics controller *VBoxSVGA*, enable *3D acceleration*, install the Guest Additions.
 - **VMware:** *Settings → Display*: enable *Accelerate 3D graphics*, install VMware Tools.
-- **Hyper-V, KVM/QEMU and others without 3D for Windows guests:** use the Mesa software renderer. Download the release archive `mesa3d-…-release-msvc.7z` from [mesa-dist-win](https://github.com/pal1000/mesa-dist-win/releases) and copy all `.dll` files from its `x64` folder next to `StudioLauncher-….exe`.
 
 OBS Studio itself needs Direct3D 11 and is slow in virtual machines without GPU; the VM is suitable for testing the launcher, not for production use.
 

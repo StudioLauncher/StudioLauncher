@@ -3,7 +3,8 @@
 #
 # The GUI toolkit (Fyne) uses OpenGL through CGO, therefore every platform is
 # built natively on its own runner with a C compiler:
-#   - Windows: MinGW-w64 (UCRT) from MSYS2
+#   - Windows: MinGW-w64 (UCRT) from MSYS2. The executable embeds the Mesa
+#              software renderer as a fallback for systems without OpenGL.
 #   - Linux:   GCC in a Debian 12 container, which keeps the glibc baseline
 #              low (2.36) so the binary runs on all current distributions.
 #              GLFW 3.4 compiles its X11 and Wayland backends, so both sets of
@@ -62,6 +63,27 @@ jobs:
           if (-not (Test-Path go.sum)) { go mod tidy }
           go mod download
 
+      # Software OpenGL for Windows systems without a usable graphics driver,
+      # typically virtual machines. The pinned Mesa release (mesa-dist-win,
+      # MSVC build) is verified by its SHA-256 checksum, compressed by
+      # tools/softgl-pack and embedded with the build tag "softgl". To update
+      # Mesa, change both values below. See internal/softgl.
+      - name: Prepare software renderer (Mesa)
+        shell: pwsh
+        env:
+          MESA_VERSION: "26.3.1"
+          MESA_SHA256: "64e84cf13d67dd354640bf443ed0445e6a83afd06a5729f0750b3744d633b3f1"
+        run: |
+          $file = "mesa3d-$($env:MESA_VERSION)-release-msvc.7z"
+          $archive = Join-Path $env:RUNNER_TEMP $file
+          $out = Join-Path $env:RUNNER_TEMP "mesa"
+          Invoke-WebRequest -Uri "https://github.com/pal1000/mesa-dist-win/releases/download/$($env:MESA_VERSION)/$file" -OutFile $archive
+          $hash = (Get-FileHash -Algorithm SHA256 $archive).Hash.ToLowerInvariant()
+          if ($hash -ne $env:MESA_SHA256) { throw "Checksum mismatch for ${file}: $hash" }
+          7z e $archive "-o$out" x64/opengl32.dll x64/libgallium_wgl.dll -y | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "7z failed with exit code $LASTEXITCODE" }
+          go run ./tools/softgl-pack -in $out -version $env:MESA_VERSION
+
       - name: Build
         shell: pwsh
         env:
@@ -72,7 +94,7 @@ jobs:
           $date = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
           $ldflags = "-s -w -H=windowsgui -X ${pkg}.Version=$($env:VERSION) -X ${pkg}.Commit=$($env:GITHUB_SHA) -X ${pkg}.Date=$date"
           New-Item -ItemType Directory -Force dist | Out-Null
-          go build -trimpath -ldflags "$ldflags" -o "dist/StudioLauncher-$env:VERSION-windows-x64.exe" ./cmd/studiolauncher
+          go build -trimpath -tags softgl -ldflags "$ldflags" -o "dist/StudioLauncher-$env:VERSION-windows-x64.exe" ./cmd/studiolauncher
 
       # Authenticode signing is optional. It runs when the repository has the
       # secrets WINDOWS_CERTIFICATE_PFX_BASE64 and WINDOWS_CERTIFICATE_PASSWORD.

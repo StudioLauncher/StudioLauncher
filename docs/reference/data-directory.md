@@ -44,6 +44,7 @@ StudioLauncher/
 ├── run/                       per-session plugin trees; emptied after every session
 ├── cache/                     release lists, plugin catalogs, Flathub commit index
 ├── downloads/                 partial downloads
+├── softgl/<key>/              Windows only, when needed: Mesa software renderer and launcher copy
 └── logs/                      studiolauncher.log, .1, .2
 ```
 
@@ -59,4 +60,4 @@ StudioLauncher/
 
 ## Files that are safe to delete
 
-`cache/`, `downloads/` and `run/` can be deleted while StudioLauncher is closed. Deleting `obs/` or `plugins/` removes downloads, which are fetched again when needed. `spaces/` holds user data and should only be deleted after exporting important profiles.
+`cache/`, `downloads/`, `run/` and `softgl/` can be deleted while StudioLauncher is closed. Deleting `obs/` or `plugins/` removes downloads, which are fetched again when needed. `spaces/` holds user data and should only be deleted after exporting important profiles.

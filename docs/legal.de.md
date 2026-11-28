@@ -20,6 +20,9 @@ StudioLauncher verbreitet weder OBS Studio noch Plugins. Beides lädt der Nutzer
 | [age](https://github.com/FiloSottile/age) | BSD-3-Clause |
 | [go-qrcode](https://github.com/skip2/go-qrcode) | MIT |
 | [semver](https://github.com/Masterminds/semver) | MIT |
+| [Mesa 3D](https://www.mesa3d.org) (nur Windows-Programmdatei: `opengl32.dll`, `libgallium_wgl.dll` aus [mesa-dist-win](https://github.com/pal1000/mesa-dist-win)) | MIT; enthält [LLVM](https://llvm.org) unter Apache-2.0 WITH LLVM-exception |
+
+Die Windows-Programmdatei enthält die Mesa-Bibliotheken unverändert (komprimiert) und entpackt sie nur bei Bedarf in den Datenordner, zusammen mit `NOTICE.txt` mit den Lizenzhinweisen.
 
 ## Datenschutz
 

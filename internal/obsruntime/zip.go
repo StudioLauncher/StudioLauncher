@@ -15,12 +15,14 @@ import (
 	"strings"
 	"time"
 
+	"github.com/StudioLauncher/StudioLauncher/internal/appdir"
 	"github.com/StudioLauncher/StudioLauncher/internal/archive"
 	"github.com/StudioLauncher/StudioLauncher/internal/download"
 	"github.com/StudioLauncher/StudioLauncher/internal/fsutil"
 	"github.com/StudioLauncher/StudioLauncher/internal/ghrelease"
 	"github.com/StudioLauncher/StudioLauncher/internal/obsver"
 	"github.com/StudioLauncher/StudioLauncher/internal/plugin"
+	"github.com/StudioLauncher/StudioLauncher/internal/softgl"
 )
 
 // MinZipVersion is the oldest OBS version offered for download. Older
@@ -273,14 +275,22 @@ func replaceWithLink(link, target string) error {
 
 // cleanEnv returns the process environment without plugin path variables
 // inherited from the user's environment, so that only the plugins selected
-// in the launch profile are loaded.
+// in the launch profile are loaded. The variables that select the software
+// renderer for the launcher window are removed as well; OBS renders with
+// Direct3D and must not inherit them.
 func cleanEnv() []string {
+	soft := softgl.Active()
 	var out []string
 	for _, kv := range os.Environ() {
 		k, _, _ := strings.Cut(kv, "=")
 		switch strings.ToUpper(k) {
-		case plugin.EnvPluginsPath, plugin.EnvPluginsDataPath, "OBS_LEGACY_PLUGINS_PATH", "OBS_LEGACY_PLUGINS_DATA_PATH":
+		case plugin.EnvPluginsPath, plugin.EnvPluginsDataPath, "OBS_LEGACY_PLUGINS_PATH", "OBS_LEGACY_PLUGINS_DATA_PATH",
+			softgl.EnvActive, appdir.EnvExecutable:
 			continue
+		case "GALLIUM_DRIVER":
+			if soft {
+				continue
+			}
 		}
 		out = append(out, kv)
 	}

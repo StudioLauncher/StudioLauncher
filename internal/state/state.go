@@ -30,6 +30,34 @@ type State struct {
 	WindowHeight float32 `json:"window_height,omitempty"`
 
 	LastReleaseCheck time.Time `json:"last_release_check,omitzero"`
+
+	// Rendering selects the graphics path of the launcher window on
+	// Windows: RenderingAuto, RenderingSoftware or RenderingHardware.
+	Rendering string `json:"rendering,omitempty"`
+	// SoftwareFallback records that the automatic mode found no usable
+	// OpenGL driver and switched to software rendering. Later starts use
+	// software rendering directly instead of failing first.
+	SoftwareFallback bool `json:"software_fallback,omitempty"`
+}
+
+// Values of State.Rendering.
+const (
+	RenderingAuto     = ""
+	RenderingSoftware = "software"
+	RenderingHardware = "hardware"
+)
+
+// WantsSoftwareRendering reports whether the launcher window should be
+// rendered in software right from the start.
+func (s State) WantsSoftwareRendering() bool {
+	switch s.Rendering {
+	case RenderingSoftware:
+		return true
+	case RenderingHardware:
+		return false
+	default:
+		return s.SoftwareFallback
+	}
 }
 
 // Load reads the state file; a missing file yields the zero State.

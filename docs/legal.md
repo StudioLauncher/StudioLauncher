@@ -20,6 +20,9 @@ StudioLauncher does not distribute OBS Studio or plugins. They are downloaded by
 | [age](https://github.com/FiloSottile/age) | BSD-3-Clause |
 | [go-qrcode](https://github.com/skip2/go-qrcode) | MIT |
 | [semver](https://github.com/Masterminds/semver) | MIT |
+| [Mesa 3D](https://www.mesa3d.org) (Windows executable only: `opengl32.dll`, `libgallium_wgl.dll` from [mesa-dist-win](https://github.com/pal1000/mesa-dist-win)) | MIT; includes [LLVM](https://llvm.org) under Apache-2.0 WITH LLVM-exception |
+
+The Windows executable contains the Mesa libraries unmodified (compressed) and only unpacks them into the data folder when needed, together with `NOTICE.txt` containing the license notices.
 
 ## Privacy
 

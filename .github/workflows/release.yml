@@ -123,13 +123,26 @@ jobs:
         with:
           path: dist
           # The build uploads the files without ZIP container; the artifact
-          # names are the file names.
+          # names are the file names. Without skip-decompress the action
+          # would unpack the Linux ZIP archive instead of keeping it.
           pattern: StudioLauncher-*
           merge-multiple: true
+          skip-decompress: true
+
+      - name: Check release files
+        working-directory: dist
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          ls -l
+          for f in "StudioLauncher-${VERSION}-windows-x64.exe" "StudioLauncher-${VERSION}-linux-x86_64.zip"; do
+            [ -f "$f" ] || { echo "::error::Release file $f is missing."; exit 1; }
+          done
+          unzip -l "StudioLauncher-${VERSION}-linux-x86_64.zip"
 
       - name: Checksums
         working-directory: dist
-        run: sha256sum * > SHA256SUMS && cat SHA256SUMS
+        run: sha256sum StudioLauncher-* > SHA256SUMS && cat SHA256SUMS
 
       # Artifact attestations are only available for public repositories
       # (or GitHub Enterprise Cloud); private repositories skip this step.

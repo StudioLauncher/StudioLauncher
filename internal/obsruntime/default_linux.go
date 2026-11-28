@@ -11,7 +11,6 @@ import (
 func Default(c Config) (Backend, error) {
 	return &FlatpakBackend{
 		Dir:           filepath.Join(c.RuntimesDir, "flatpak"),
-		CacheFile:     filepath.Join(c.CacheDir, "flatpak-commits.json"),
 		Releases:      c.Releases,
 		ReleaseMaxAge: 6 * time.Hour,
 	}, nil

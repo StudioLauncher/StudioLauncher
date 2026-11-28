@@ -26,7 +26,7 @@ func (a *App) updateCandidate() (obsruntime.Available, bool) {
 		return obsruntime.Available{}, false
 	}
 	for _, av := range a.available {
-		if av.Prerelease && !a.st.IncludePrereleases {
+		if (av.Prerelease && !a.st.IncludePrereleases) || av.Unavailable {
 			continue
 		}
 		if newest.Version.Less(av.Version) && av.Version.String() != a.st.DismissedUpdate {

@@ -22,6 +22,8 @@ type dropDown struct {
 	Selected    string
 	PlaceHolder string
 	OnChanged   func(string)
+	// Disabled options are shown greyed out and cannot be chosen.
+	Disabled map[string]bool
 
 	btn *widget.Button
 	win fyne.Window
@@ -72,9 +74,24 @@ func (d *dropDown) open() {
 	list := widget.NewList(
 		func() int { return len(d.Options) },
 		func() fyne.CanvasObject { return widget.NewLabel("") },
-		func(i widget.ListItemID, o fyne.CanvasObject) { o.(*widget.Label).SetText(d.Options[i]) },
+		func(i widget.ListItemID, o fyne.CanvasObject) {
+			l := o.(*widget.Label)
+			l.SetText(d.Options[i])
+			if d.Disabled[d.Options[i]] {
+				l.Importance = widget.LowImportance
+				l.TextStyle = fyne.TextStyle{Italic: true}
+			} else {
+				l.Importance = widget.MediumImportance
+				l.TextStyle = fyne.TextStyle{}
+			}
+			l.Refresh()
+		},
 	)
 	list.OnSelected = func(i widget.ListItemID) {
+		if d.Disabled[d.Options[i]] {
+			list.Unselect(i)
+			return
+		}
 		pop.Hide()
 		d.SetSelected(d.Options[i])
 	}

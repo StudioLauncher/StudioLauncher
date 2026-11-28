@@ -140,6 +140,7 @@
   "version.download": "{{.Version}} - download",
   "version.install.msg": "OBS Studio {{.Version}} is not installed yet. Download it now?",
   "version.install.title": "Download OBS Studio",
+  "version.unavailable": "(Flatpak error)",
   "welcome.download": "Download OBS Studio",
   "welcome.import": "Copy my existing OBS profiles and scene collections from {{.Path}}",
   "welcome.loading": "Loading available versions...",

@@ -77,6 +77,7 @@ func Run(svc *launch.Service, backendErr error) {
 		st = state.State{LastProfile: map[string]string{}}
 	}
 	a := &App{fa: fa, svc: svc, st: st}
+	a.applyOBSModuleSetting()
 	a.win = fa.NewWindow(buildinfo.AppName)
 	a.win.SetMaster()
 	w, h := float32(defaultWidth), float32(defaultHeight)
@@ -282,5 +283,14 @@ func (a *App) openPath(p string) {
 func (a *App) openURL(raw string) {
 	if u, err := url.Parse(raw); err == nil {
 		_ = a.fa.OpenURL(u)
+	}
+}
+
+// applyOBSModuleSetting tells the service whether to load the StudioLauncher
+// module into OBS and with which menu text.
+func (a *App) applyOBSModuleSetting() {
+	a.svc.OBSMenuText = ""
+	if !a.st.NoOBSModule {
+		a.svc.OBSMenuText = T("obs.menu", "StudioLauncher: Open assets folder")
 	}
 }

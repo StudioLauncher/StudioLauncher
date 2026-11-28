@@ -133,6 +133,9 @@ func (l Layout) Runtimes() string { return filepath.Join(l.Root, "obs") }
 // Plugins is the directory holding downloaded and normalised plugins.
 func (l Layout) Plugins() string { return filepath.Join(l.Root, "plugins") }
 
+// CustomPlugins is the directory with plugins provided by the user.
+func (l Layout) CustomPlugins() string { return filepath.Join(l.Root, "custom-plugins") }
+
 // Spaces is the directory holding user and guest spaces (configuration,
 // launch profiles and assets).
 func (l Layout) Spaces() string { return filepath.Join(l.Root, "spaces") }

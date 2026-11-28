@@ -17,6 +17,11 @@ import (
 	"testing"
 )
 
+// translators are the functions whose first argument is a translation
+// key: T and Tf in package ui, notice in package launch (messages that the
+// user interface translates).
+var translators = map[string]bool{"T": true, "Tf": true, "notice": true}
+
 func usedKeys(t *testing.T) map[string]string {
 	t.Helper()
 	fset := token.NewFileSet()
@@ -24,6 +29,11 @@ func usedKeys(t *testing.T) map[string]string {
 	if err != nil {
 		t.Fatal(err)
 	}
+	launchFiles, err := filepath.Glob(filepath.Join("..", "..", "launch", "*.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	files = append(files, launchFiles...)
 	keys := map[string]string{}
 	for _, name := range files {
 		if strings.HasSuffix(name, "_test.go") {
@@ -39,7 +49,7 @@ func usedKeys(t *testing.T) map[string]string {
 				return true
 			}
 			id, ok := call.Fun.(*ast.Ident)
-			if !ok || (id.Name != "T" && id.Name != "Tf") {
+			if !ok || !translators[id.Name] {
 				return true
 			}
 			lit, ok := call.Args[0].(*ast.BasicLit)

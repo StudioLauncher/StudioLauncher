@@ -46,7 +46,17 @@ func (a *App) showTransferDialog() {
 	backupText := widget.NewLabel(T("transfer.backup.text",
 		"A full backup contains everything: all launch profiles, OBS profiles, scene collections, assets and settings, for example to move to a new computer."))
 	backupText.Wrapping = fyne.TextWrapWord
+	sysBtn := widget.NewButtonWithIcon(T("transfer.system", "Take over installed OBS..."), theme.ComputerIcon(), func() {
+		d.Hide()
+		a.showSystemImport()
+	})
+	sysText := widget.NewLabel(T("transfer.system.text",
+		"Takes over profiles, scene collections, plugins and media of an OBS Studio installed the regular way on this computer."))
+	sysText.Wrapping = fyne.TextWrapWord
 	content := container.NewVBox(
+		widget.NewLabelWithStyle(T("transfer.system.title", "Installed OBS"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
+		sysText, container.NewGridWithColumns(2, sysBtn),
+		widget.NewSeparator(),
 		widget.NewLabelWithStyle(T("transfer.profile", "Launch profile"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
 		text, container.NewGridWithColumns(2, exportBtn, importBtn),
 		widget.NewSeparator(),
@@ -54,7 +64,7 @@ func (a *App) showTransferDialog() {
 		backupText, container.NewGridWithColumns(2, backupBtn, restoreBtn),
 	)
 	d = dialog.NewCustom(T("transfer.title", "Import / Export"), T("common.close", "Close"), content, a.win)
-	d.Resize(fyne.NewSize(560, 380))
+	d.Resize(fyne.NewSize(580, 520))
 	d.Show()
 }
 

@@ -28,9 +28,21 @@ Einen unverschlüsselten Export kann jeder öffnen, der die Datei hat – einsch
 
 Vorhandene OBS-Profile und Szenensammlungen werden nie überschrieben. Ist ein Name vergeben, erhält der importierte Eintrag den Zusatz *(Import)*. Importierte Medien landen im Assets-Ordner; enthält dieser bereits Dateien, kommen sie in einen eigenen Unterordner `assets/imported/…`.
 
+## Installiertes OBS übernehmen
+
+**Import / Export → Installiertes OBS übernehmen …** übernimmt ein regulär installiertes OBS Studio (Windows-Installer, Paketverwaltung oder Flathub unter Linux):
+
+- **Profile, Szenensammlungen und Plugin-Einstellungen** werden kopiert. Was es in StudioLauncher schon gibt, bleibt unverändert; das installierte OBS selbst wird nicht verändert.
+- Ein **Startprofil** mit dem zuletzt verwendeten OBS-Profil und der zuletzt verwendeten Szenensammlung wird angelegt.
+- **Plugins**: Plugins aus dem Katalog werden im Startprofil ausgewählt und als geprüfter Download geladen. Andere Plugins werden als [eigene Plugins](plugins.md#eigene-plugins) übernommen, samt ihrer Hilfsbibliotheken und Daten. Hat OBS ein Plugin zuletzt geladen, ist das für dessen Version vermerkt. Plugins aus `C:\ProgramData\obs-studio\plugins` (etwa von der Stream-Deck-Software) lädt StudioLauncher ohnehin. Plugins aus Paketen der Distribution können nicht übernommen werden, weil sie für das System-OBS gebaut sind; gibt es sie im Katalog, werden sie von dort gewählt.
+- **Medien**: Szenen speichern Medien mit absoluten Pfaden, etwa `C:\Users\Anna\Videos\intro.mp4`. Mit der Option *Medien in den Assets-Ordner kopieren* (Standard) kopiert StudioLauncher diese Dateien in den Assets-Ordner (`assets/collected/…`) und stellt die Szenen darauf um. Ab dann hält StudioLauncher die Pfade selbst aktuell, auch wenn der Datenordner verschoben oder das Profil exportiert wird.
+- **OBS-Version**: Die Version des installierten OBS wird angeboten und nach dem Übernehmen heruntergeladen, sofern StudioLauncher sie anbietet.
+
+Beim ersten Start bietet StudioLauncher dieselbe Übernahme an.
+
 ## Vollsicherung (PC-Umzug)
 
-**Import / Export → Vollsicherung erstellen …** sichert alles auf einmal: alle Startprofile, OBS-Profile, Szenensammlungen, den Assets-Ordner, Medien, die Szenen von außerhalb des Assets-Ordners verwenden, und die Launcher-Einstellungen. Gastbereiche werden nicht gesichert.
+**Import / Export → Vollsicherung erstellen …** sichert alles auf einmal: alle Startprofile, OBS-Profile, Szenensammlungen, den Assets-Ordner, Medien, die Szenen von außerhalb des Assets-Ordners verwenden, eigene Plugins und die Launcher-Einstellungen. Gastbereiche werden nicht gesichert.
 
 | Option | Bedeutung |
 |---|---|

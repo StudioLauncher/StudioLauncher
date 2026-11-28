@@ -82,3 +82,41 @@ func TestSetModulesEnabledPreservesForeignEntries(t *testing.T) {
 		}
 	}
 }
+
+func TestMergeFrom(t *testing.T) {
+	src := Root(t.TempDir())
+	dst := Root(t.TempDir())
+	write := func(p, s string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(s), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(filepath.Join(string(src), "basic", "profiles", "Main", "basic.ini"), "src")
+	write(filepath.Join(string(src), "basic", "profiles", "Other", "basic.ini"), "src")
+	write(filepath.Join(string(src), "basic", "scenes", "Show.json"), "{}")
+	write(filepath.Join(string(src), "basic", "scenes", "Show.json.bak"), "{}")
+	write(filepath.Join(string(src), "plugin_config", "x", "a.json"), "src")
+	write(filepath.Join(string(dst), "basic", "profiles", "Main", "basic.ini"), "dst")
+	write(filepath.Join(string(dst), "plugin_config", "x", "a.json"), "dst")
+
+	res, err := dst.MergeFrom(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Profiles) != 1 || res.Profiles[0] != "Other" || len(res.Collections) != 1 || len(res.Skipped) != 1 || res.Skipped[0] != "Main" {
+		t.Errorf("result = %+v", res)
+	}
+	if b, _ := os.ReadFile(filepath.Join(string(dst), "basic", "profiles", "Main", "basic.ini")); string(b) != "dst" {
+		t.Error("existing profile overwritten")
+	}
+	if b, _ := os.ReadFile(filepath.Join(string(dst), "plugin_config", "x", "a.json")); string(b) != "dst" {
+		t.Error("existing plugin setting overwritten")
+	}
+	if _, err := os.Stat(filepath.Join(string(dst), "basic", "scenes", "Show.json.bak")); err == nil {
+		t.Error("backup file copied")
+	}
+}

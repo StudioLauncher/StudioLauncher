@@ -8,9 +8,10 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/StudioLauncher/StudioLauncher/internal/obsconfig"
+	"github.com/StudioLauncher/StudioLauncher/internal/launch"
 	"github.com/StudioLauncher/StudioLauncher/internal/obsruntime"
 	"github.com/StudioLauncher/StudioLauncher/internal/space"
+	"github.com/StudioLauncher/StudioLauncher/internal/sysobs"
 )
 
 // welcomeState is the first-run screen shown while no OBS version is
@@ -21,7 +22,7 @@ type welcomeState struct {
 	status      *widget.Label
 	btn         *widget.Button
 	importCheck *widget.Check
-	importSrc   string
+	importInst  sysobs.Installation
 	byLabel     map[string]obsruntime.Available
 }
 
@@ -47,11 +48,11 @@ func (a *App) welcomeView() fyne.CanvasObject {
 
 	items := []fyne.CanvasObject{title, text, widget.NewSeparator(),
 		widget.NewLabel(T("welcome.version", "Version")), w.sel.Object()}
-	if c := obsconfig.SystemCandidates(); len(c) > 0 && !a.st.SystemImportOffered {
-		w.importSrc = string(c[0])
-		w.importCheck = widget.NewCheck(Tf("welcome.import",
-			"Copy my existing OBS profiles and scene collections from {{.Path}}",
-			map[string]any{"Path": w.importSrc}), nil)
+	if c := sysobs.Detect(); len(c) > 0 && !a.st.SystemImportOffered {
+		w.importInst = c[0]
+		w.importCheck = widget.NewCheck(Tf("welcome.import.full",
+			"Take over my OBS profiles, scene collections and plugins from {{.Path}}",
+			map[string]any{"Path": string(w.importInst.Config)}), nil)
 		w.importCheck.SetChecked(true)
 		items = append(items, w.importCheck)
 	}
@@ -117,10 +118,11 @@ func (w *welcomeState) install() {
 	a.installVersion(av, func(inst obsruntime.Installed) {
 		a.st.SystemImportOffered = true
 		if w.importCheck != nil && w.importCheck.Checked {
-			if p, err := a.svc.ImportSystemConfig(a.space, w.importSrc); err != nil {
+			res, err := a.svc.ImportSystem(a.space, launch.SystemImportOptions{Installation: w.importInst, Plugins: true, CollectMedia: true})
+			if err != nil {
 				a.showError(err)
 			} else {
-				a.selected = p.ID
+				a.selected = res.Profile.ID
 			}
 		}
 		a.reloadProfiles()

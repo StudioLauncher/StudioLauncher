@@ -56,6 +56,10 @@ go build -tags softgl -ldflags "-H=windowsgui" -o dist/StudioLauncher.exe ./cmd/
 
 The pinned version and its SHA-256 checksum are in `.github/workflows/build.yml`. The generated files are listed in `.gitignore`.
 
+### StudioLauncher module for OBS
+
+Release builds embed the module from `obs-plugin/` (build tag `obsplugin`); the build commands are in `obs-plugin/README.md`. Builds without the module start OBS without the Tools menu entry.
+
 The `Makefile` wraps the common commands on Linux: `make build`, `make run`, `make test`, `make lint`, `make docs-serve`.
 
 ## Tests and static analysis

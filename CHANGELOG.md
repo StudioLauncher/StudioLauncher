@@ -23,3 +23,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 - Automatic use of plugins installed system wide on Windows, such as the Stream Deck integration.
 - Self-extracting, password-protected full backups and restore wizard.
 - Start menu, desktop and app list integration with automatic update to newer launcher versions.
+- Take-over of a regularly installed OBS: profiles, scene collections, plugin settings, plugins (catalog or custom) and media.
+- Custom plugins with per-OBS-version load results read from the OBS log.
+- StudioLauncher module for OBS: "Tools → StudioLauncher: Open assets folder".
+- Linux release as ZIP archive; build artifacts without an additional ZIP container.

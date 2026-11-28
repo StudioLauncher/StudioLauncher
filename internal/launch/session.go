@@ -13,20 +13,21 @@ import (
 
 	"github.com/StudioLauncher/StudioLauncher/internal/download"
 	"github.com/StudioLauncher/StudioLauncher/internal/fsutil"
-	"github.com/StudioLauncher/StudioLauncher/internal/obsconfig"
+	"github.com/StudioLauncher/StudioLauncher/internal/obsplugin"
 	"github.com/StudioLauncher/StudioLauncher/internal/obsruntime"
 	"github.com/StudioLauncher/StudioLauncher/internal/obsver"
 	"github.com/StudioLauncher/StudioLauncher/internal/plugin"
 	"github.com/StudioLauncher/StudioLauncher/internal/space"
 )
 
-func obsRoot(p string) obsconfig.Root { return obsconfig.Root(p) }
-
 // Session is a running OBS process started from a launch profile.
 type Session struct {
 	// Warnings lists non-fatal problems, e.g. plugins that are not
 	// available for the selected OBS version and were skipped.
-	Warnings []string
+	Warnings []Notice
+	// NotLoaded lists the names of custom plugins that OBS did not load in
+	// this session. It is valid after the session has ended.
+	NotLoaded []string
 
 	done   chan struct{}
 	err    error
@@ -55,12 +56,17 @@ type PluginProgress func(pluginName string, done, total int64)
 // falling back to an already installed compatible release when the
 // download fails. Plugins installed system wide by other software are added
 // unless the profile disables them.
-func (s *Service) resolvePlugins(ctx context.Context, prof space.Profile, inst obsruntime.Installed, p PluginProgress) (req obsruntime.LaunchRequest, warnings []string, err error) {
+func (s *Service) resolvePlugins(ctx context.Context, prof space.Profile, inst obsruntime.Installed, p PluginProgress) (req obsruntime.LaunchRequest, warnings []Notice, err error) {
 	platform := s.Runtimes.Backend.PluginPlatform()
 	cat := s.Catalog()
 	selected := map[string]bool{}
+	var custom []string
 	for _, id := range prof.Plugins {
 		if strings.HasPrefix(id, plugin.LocalIDPrefix) {
+			continue
+		}
+		if strings.HasPrefix(id, plugin.CustomIDPrefix) {
+			custom = append(custom, strings.TrimPrefix(id, plugin.CustomIDPrefix))
 			continue
 		}
 		selected[id] = true
@@ -68,12 +74,12 @@ func (s *Service) resolvePlugins(ctx context.Context, prof space.Profile, inst o
 
 		if platform == plugin.PlatformFlatpak {
 			if !inCatalog {
-				warnings = append(warnings, fmt.Sprintf("plugin %s is no longer listed in the catalog and was skipped", id))
+				warnings = append(warnings, notice("notice.plugin.unlisted", "The plugin {{.Plugin}} is no longer listed in the catalog and was skipped.", map[string]any{"Plugin": id}))
 				continue
 			}
 			c, ok := entry.Best(platform, inst.Version)
 			if !ok {
-				warnings = append(warnings, fmt.Sprintf("%s is not available as Flatpak extension for OBS %s", entry.Name, inst.Version))
+				warnings = append(warnings, notice("notice.plugin.noflatpak", "{{.Plugin}} is not available as Flatpak extension for OBS {{.OBS}}.", map[string]any{"Plugin": entry.Name, "OBS": inst.Version.String()}))
 				continue
 			}
 			req.FlatpakPlugins = append(req.FlatpakPlugins, obsruntime.FlatpakPlugin{Module: entry.Module, Ref: c.Artifact.FlatpakRef})
@@ -90,21 +96,47 @@ func (s *Service) resolvePlugins(ctx context.Context, prof space.Profile, inst o
 		}
 	}
 
+	modules := map[string]bool{}
+	for _, pl := range req.Plugins {
+		modules[pl.Module] = true
+	}
+	for _, m := range req.FlatpakPlugins {
+		modules[m.Module] = true
+	}
 	if platform != plugin.PlatformFlatpak {
-		modules := map[string]bool{}
-		for _, pl := range req.Plugins {
-			modules[pl.Module] = true
-		}
 		for _, lp := range s.LocalPlugins() {
 			if !prof.LocalEnabled(lp.ID) {
 				continue
 			}
 			if modules[lp.Module] {
-				warnings = append(warnings, fmt.Sprintf("%s is installed on this computer and selected from the catalog; the catalog version is used", lp.Name))
+				warnings = append(warnings, notice("notice.plugin.localdup", "{{.Plugin}} is installed on this computer and selected from the catalog; the catalog version is used.", map[string]any{"Plugin": lp.Name}))
 				continue
 			}
 			modules[lp.Module] = true
 			req.Plugins = append(req.Plugins, lp)
+		}
+	}
+	for _, id := range custom {
+		c, err := s.Custom.Get(id)
+		if err != nil {
+			warnings = append(warnings, notice("notice.custom.missing", "A custom plugin of the profile no longer exists and was skipped.", nil))
+			continue
+		}
+		mods, err := c.Modules(platform)
+		if err != nil || len(mods) == 0 {
+			warnings = append(warnings, notice("notice.custom.empty", "The custom plugin {{.Plugin}} contains no plugin file and was skipped. Place the plugin files in its folder.", map[string]any{"Plugin": c.Name}))
+			continue
+		}
+		if known, loaded := c.Result(inst.Version); known && !loaded {
+			warnings = append(warnings, notice("notice.custom.failed", "OBS {{.OBS}} did not load the custom plugin {{.Plugin}} last time. It is loaded again; check the OBS log if it is still missing.", map[string]any{"Plugin": c.Name, "OBS": inst.Version.String()}))
+		}
+		for _, m := range mods {
+			if modules[m.Module] {
+				warnings = append(warnings, notice("notice.custom.dup", "The custom plugin {{.Plugin}} provides the module {{.Module}}, which another selected plugin already provides. The custom plugin is skipped.", map[string]any{"Plugin": c.Name, "Module": m.Module}))
+				continue
+			}
+			modules[m.Module] = true
+			req.Plugins = append(req.Plugins, m)
 		}
 	}
 
@@ -120,8 +152,8 @@ func (s *Service) resolvePlugins(ctx context.Context, prof space.Profile, inst o
 
 // resolveStorePlugin returns the store plugin to load for one plugin id of
 // a profile, or nil when it has to be skipped.
-func (s *Service) resolveStorePlugin(ctx context.Context, id string, entry plugin.Entry, inCatalog bool, pinned, platform string, inst obsruntime.Installed, p PluginProgress) (*plugin.Installed, []string, error) {
-	var warnings []string
+func (s *Service) resolveStorePlugin(ctx context.Context, id string, entry plugin.Entry, inCatalog bool, pinned, platform string, inst obsruntime.Installed, p PluginProgress) (*plugin.Installed, []Notice, error) {
+	var warnings []Notice
 	name := id
 	if inCatalog {
 		name = entry.Name
@@ -132,7 +164,7 @@ func (s *Service) resolveStorePlugin(ctx context.Context, id string, entry plugi
 		if inCatalog {
 			if c, ok := entry.Select(platform, obs, pinned); ok && c.Release.Version == pinned {
 				if !c.Compatible {
-					warnings = append(warnings, fmt.Sprintf("%s %s is not listed as compatible with OBS %s; it is loaded because it was chosen in the profile", name, pinned, obs))
+					warnings = append(warnings, notice("notice.plugin.pinned", "{{.Plugin}} {{.Version}} is not listed as compatible with OBS {{.OBS}}; it is loaded because it was chosen in the profile.", map[string]any{"Plugin": name, "Version": pinned, "OBS": obs.String()}))
 				}
 				got, err := s.Plugins.Install(ctx, c.Candidate, progressFor(p, name))
 				if err == nil {
@@ -143,11 +175,11 @@ func (s *Service) resolveStorePlugin(ctx context.Context, id string, entry plugi
 		}
 		if have, ok := s.Plugins.ResolveVersion(id, platform, pinned, obs); ok {
 			if !have.Compatible(obs) {
-				warnings = append(warnings, fmt.Sprintf("%s %s is not listed as compatible with OBS %s; it is loaded because it was chosen in the profile", name, pinned, obs))
+				warnings = append(warnings, notice("notice.plugin.pinned", "{{.Plugin}} {{.Version}} is not listed as compatible with OBS {{.OBS}}; it is loaded because it was chosen in the profile.", map[string]any{"Plugin": name, "Version": pinned, "OBS": obs.String()}))
 			}
 			return &have, warnings, nil
 		}
-		warnings = append(warnings, fmt.Sprintf("%s %s chosen in the profile is not available; the automatic choice is used", name, pinned))
+		warnings = append(warnings, notice("notice.plugin.pinmissing", "{{.Plugin}} {{.Version}} chosen in the profile is not available; the automatic choice is used.", map[string]any{"Plugin": name, "Version": pinned}))
 	}
 
 	if inCatalog {
@@ -167,9 +199,9 @@ func (s *Service) resolveStorePlugin(ctx context.Context, id string, entry plugi
 		return &have, warnings, nil
 	}
 	if !inCatalog {
-		return nil, append(warnings, fmt.Sprintf("plugin %s is not installed and not listed in the catalog", id)), nil
+		return nil, append(warnings, notice("notice.plugin.unknown", "The plugin {{.Plugin}} is not installed and not listed in the catalog.", map[string]any{"Plugin": id})), nil
 	}
-	return nil, append(warnings, fmt.Sprintf("%s has no release for OBS %s on this platform; choose a version in the profile to load it anyway", name, obs)), nil
+	return nil, append(warnings, notice("notice.plugin.norelease", "{{.Plugin}} has no release for OBS {{.OBS}} on this platform; choose a version in the profile to load it anyway.", map[string]any{"Plugin": name, "OBS": obs.String()})), nil
 }
 
 func progressFor(p PluginProgress, name string) download.Progress {
@@ -216,6 +248,7 @@ func (s *Service) Start(ctx context.Context, sp *space.Space, prof space.Profile
 	req.Profile = prof.OBSProfile
 	req.Collection = prof.SceneCollection
 	req.RunDir = runDir
+	s.addOBSModule(&req, sp)
 
 	prep, err := s.Runtimes.Backend.Prepare(ctx, inst, req)
 	if err != nil {
@@ -235,9 +268,11 @@ func (s *Service) Start(ctx context.Context, sp *space.Space, prof space.Profile
 	s.touchProfile(sp, prof.ID)
 
 	sess := &Session{Warnings: warnings, done: make(chan struct{}), runDir: runDir}
+	started := time.Now()
 	go func() {
 		defer close(sess.done)
 		waitErr := prep.Cmd.Wait()
+		sess.NotLoaded = s.recordLoadResults(filepath.Join(string(root), "logs"), started, inst, req.Plugins)
 		cleanErr := prep.Cleanup()
 		rmErr := fsutil.RemoveTree(runDir)
 		var exitErr interface{ ExitCode() int }
@@ -312,4 +347,72 @@ func pruneBackups(dir string, keep int) {
 		_ = fsutil.RemoveTree(filepath.Join(dir, names[0]))
 		names = names[1:]
 	}
+}
+
+// addOBSModule adds the StudioLauncher module, which offers the assets
+// folder in the Tools menu of OBS, when it is enabled and part of this
+// build. Problems are logged; OBS starts without the module then.
+func (s *Service) addOBSModule(req *obsruntime.LaunchRequest, sp *space.Space) {
+	platform := s.Runtimes.Backend.PluginPlatform()
+	if s.OBSMenuText == "" || !obsplugin.Available(platform) {
+		return
+	}
+	for _, p := range req.Plugins {
+		if p.Module == obsplugin.Module {
+			return
+		}
+	}
+	mod, err := obsplugin.Install(filepath.Join(s.Layout.Root, "obs-module"), platform)
+	if err != nil {
+		slog.Warn("StudioLauncher module not available", "err", err)
+		return
+	}
+	req.Plugins = append(req.Plugins, mod)
+	req.Env = append(req.Env, obsplugin.Env(s.OBSMenuText, sp.AssetsDir())...)
+}
+
+// recordLoadResults reads the OBS log of the session that started at
+// started and records for every custom plugin whether OBS loaded all of
+// its modules. It returns the names of custom plugins that were not
+// loaded. Without a complete log (OBS crashed during start) nothing is
+// recorded.
+func (s *Service) recordLoadResults(logDir string, started time.Time, inst obsruntime.Installed, plugins []plugin.Installed) []string {
+	byCustom := map[string][]string{}
+	names := map[string]string{}
+	for _, p := range plugins {
+		if id, ok := strings.CutPrefix(p.ID, plugin.CustomIDPrefix); ok {
+			byCustom[id] = append(byCustom[id], p.Module)
+			names[id] = p.Name
+		}
+	}
+	if len(byCustom) == 0 {
+		return nil
+	}
+	// The log file is created when OBS starts; allow for clock granularity.
+	file := plugin.NewestLog(logDir, started.Add(-2*time.Second))
+	if file == "" {
+		return nil
+	}
+	info, err := plugin.ReadLog(file)
+	if err != nil || !info.Complete {
+		return nil
+	}
+	var failed []string
+	for id, mods := range byCustom {
+		loaded := true
+		for _, m := range mods {
+			if !info.Loaded[m] {
+				loaded = false
+			}
+		}
+		if err := s.Custom.Record(id, inst.Version, loaded); err != nil {
+			slog.Warn("recording custom plugin result failed", "plugin", id, "err", err)
+		}
+		slog.Info("custom plugin", "plugin", id, "obs", inst.Version.String(), "loaded", loaded)
+		if !loaded {
+			failed = append(failed, names[id])
+		}
+	}
+	sort.Strings(failed)
+	return failed
 }

@@ -9,6 +9,13 @@
 #              low (2.36) so the binary runs on all current distributions.
 #              GLFW 3.4 compiles its X11 and Wayland backends, so both sets of
 #              development headers are installed.
+#
+# Both builds embed the StudioLauncher module for OBS (obs-plugin/), which is
+# compiled with the same C compiler first.
+#
+# Artifacts are uploaded without the additional ZIP container of GitHub
+# Actions (archive: false): the Windows executable as it is, the Linux build
+# as a ZIP archive that keeps the executable bit.
 name: Build
 
 on:
@@ -84,6 +91,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "7z failed with exit code $LASTEXITCODE" }
           go run ./tools/softgl-pack -in $out -version $env:MESA_VERSION
 
+      - name: Build OBS module
+        shell: pwsh
+        run: |
+          gcc -O2 -std=c11 -Wall -Wextra -shared -static-libgcc -o internal/obsplugin/payload/studiolauncher.dll obs-plugin/studiolauncher.c -lshell32
+          if ($LASTEXITCODE -ne 0) { throw "gcc failed with exit code $LASTEXITCODE" }
+
       - name: Build
         shell: pwsh
         env:
@@ -94,7 +107,7 @@ jobs:
           $date = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
           $ldflags = "-s -w -H=windowsgui -X ${pkg}.Version=$($env:VERSION) -X ${pkg}.Commit=$($env:GITHUB_SHA) -X ${pkg}.Date=$date"
           New-Item -ItemType Directory -Force dist | Out-Null
-          go build -trimpath -tags softgl -ldflags "$ldflags" -o "dist/StudioLauncher-$env:VERSION-windows-x64.exe" ./cmd/studiolauncher
+          go build -trimpath -tags softgl,obsplugin -ldflags "$ldflags" -o "dist/StudioLauncher-$env:VERSION-windows-x64.exe" ./cmd/studiolauncher
 
       # Authenticode signing is optional. It runs when the repository has the
       # secrets WINDOWS_CERTIFICATE_PFX_BASE64 and WINDOWS_CERTIFICATE_PASSWORD.
@@ -114,8 +127,8 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: studiolauncher-windows-x64
-          path: dist/*
+          path: dist/StudioLauncher-${{ inputs.version }}-windows-x64.exe
+          archive: false
           retention-days: ${{ inputs.retention-days }}
           if-no-files-found: error
 
@@ -127,7 +140,7 @@ jobs:
       - name: Install build dependencies
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends ca-certificates git gcc libc6-dev pkg-config \
+          apt-get install -y --no-install-recommends ca-certificates git gcc libc6-dev pkg-config zip \
             libgl1-mesa-dev libx11-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev libxxf86vm-dev libwayland-dev libxkbcommon-dev
 
       - uses: actions/checkout@v7
@@ -150,15 +163,19 @@ jobs:
         run: |
           date="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           ldflags="-s -w -X ${PKG}.Version=${VERSION} -X ${PKG}.Commit=${GITHUB_SHA} -X ${PKG}.Date=${date}"
+          gcc -O2 -std=c11 -Wall -Wextra -Werror -D_GNU_SOURCE -shared -fPIC -fvisibility=hidden \
+            -o internal/obsplugin/payload/studiolauncher.so obs-plugin/studiolauncher.c -ldl
           mkdir -p dist/StudioLauncher
-          go build -trimpath -ldflags "$ldflags" -o dist/StudioLauncher/studiolauncher ./cmd/studiolauncher
+          go build -trimpath -tags obsplugin -ldflags "$ldflags" -o dist/StudioLauncher/studiolauncher ./cmd/studiolauncher
           cp LICENSE COPYING README.md dist/StudioLauncher/
-          tar -C dist -czf "dist/StudioLauncher-${VERSION}-linux-x86_64.tar.gz" StudioLauncher
+          # Info-ZIP stores the Unix permissions, so the program stays
+          # executable after unpacking.
+          (cd dist && zip -9 -r -q "StudioLauncher-${VERSION}-linux-x86_64.zip" StudioLauncher)
           rm -rf dist/StudioLauncher
 
       - uses: actions/upload-artifact@v7
         with:
-          name: studiolauncher-linux-x86_64
-          path: dist/*
+          path: dist/StudioLauncher-${{ inputs.version }}-linux-x86_64.zip
+          archive: false
           retention-days: ${{ inputs.retention-days }}
           if-no-files-found: error

@@ -35,6 +35,8 @@ internal/
   state                launcher settings and selections
   softgl               Windows software OpenGL fallback (embedded Mesa, relaunch)
   integration          start menu, desktop shortcut, Windows app list entry
+  sysobs               detection of regularly installed OBS and its plugins
+  obsplugin            embedded StudioLauncher module for OBS (Tools menu entry)
   logging, instance, buildinfo
   ui                   Fyne user interface
 tools/
@@ -76,6 +78,10 @@ UI "Start OBS"
 **Compatibility list in the catalog.** Which plugin release works with which OBS version is recorded as OBS ranges per release and artifact. The generator derives the lower bound from the plugin's `buildspec.json`; curated overrides in `sources.json` add known incompatibilities. The launcher picks the newest compatible release automatically and lets a launch profile pin any listed release. The catalog carries a revision, so a launcher only replaces its embedded copy by a downloaded one that is actually newer.
 
 **System wide plugins (Windows).** OBS skips `ProgramData\obs-studio\plugins` in portable mode. Plugins that other software installs there, such as the Stream Deck integration, are therefore detected by the launcher and linked into the per-launch plugin tree like store plugins.
+
+**Custom plugins without compatibility data.** Plugins the user provides cannot be verified. OBS modules are recognised by their exported `obs_module_load` (ELF dynamic symbols, PE export table), so helper libraries next to them do not matter. Instead of guessing compatibility, the launcher loads selected custom plugins with every OBS version and reads the "Loaded Modules" list at the end of OBS' start-up log after the session; the result is stored per OBS version and shown when the version changes.
+
+**OBS module in C without OBS headers.** The StudioLauncher module (`obs-plugin/`) exports the four functions OBS requires and resolves `obs_frontend_add_tools_menu_item` at run time. It reports the libobs API of OBS 27, so one build loads in every later OBS version, and it does not use Qt, whose binary interface changes between OBS generations. Its configuration (translated menu text, assets folder) comes from environment variables set by the launcher.
 
 **Spaces.** All OBS configuration of a person lives in a space. Guest mode is a second space, which makes complete removal a single directory deletion.
 

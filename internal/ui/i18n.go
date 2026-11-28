@@ -27,6 +27,12 @@ func T(key, fallback string) string { return lang.X(key, fallback) }
 // Tf is T with template data, e.g. Tf("k", "Version {{.V}}", map[string]any{"V": v}).
 func Tf(key, fallback string, data map[string]any) string { return lang.X(key, fallback, data) }
 
+// translateNotice translates a message of package launch. Its keys are
+// collected from the notice calls in that package by the translation test.
+func translateNotice(key, fallback string, data map[string]any) string {
+	return lang.X(key, fallback, data)
+}
+
 // currentLanguage returns the ISO 639 language code of the system locale,
 // e.g. "de". It selects plugin descriptions from the catalog.
 func currentLanguage() string { return lang.SystemLocale().LanguageString() }

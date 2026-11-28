@@ -49,6 +49,7 @@ func fixture(t *testing.T) (root, external string) {
 	write(t, filepath.Join(root, "versions.json"), `{"version":1,"installed":[{"backend":"zip","version":"32.0.1","path":`+
 		jsonString(obsDir)+`,"installed_at":"2026-01-01T00:00:00Z"}]}`)
 	write(t, filepath.Join(root, "plugins", "move-transition", "3.2.2", "windows-x64", "plugin.json"), `{}`)
+	write(t, filepath.Join(root, "custom-plugins", "mine-1234", "plugin.json"), `{"name":"Mine"}`)
 	return root, external
 }
 
@@ -64,6 +65,7 @@ func options(root string) Options {
 		Runtimes: true, RuntimeDirs: []string{filepath.Join("obs", "windows-x64")},
 		VersionsFile: filepath.Join(root, "versions.json"), PluginsDir: filepath.Join(root, "plugins"),
 		OBSVersions: []string{"32.0.1", "31.1.2"}, SelectedVersion: "32.0.1", AppVersion: "1.0.0",
+		CustomPluginsDir: filepath.Join(root, "custom-plugins"),
 	}
 }
 
@@ -129,9 +131,13 @@ func TestCreateAndRestoreEncryptedSelfExtracting(t *testing.T) {
 	res, err := a.Restore(RestoreOptions{
 		Root: newRoot, SpaceDir: newSpace, StateFile: filepath.Join(newRoot, "state.json"),
 		Runtimes: true, VersionsFile: filepath.Join(newRoot, "versions.json"), PluginsDir: filepath.Join(newRoot, "plugins"),
+		CustomPluginsDir: filepath.Join(newRoot, "custom-plugins"),
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(newRoot, "custom-plugins", "mine-1234", "plugin.json")); err != nil {
+		t.Errorf("custom plugin not restored: %v", err)
 	}
 	if res.MovedAside == "" {
 		t.Error("existing space was not moved aside")

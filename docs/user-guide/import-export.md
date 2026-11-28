@@ -28,9 +28,21 @@ An unencrypted export can be opened by anyone who has the file, including stream
 
 Existing OBS profiles and scene collections are never overwritten. If a name is taken, the imported item gets the suffix *(Import)*. Imported media go into the assets folder; if it already contains files, they are placed in a separate sub folder `assets/imported/…`.
 
+## Taking over an installed OBS
+
+**Import / Export → Take over installed OBS...** takes over an OBS Studio installed the regular way (Windows installer, package manager or Flathub on Linux):
+
+- **Profiles, scene collections and plugin settings** are copied. What already exists in StudioLauncher stays unchanged; the installed OBS itself is not modified.
+- A **launch profile** with the OBS profile and scene collection used last is created.
+- **Plugins**: plugins from the catalog are selected in the launch profile and downloaded verified. Other plugins become [custom plugins](plugins.md#custom-plugins), including their helper libraries and data. If OBS loaded a plugin last time, that is recorded for its version. Plugins in `C:\ProgramData\obs-studio\plugins` (for example from the Stream Deck software) are loaded by StudioLauncher anyway. Plugins from distribution packages cannot be taken over because they are built for the system OBS; if the catalog has them, they are selected from there.
+- **Media**: scenes store media with absolute paths such as `C:\Users\Anna\Videos\intro.mp4`. With *Copy media into the assets folder* (default), StudioLauncher copies these files into the assets folder (`assets/collected/...`) and points the scenes to them. From then on StudioLauncher keeps the paths current itself, also when the data folder moves or the profile is exported.
+- **OBS version**: the version of the installed OBS is offered and downloaded after the take-over, if StudioLauncher offers it.
+
+The first start offers the same take-over.
+
 ## Full backup (moving to a new computer)
 
-**Import / Export → Create full backup...** saves everything at once: all launch profiles, OBS profiles, scene collections, the assets folder, media that scenes use from outside the assets folder, and the launcher settings. Guest spaces are not included.
+**Import / Export → Create full backup...** saves everything at once: all launch profiles, OBS profiles, scene collections, the assets folder, media that scenes use from outside the assets folder, custom plugins and the launcher settings. Guest spaces are not included.
 
 | Option | Meaning |
 |---|---|

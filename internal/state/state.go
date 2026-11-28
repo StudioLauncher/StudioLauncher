@@ -39,6 +39,10 @@ type State struct {
 	// set when a backup without OBS versions was restored.
 	PendingDownloads []string `json:"pending_downloads,omitempty"`
 
+	// NoOBSModule disables the StudioLauncher entry in the Tools menu of
+	// OBS (assets folder).
+	NoOBSModule bool `json:"no_obs_module,omitempty"`
+
 	// IntegrationDismissed is the executable for which moving the desktop
 	// integration was declined; the question is not repeated for it.
 	IntegrationDismissed string `json:"integration_dismissed,omitempty"`

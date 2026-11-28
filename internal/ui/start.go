@@ -7,6 +7,8 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/dialog"
+
+	"github.com/StudioLauncher/StudioLauncher/internal/launch"
 )
 
 // startSelected starts OBS with the selected launch profile and version.
@@ -49,7 +51,7 @@ func (a *App) startSelected() {
 			if len(sess.Warnings) > 0 {
 				// The window is about to be hidden; a system notification
 				// makes the user aware of skipped plugins right away.
-				a.fa.SendNotification(fyne.NewNotification(T("start.warnings", "Notes on the last start"), strings.Join(sess.Warnings, "\n")))
+				a.fa.SendNotification(fyne.NewNotification(T("start.warnings", "Notes on the last start"), noticeText(sess.Warnings)))
 			}
 			a.win.Hide()
 		})
@@ -65,12 +67,30 @@ func (a *App) startSelected() {
 			a.reloadInstalled()
 			a.reloadProfiles()
 			a.view.refreshAll()
+			var notes []string
 			if len(sess.Warnings) > 0 {
-				dialog.ShowInformation(T("start.warnings", "Notes on the last start"), strings.Join(sess.Warnings, "\n"), a.win)
+				notes = append(notes, noticeText(sess.Warnings))
+			}
+			if len(sess.NotLoaded) > 0 {
+				notes = append(notes, Tf("start.notloaded",
+					"OBS did not load these custom plugins: {{.Plugins}}. They may not be compatible with OBS {{.OBS}}; the OBS log file names the reason.",
+					map[string]any{"Plugins": strings.Join(sess.NotLoaded, ", "), "OBS": inst.Version.String()}))
+			}
+			if len(notes) > 0 {
+				dialog.ShowInformation(T("start.warnings", "Notes on the last start"), strings.Join(notes, "\n\n"), a.win)
 			}
 			if a.space.IsGuest() {
 				a.offerGuestCleanup(false)
 			}
 		})
 	}()
+}
+
+// noticeText translates the notices of a launch, one per line.
+func noticeText(ns []launch.Notice) string {
+	lines := make([]string, 0, len(ns))
+	for _, n := range ns {
+		lines = append(lines, "• "+translateNotice(n.Key, n.Text, n.Args))
+	}
+	return strings.Join(lines, "\n")
 }

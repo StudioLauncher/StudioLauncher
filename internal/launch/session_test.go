@@ -200,3 +200,79 @@ func TestResolvePluginsLocalAndPinned(t *testing.T) {
 		t.Errorf("expected a warning for the skipped plugin, got %v", warnings)
 	}
 }
+
+func TestCustomPluginsAndLoadResults(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("module detection needs a real DLL; covered by the plugin package")
+	}
+	cc, err := exec.LookPath("gcc")
+	if err != nil {
+		t.Skip("no C compiler")
+	}
+	layout := appdir.Layout{Root: t.TempDir()}
+	if err := layout.Ensure(); err != nil {
+		t.Fatal(err)
+	}
+	svc, _ := New(layout)
+	fb := &fakeBackend{}
+	svc.Runtimes = &obsruntime.Manager{Backend: fb, File: layout.VersionsFile()}
+	c, err := svc.Custom.Create("Mine", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := filepath.Join(t.TempDir(), "mine.c")
+	writeFile(t, src)
+	if err := os.WriteFile(src, []byte("int obs_module_load(void){return 1;}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// The fake backend reports the Windows platform; the module detection
+	// looks for .dll files there, so the ELF library gets that name.
+	out := filepath.Join(c.FilesDir(), "mine", "mine.dll")
+	writeFile(t, out)
+	if b, err := exec.Command(cc, "-shared", "-fPIC", "-o", out, src).CombinedOutput(); err != nil {
+		t.Skipf("compiler failed: %v %s", err, b)
+	}
+
+	inst := obsruntime.Installed{Version: obsver.MustParse("33.0.1")}
+	prof := space.NewProfile("P", "Main", "Show")
+	prof.Plugins = []string{c.Key(), plugin.CustomIDPrefix + "gone-1234"}
+	req, warnings, err := svc.resolvePlugins(context.Background(), prof, inst, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(req.Plugins) != 1 || req.Plugins[0].Module != "mine" || req.Plugins[0].ID != c.Key() {
+		t.Fatalf("plugins = %+v", req.Plugins)
+	}
+	if len(warnings) != 1 || warnings[0].Key != "notice.custom.missing" {
+		t.Errorf("warnings = %v", warnings)
+	}
+
+	logDir := t.TempDir()
+	writeFile(t, filepath.Join(logDir, "x"))
+	start := time.Now()
+	log := "10:00:00.000: OBS 33.0.1 (64-bit, windows)\n10:00:01.000:   Loaded Modules:\n10:00:01.000:     win-wasapi.dll\n10:00:01.001: ---\n"
+	if err := os.WriteFile(filepath.Join(logDir, "session.txt"), []byte(log), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	failed := svc.recordLoadResults(logDir, start, inst, req.Plugins)
+	if len(failed) != 1 || failed[0] != "Mine" {
+		t.Errorf("failed = %v", failed)
+	}
+	got, _ := svc.Custom.Get(c.ID)
+	if known, loaded := got.Result(inst.Version); !known || loaded {
+		t.Errorf("result not recorded: %+v", got.Results)
+	}
+	// The next start warns about the failure.
+	_, warnings, _ = svc.resolvePlugins(context.Background(), prof, inst, nil)
+	found := false
+	for _, w := range warnings {
+		if w.Key == "notice.custom.failed" {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("no failure notice: %v", warnings)
+	}
+}
+
+func mustVersion(s string) obsver.Version { return obsver.MustParse(s) }

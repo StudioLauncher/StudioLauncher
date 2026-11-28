@@ -15,6 +15,7 @@ import (
 
 	"github.com/StudioLauncher/StudioLauncher/internal/buildinfo"
 	"github.com/StudioLauncher/StudioLauncher/internal/logging"
+	"github.com/StudioLauncher/StudioLauncher/internal/obsplugin"
 	"github.com/StudioLauncher/StudioLauncher/internal/softgl"
 	"github.com/StudioLauncher/StudioLauncher/internal/state"
 )
@@ -101,10 +102,13 @@ func (a *App) showSettings() {
 	catHelp := widget.NewLabel(T("settings.catalogs.help", "Additional plugin catalogs, one URL per line. Catalogs must use HTTPS and list a SHA-256 checksum for every download."))
 	catHelp.Wrapping = fyne.TextWrapWord
 
-	content := container.NewVBox(
-		pre,
-		widget.NewSeparator(),
-	)
+	content := container.NewVBox(pre)
+	obsModule := widget.NewCheck(T("settings.obsmodule", "Add \"StudioLauncher: Open assets folder\" to the Tools menu of OBS"), nil)
+	obsModule.SetChecked(!a.st.NoOBSModule)
+	if a.svc.Runtimes != nil && obsplugin.Available(a.svc.Runtimes.Backend.PluginPlatform()) {
+		content.Add(obsModule)
+	}
+	content.Add(widget.NewSeparator())
 	rendering := a.renderingSetting()
 	if rendering != nil {
 		content.Add(rendering.box)
@@ -134,6 +138,8 @@ func (a *App) showSettings() {
 			}
 			a.st.ExtraCatalogs = urls
 			a.st.OfflineCatalog = !online.Checked
+			a.st.NoOBSModule = !obsModule.Checked
+			a.applyOBSModuleSetting()
 			if rendering != nil {
 				rendering.apply(&a.st)
 			}

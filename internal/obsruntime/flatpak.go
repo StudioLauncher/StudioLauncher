@@ -549,7 +549,19 @@ func (b *FlatpakBackend) Prepare(ctx context.Context, inst Installed, req Launch
 		}
 	}
 
+	// Plugins that are not Flatpak extensions (custom plugins, the
+	// StudioLauncher module) are linked into the run directory like on
+	// Windows and passed to OBS through OBS_PLUGINS_PATH. The sandbox gets
+	// access to that directory.
+	pluginEnv, err := plugin.Assemble(req.RunDir, inst.Version, req.Plugins)
+	if err != nil {
+		return nil, err
+	}
+
 	args := []string{"--user", "run", "--branch=" + branch, "--filesystem=" + req.SpaceRoot}
+	if len(pluginEnv) > 0 {
+		args = append(args, "--filesystem="+req.RunDir+":ro")
+	}
 	for _, p := range req.ExtraPaths {
 		args = append(args, "--filesystem="+p)
 	}
@@ -560,8 +572,10 @@ func (b *FlatpakBackend) Prepare(ctx context.Context, inst Installed, req Launch
 	args = append(args, "--command=env", FlatpakAppID,
 		"XDG_CONFIG_HOME="+req.ConfigDir,
 		"XDG_DATA_HOME="+dataHome,
-		"XDG_CACHE_HOME="+cacheHome,
-		"obs")
+		"XDG_CACHE_HOME="+cacheHome)
+	args = append(args, pluginEnv...)
+	args = append(args, req.Env...)
+	args = append(args, "obs")
 	if req.Profile != "" {
 		args = append(args, "--profile", req.Profile)
 	}

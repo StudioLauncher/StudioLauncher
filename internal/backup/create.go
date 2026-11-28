@@ -38,6 +38,7 @@ const (
 	spacePrefix  = "space/"
 	obsPrefix    = "obs/"
 	pluginPrefix = "plugins/"
+	customPrefix = "custom-plugins/"
 	versionsName = "versions.json"
 )
 
@@ -81,6 +82,9 @@ type Options struct {
 	SpaceDir string
 	// StateFile is the launcher settings file to include.
 	StateFile string
+	// CustomPluginsDir holds the plugins provided by the user. They are
+	// always included, because they cannot be downloaded again.
+	CustomPluginsDir string
 	// Runtimes includes the downloaded OBS versions and plugins. RuntimeDirs
 	// are the OBS folders (relative to Root) and VersionsFile the registry
 	// of installed versions.
@@ -316,6 +320,11 @@ func (w *walker) plan() error {
 			} else {
 				w.items = append(w.items, item{src: src, name: spacePrefix + "assets/" + rel, size: fi.Size()})
 			}
+		}
+	}
+	if o.CustomPluginsDir != "" {
+		if err := w.addTree(o.CustomPluginsDir, customPrefix, nil); err != nil {
+			return err
 		}
 	}
 	if o.StateFile != "" {

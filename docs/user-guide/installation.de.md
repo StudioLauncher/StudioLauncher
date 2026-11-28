@@ -17,11 +17,11 @@ OBS Studio benötigt das Microsoft Visual C++ Redistributable (x64). Es ist meis
 StudioLauncher startet OBS Studio von [Flathub](https://flathub.org/apps/com.obsproject.Studio). Flatpak selbst muss installiert sein ([Anleitung je Distribution](https://flatpak.org/setup/)).
 
 ```sh
-tar -xzf StudioLauncher-<version>-linux-x86_64.tar.gz
+unzip StudioLauncher-<version>-linux-x86_64.zip
 ./StudioLauncher/studiolauncher
 ```
 
-Das Programm benötigt eine X11- oder XWayland-Sitzung und OpenGL, was jede Desktop-Installation mitbringt.
+Das Archiv lässt sich auch mit dem Dateimanager entpacken; die Programmdatei bleibt dabei ausführbar. Das Programm benötigt eine X11- oder XWayland-Sitzung und OpenGL, was jede Desktop-Installation mitbringt.
 
 ## Ins Startmenü und auf den Desktop
 

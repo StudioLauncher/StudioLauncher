@@ -239,7 +239,7 @@ func (b *ZipBackend) Prepare(_ context.Context, inst Installed, req LaunchReques
 	// OBS resolves its data and portable config relative to the working
 	// directory, which therefore has to be the directory of obs64.exe.
 	cmd.Dir = filepath.Dir(exe)
-	cmd.Env = append(cleanEnv(), pluginEnv...)
+	cmd.Env = append(append(cleanEnv(), pluginEnv...), req.Env...)
 
 	return &Prepared{
 		Cmd:     cmd,

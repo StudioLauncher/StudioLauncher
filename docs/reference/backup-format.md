@@ -39,6 +39,7 @@ space/xdg/...                               Linux data folder of OBS (without ca
 obs/<folder>/...                            OBS versions (optional, Windows)
 versions.json                               registry of the included OBS versions (optional)
 plugins/...                                 downloaded plugins (optional)
+custom-plugins/...                          custom plugins (always; they cannot be downloaded again)
 ```
 
 Media paths in scene collections are stored with the placeholder `${STUDIOLAUNCHER_ASSETS}` for the assets folder, as in [profile exports](bundle-format.md), and rewritten to the new assets folder on restore.

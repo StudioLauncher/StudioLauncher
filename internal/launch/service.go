@@ -52,6 +52,11 @@ type Service struct {
 	// software installs plugins into (Windows: ProgramData). Empty
 	// disables the detection.
 	LocalPluginsDir string
+	// Custom holds the plugins provided by the user.
+	Custom plugin.CustomStore
+	// OBSMenuText is the translated text of the Tools menu entry that the
+	// StudioLauncher module adds to OBS. Empty disables the module.
+	OBSMenuText string
 
 	mu      sync.RWMutex
 	catalog plugin.Catalog
@@ -71,6 +76,7 @@ func New(layout appdir.Layout) (*Service, error) {
 		Layout: layout, HTTP: hc, UserAgent: ua,
 		Plugins: plugin.Store{Root: layout.Plugins(), Downloads: layout.Downloads(), HTTP: hc, UserAgent: ua},
 		Spaces:  space.Store{Dir: layout.Spaces()},
+		Custom:  plugin.CustomStore{Root: layout.CustomPlugins()},
 	}
 	s.catalog = s.baseCatalog()
 	if runtime.GOOS == "windows" {
@@ -187,39 +193,6 @@ func (s *Service) CleanupStale() {
 	}
 }
 
-// ImportSystemConfig copies an existing OBS configuration into sp and
-// creates a launch profile for the profile and scene collection that were
-// active there.
-func (s *Service) ImportSystemConfig(sp space.Space, src string) (space.Profile, error) {
-	root := sp.OBS()
-	srcRoot := obsRoot(src)
-	if err := root.CopyFrom(srcRoot); err != nil {
-		return space.Profile{}, err
-	}
-	prof, col := srcRoot.Current()
-	if _, ok := root.FindProfile(prof); !ok {
-		if ps, _ := root.Profiles(); len(ps) > 0 {
-			prof = ps[0].Name
-		}
-	}
-	if _, ok := root.FindSceneCollection(col); !ok {
-		if cs, _ := root.SceneCollections(); len(cs) > 0 {
-			col = cs[0].Name
-		}
-	}
-	if prof == "" || col == "" {
-		return space.Profile{}, errors.New("the existing OBS configuration contains no profile or scene collection")
-	}
-	// Absolute media paths keep pointing to their original location, which
-	// remains valid on this computer.
-	lp := space.NewProfile(prof, prof, col)
-	ps, err := sp.LoadProfiles()
-	if err != nil {
-		return space.Profile{}, err
-	}
-	return lp, sp.SaveProfiles(append(ps, lp))
-}
-
 // SyncAssetsRoot rewrites media paths in all scene collections of sp when
 // the assets directory moved since the last launch (renamed user, portable
 // launcher on another drive letter).
@@ -269,7 +242,11 @@ func (s *Service) CollectMedia(sp space.Space, collection string) (int, error) {
 	if !ok {
 		return 0, fmt.Errorf("scene collection %q not found", collection)
 	}
-	doc, err := assets.Load(col.File)
+	return collectMediaFile(sp, col.File)
+}
+
+func collectMediaFile(sp space.Space, file string) (int, error) {
+	doc, err := assets.Load(file)
 	if err != nil {
 		return 0, err
 	}
@@ -306,5 +283,5 @@ func (s *Service) CollectMedia(sp space.Space, collection string) (int, error) {
 	if n == 0 {
 		return 0, nil
 	}
-	return len(copied), assets.Save(col.File, doc)
+	return len(copied), assets.Save(file, doc)
 }

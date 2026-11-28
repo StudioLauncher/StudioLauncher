@@ -162,6 +162,8 @@ type RestoreOptions struct {
 	SpaceDir string
 	// StateFile receives the launcher settings.
 	StateFile string
+	// CustomPluginsDir receives the custom plugins; existing ones are kept.
+	CustomPluginsDir string
 	// Runtimes restores the OBS versions and plugins if the backup
 	// contains usable ones. VersionsFile and PluginsDir are their targets.
 	Runtimes     bool
@@ -242,6 +244,9 @@ func (a *Archive) Restore(o RestoreOptions) (Result, error) {
 			name = strings.TrimPrefix(name, spacePrefix)
 		case name == stateName:
 			dst, name = filepath.Dir(o.StateFile), filepath.Base(o.StateFile)
+		case o.CustomPluginsDir != "" && strings.HasPrefix(name, customPrefix):
+			dst = o.CustomPluginsDir
+			name = strings.TrimPrefix(name, customPrefix)
 		case runtimes && strings.HasPrefix(name, obsPrefix):
 			// obs/<folder relative to the data folder>/...
 			dst = o.Root
@@ -266,8 +271,8 @@ func (a *Archive) Restore(o RestoreOptions) (Result, error) {
 		if err != nil {
 			return res, err
 		}
-		if strings.HasPrefix(f.Name, obsPrefix) || strings.HasPrefix(f.Name, pluginPrefix) {
-			// Existing installations stay untouched.
+		if strings.HasPrefix(f.Name, obsPrefix) || strings.HasPrefix(f.Name, pluginPrefix) || strings.HasPrefix(f.Name, customPrefix) {
+			// Existing installations and custom plugins stay untouched.
 			if _, err := os.Stat(target); err == nil {
 				progress(int64(f.UncompressedSize64))
 				continue

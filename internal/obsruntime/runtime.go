@@ -100,7 +100,9 @@ type LaunchRequest struct {
 	// RunDir is a scratch directory owned by this launch.
 	RunDir string
 
-	// Plugins from the local store (ZipBackend).
+	// Plugins linked into a per-launch plugin tree: store, system wide,
+	// custom and built-in plugins. The FlatpakBackend uses it for plugins
+	// that are not Flatpak extensions.
 	Plugins []plugin.Installed
 	// FlatpakPlugins to enable and FlatpakDisabled modules to disable
 	// (FlatpakBackend).
@@ -109,6 +111,8 @@ type LaunchRequest struct {
 	// ExtraPaths are additional directories the started OBS needs to
 	// access, such as an assets directory outside the space.
 	ExtraPaths []string
+	// Env are additional environment variables (KEY=value) for OBS.
+	Env []string
 }
 
 // Prepared is a ready-to-start OBS process.

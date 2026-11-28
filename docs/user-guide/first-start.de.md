@@ -3,7 +3,7 @@
 Beim ersten Start ist noch keine OBS-Version installiert. StudioLauncher zeigt einen Willkommensbildschirm mit der Liste der verfügbaren Versionen; die neueste stabile Version ist vorausgewählt.
 
 1. Version wählen und **OBS Studio herunterladen** anklicken.
-2. Ist auf dem Computer bereits OBS eingerichtet, wird **Meine vorhandenen OBS-Profile und Szenensammlungen übernehmen** angeboten und ist aktiviert. Die vorhandene Einrichtung wird kopiert, nicht verschoben; das regulär installierte OBS funktioniert unverändert weiter.
+2. Ist auf dem Computer bereits OBS eingerichtet, wird **Meine OBS-Profile, Szenensammlungen und Plugins übernehmen** angeboten und ist aktiviert. Die vorhandene Einrichtung wird kopiert, nicht verschoben; das regulär installierte OBS funktioniert unverändert weiter. Was dabei geschieht, beschreibt [Installiertes OBS übernehmen](import-export.md#installiertes-obs-ubernehmen); dort lässt sich die Übernahme auch später auslösen.
 3. Nach dem Download öffnet sich das Hauptfenster mit einem ersten Startprofil.
 
 Unter Linux lädt die erste Installation das OBS-Flatpak samt Laufzeitumgebung. Je nach Verbindung dauert das einige Minuten.

@@ -31,6 +31,26 @@ On Linux, Flathub provides one current build per extension, so there is no versi
 
 Some vendors install their OBS plugin with their own software, for example the **Elgato Stream Deck software** into `C:\ProgramData\obs-studio\plugins`. OBS does not read this folder in portable mode, so StudioLauncher detects such plugins itself and lists them under **Plugins on this computer**. They are enabled in every launch profile and can be switched off per profile. A Stream Deck therefore works without further setup once the Stream Deck software is installed.
 
+## Custom plugins
+
+Plugins that are not in the catalog can be used as **custom plugins**. At the end of the plugin list of a launch profile, **Manage custom plugins...** opens the overview:
+
+1. **New custom plugin...** asks for a name and creates a folder (`custom-plugins/<name>/files` in the data folder). The plugin is selected in the current launch profile and the folder opens.
+2. Place the plugin's files in this folder, for example the content of the ZIP archive from the plugin's website, or use **Extract ZIP...**. The usual folder layouts of plugins (`obs-plugins/64bit`, `<plugin>/bin/64bit`, `<plugin>/<plugin>.dll` ...) are recognised; StudioLauncher finds the plugin file itself by the function every OBS plugin exports.
+3. Install software the plugin needs in addition (drivers, runtime libraries) yourself as described by its author.
+
+Custom plugins are checked or unchecked per launch profile. Since StudioLauncher cannot tell which OBS versions a custom plugin works with, it loads the plugin with every version and reads the OBS log after OBS exits: if OBS loaded the plugin, the list shows "Loaded by OBS 31.1.2", otherwise a notice. When switching to another OBS version, the list shows whether the plugin already ran with it ("Not used with OBS 32.0.2 yet; last loaded by OBS 31.1.2"). Custom plugins therefore move from version to version without further steps; deciding to uncheck a plugin stays with the user.
+
+On Linux, custom plugins must be built for OBS from Flathub; plugins for an OBS from the package manager usually do not work there.
+
+Custom plugins are part of the [full backup](import-export.md#full-backup-moving-to-a-new-computer).
+
+## StudioLauncher in OBS
+
+StudioLauncher loads a small module of its own into every OBS session. It adds **StudioLauncher: Open assets folder** to the **Tools** menu of OBS, which opens the assets folder of the started launch profile – so media can be stored there while working in OBS, even though StudioLauncher waits in the background. The entry can be switched off in **Settings**.
+
+The entry is in the Tools menu because that is where the plugin interface of OBS provides menu entries. A menu of its own in the menu bar would require Qt and a separate build for every OBS generation.
+
 ## Linux
 
 On Linux, plugins are [Flathub extensions](https://flathub.org/apps/search?q=com.obsproject.Studio.Plugin) of the OBS Flatpak and are installed through Flatpak. Per-profile activation uses the plugin manager of OBS 32 and later; older OBS versions load all installed extensions. Stream Decks are supported by the **Stream Deck (Linux)** extension.

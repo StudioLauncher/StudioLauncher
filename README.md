@@ -24,7 +24,7 @@ Get the latest version from the [releases page](https://github.com/StudioLaunche
 | Platform | File | OBS source |
 |---|---|---|
 | Windows 10/11 x64 | `StudioLauncher-<version>-windows-x64.exe` | official ZIP releases (portable mode) |
-| Linux x86_64 | `StudioLauncher-<version>-linux-x86_64.tar.gz` | official Flatpak from Flathub (Flatpak required) |
+| Linux x86_64 | `StudioLauncher-<version>-linux-x86_64.zip` | official Flatpak from Flathub (Flatpak required) |
 
 Every release contains `SHA256SUMS` and build provenance attestations (`gh attestation verify <file> --repo StudioLauncher/StudioLauncher`).
 

@@ -35,6 +35,31 @@ func copyTree(src, dst string) error {
 	})
 }
 
+// copyTreeKeep is copyTree without replacing files that exist in dst.
+func copyTreeKeep(src, dst string) error {
+	root, err := os.OpenRoot(src)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	return fs.WalkDir(root.FS(), ".", func(rel string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		target := filepath.Join(dst, filepath.FromSlash(rel))
+		if d.IsDir() {
+			return os.MkdirAll(target, 0o755)
+		}
+		if !d.Type().IsRegular() || strings.HasSuffix(strings.ToLower(d.Name()), ".bak") {
+			return nil
+		}
+		if _, err := os.Stat(target); err == nil {
+			return nil
+		}
+		return copyFromRoot(root, rel, target)
+	})
+}
+
 func copyFromRoot(root *os.Root, rel, target string) error {
 	in, err := root.Open(filepath.FromSlash(rel))
 	if err != nil {

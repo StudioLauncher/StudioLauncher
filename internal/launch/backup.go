@@ -49,7 +49,8 @@ func (s *Service) CreateBackup(r BackupRequest) (backup.Summary, error) {
 	profiles, _ := sp.LoadProfiles()
 	o := backup.Options{
 		Root: s.Layout.Root, SpaceDir: sp.Root, StateFile: s.Layout.StateFile(),
-		AppVersion: buildinfo.Version, Profiles: len(profiles),
+		CustomPluginsDir: s.Layout.CustomPlugins(),
+		AppVersion:       buildinfo.Version, Profiles: len(profiles),
 		Password: r.Password, Launcher: r.Launcher, Progress: r.Progress, Context: r.Context,
 	}
 	if s.Runtimes != nil {
@@ -87,7 +88,8 @@ func (s *Service) CreateBackup(r BackupRequest) (backup.Summary, error) {
 func (s *Service) RestoreBackup(a *backup.Archive, includeOBS bool, progress func(done, total int64)) (backup.Result, error) {
 	return a.Restore(backup.RestoreOptions{
 		Root: s.Layout.Root, SpaceDir: filepath.Join(s.Layout.Spaces(), space.DefaultID), StateFile: s.Layout.StateFile(),
-		Runtimes: includeOBS, VersionsFile: s.Layout.VersionsFile(), PluginsDir: s.Layout.Plugins(),
+		CustomPluginsDir: s.Layout.CustomPlugins(),
+		Runtimes:         includeOBS, VersionsFile: s.Layout.VersionsFile(), PluginsDir: s.Layout.Plugins(),
 		Progress: progress,
 	})
 }

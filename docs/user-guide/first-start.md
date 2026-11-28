@@ -3,7 +3,7 @@
 On the first start no OBS version is installed. StudioLauncher shows a welcome screen with the list of available versions; the newest stable version is preselected.
 
 1. Choose a version and click **Download OBS Studio**.
-2. If an OBS installation exists on the computer, the option **Copy my existing OBS profiles and scene collections** is offered and enabled. The existing configuration is copied, not moved; the regular OBS installation keeps working unchanged.
+2. If an OBS installation exists on the computer, the option **Take over my OBS profiles, scene collections and plugins** is offered and enabled. The existing configuration is copied, not moved; the regular OBS installation keeps working unchanged. [Taking over an installed OBS](import-export.md#taking-over-an-installed-obs) describes the details; the take-over can also be started later from there.
 3. After the download StudioLauncher opens its main window with a first launch profile.
 
 On Linux the first installation downloads the OBS Flatpak including its runtime. Depending on the connection this takes several minutes.

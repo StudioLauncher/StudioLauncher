@@ -122,7 +122,9 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           path: dist
-          pattern: studiolauncher-*
+          # The build uploads the files without ZIP container; the artifact
+          # names are the file names.
+          pattern: StudioLauncher-*
           merge-multiple: true
 
       - name: Checksums

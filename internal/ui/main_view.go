@@ -288,7 +288,7 @@ func (v *mainView) refreshPluginsLocked(p space.Profile) {
 	// they can be deselected.
 	var orphans []string
 	for id := range selected {
-		if !known[id] && !strings.HasPrefix(id, plugin.LocalIDPrefix) {
+		if !known[id] && !strings.HasPrefix(id, plugin.LocalIDPrefix) && !strings.HasPrefix(id, plugin.CustomIDPrefix) {
 			orphans = append(orphans, id)
 		}
 	}
@@ -313,6 +313,7 @@ func (v *mainView) refreshPluginsLocked(p space.Profile) {
 			objs = append(objs, v.localPluginRow(lp, p.LocalEnabled(lp.ID)))
 		}
 	}
+	objs = append(objs, v.customRows(p, selected)...)
 	v.plugins.Objects = objs
 	v.plugins.Refresh()
 }

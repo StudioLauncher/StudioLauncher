@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/StudioLauncher/StudioLauncher/internal/download"
@@ -46,11 +47,22 @@ type PluginProgress func(pluginName string, done, total int64)
 
 // resolvePlugins makes sure every plugin of the profile is available for
 // inst and returns what the backend needs.
+//
+// For plugins from the store the release is chosen as follows: a release
+// pinned in the profile is used even if the catalog does not list it as
+// compatible (the user chose it deliberately; a warning is returned).
+// Otherwise the newest compatible release from the catalog is installed,
+// falling back to an already installed compatible release when the
+// download fails. Plugins installed system wide by other software are added
+// unless the profile disables them.
 func (s *Service) resolvePlugins(ctx context.Context, prof space.Profile, inst obsruntime.Installed, p PluginProgress) (req obsruntime.LaunchRequest, warnings []string, err error) {
 	platform := s.Runtimes.Backend.PluginPlatform()
 	cat := s.Catalog()
 	selected := map[string]bool{}
 	for _, id := range prof.Plugins {
+		if strings.HasPrefix(id, plugin.LocalIDPrefix) {
+			continue
+		}
 		selected[id] = true
 		entry, inCatalog := cat.Find(id)
 
@@ -68,45 +80,96 @@ func (s *Service) resolvePlugins(ctx context.Context, prof space.Profile, inst o
 			continue
 		}
 
-		if have, ok := s.Plugins.Resolve(id, platform, inst.Version); ok {
-			// Prefer a newer compatible release from the catalog if one
-			// exists; otherwise use what is installed.
-			if inCatalog {
-				if c, ok := entry.Best(platform, inst.Version); ok && c.Release.Version != have.Version {
-					if got, err := s.Plugins.Install(ctx, c, progressFor(p, entry.Name)); err == nil {
-						have = got
-					} else {
-						slog.Warn("plugin update failed, using installed version", "plugin", id, "err", err)
-					}
-				}
-			}
-			req.Plugins = append(req.Plugins, have)
-			continue
-		}
-		if !inCatalog {
-			warnings = append(warnings, fmt.Sprintf("plugin %s is not installed and not listed in the catalog", id))
-			continue
-		}
-		c, ok := entry.Best(platform, inst.Version)
-		if !ok {
-			warnings = append(warnings, fmt.Sprintf("%s has no release for OBS %s on this platform", entry.Name, inst.Version))
-			continue
-		}
-		got, err := s.Plugins.Install(ctx, c, progressFor(p, entry.Name))
+		got, warn, err := s.resolveStorePlugin(ctx, id, entry, inCatalog, prof.PluginVersions[id], platform, inst, p)
+		warnings = append(warnings, warn...)
 		if err != nil {
-			return req, warnings, fmt.Errorf("install %s: %w", entry.Name, err)
+			return req, warnings, err
 		}
-		req.Plugins = append(req.Plugins, got)
+		if got != nil {
+			req.Plugins = append(req.Plugins, *got)
+		}
+	}
+
+	if platform != plugin.PlatformFlatpak {
+		modules := map[string]bool{}
+		for _, pl := range req.Plugins {
+			modules[pl.Module] = true
+		}
+		for _, lp := range s.LocalPlugins() {
+			if !prof.LocalEnabled(lp.ID) {
+				continue
+			}
+			if modules[lp.Module] {
+				warnings = append(warnings, fmt.Sprintf("%s is installed on this computer and selected from the catalog; the catalog version is used", lp.Name))
+				continue
+			}
+			modules[lp.Module] = true
+			req.Plugins = append(req.Plugins, lp)
+		}
 	}
 
 	if platform == plugin.PlatformFlatpak {
 		for _, e := range cat.Plugins {
-			if !selected[e.ID] && e.Supports(platform) {
+			if !selected[e.ID] && e.Module != "" && e.Supports(platform) {
 				req.FlatpakDisabled = append(req.FlatpakDisabled, e.Module)
 			}
 		}
 	}
 	return req, warnings, nil
+}
+
+// resolveStorePlugin returns the store plugin to load for one plugin id of
+// a profile, or nil when it has to be skipped.
+func (s *Service) resolveStorePlugin(ctx context.Context, id string, entry plugin.Entry, inCatalog bool, pinned, platform string, inst obsruntime.Installed, p PluginProgress) (*plugin.Installed, []string, error) {
+	var warnings []string
+	name := id
+	if inCatalog {
+		name = entry.Name
+	}
+	obs := inst.Version
+
+	if pinned != "" {
+		if inCatalog {
+			if c, ok := entry.Select(platform, obs, pinned); ok && c.Release.Version == pinned {
+				if !c.Compatible {
+					warnings = append(warnings, fmt.Sprintf("%s %s is not listed as compatible with OBS %s; it is loaded because it was chosen in the profile", name, pinned, obs))
+				}
+				got, err := s.Plugins.Install(ctx, c.Candidate, progressFor(p, name))
+				if err == nil {
+					return &got, warnings, nil
+				}
+				slog.Warn("installing pinned plugin version failed", "plugin", id, "version", pinned, "err", err)
+			}
+		}
+		if have, ok := s.Plugins.ResolveVersion(id, platform, pinned, obs); ok {
+			if !have.Compatible(obs) {
+				warnings = append(warnings, fmt.Sprintf("%s %s is not listed as compatible with OBS %s; it is loaded because it was chosen in the profile", name, pinned, obs))
+			}
+			return &have, warnings, nil
+		}
+		warnings = append(warnings, fmt.Sprintf("%s %s chosen in the profile is not available; the automatic choice is used", name, pinned))
+	}
+
+	if inCatalog {
+		if c, ok := entry.Best(platform, obs); ok {
+			got, err := s.Plugins.Install(ctx, c, progressFor(p, name))
+			if err == nil {
+				return &got, warnings, nil
+			}
+			if have, ok := s.Plugins.Resolve(id, platform, obs); ok {
+				slog.Warn("plugin download failed, using installed version", "plugin", id, "err", err)
+				return &have, warnings, nil
+			}
+			return nil, warnings, fmt.Errorf("install %s: %w", name, err)
+		}
+	}
+	if have, ok := s.Plugins.Resolve(id, platform, obs); ok {
+		return &have, warnings, nil
+	}
+	if !inCatalog {
+		return nil, append(warnings, fmt.Sprintf("plugin %s is not installed and not listed in the catalog", id)), nil
+	}
+	return nil, append(warnings, fmt.Sprintf("%s has no release for OBS %s on this platform; choose a version in the profile to load it anyway", name, obs)), nil
 }
 
 func progressFor(p PluginProgress, name string) download.Progress {

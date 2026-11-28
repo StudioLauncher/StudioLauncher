@@ -25,6 +25,7 @@ import (
 	"github.com/StudioLauncher/StudioLauncher/internal/buildinfo"
 	"github.com/StudioLauncher/StudioLauncher/internal/launch"
 	"github.com/StudioLauncher/StudioLauncher/internal/obsruntime"
+	"github.com/StudioLauncher/StudioLauncher/internal/obsver"
 	"github.com/StudioLauncher/StudioLauncher/internal/space"
 	"github.com/StudioLauncher/StudioLauncher/internal/state"
 )
@@ -182,6 +183,14 @@ func (a *App) profileIndex(id string) int {
 	return -1
 }
 
+// selectedOBS returns the OBS version chosen in the bottom bar.
+func (a *App) selectedOBS() (obsver.Version, bool) {
+	if inst, ok := a.svc.Runtimes.Get(a.st.SelectedVersion); ok {
+		return inst.Version, true
+	}
+	return obsver.Version{}, false
+}
+
 func (a *App) currentProfile() (space.Profile, bool) {
 	if i := a.profileIndex(a.selected); i >= 0 {
 		return a.profiles[i], true
@@ -200,10 +209,11 @@ func (a *App) backgroundRefresh() {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 	// The OBS version list comes first: it is what the welcome screen waits
-	// for. Catalogs are only fetched when the user configured extra sources.
+	// for. The project catalog is only used when it is newer than the
+	// embedded one; extra catalogs are configured by the user.
 	a.refreshAvailable(ctx)
-	if len(a.st.ExtraCatalogs) > 0 {
-		if err := a.svc.RefreshCatalog(ctx, a.st.ExtraCatalogs); err != nil {
+	if len(a.st.ExtraCatalogs) > 0 || !a.st.OfflineCatalog {
+		if err := a.svc.RefreshCatalog(ctx, a.st.ExtraCatalogs, !a.st.OfflineCatalog); err != nil {
 			slog.Info("catalog refresh incomplete", "err", err)
 		}
 		fyne.Do(func() {

@@ -10,6 +10,7 @@ import (
 	"path"
 	"path/filepath"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/StudioLauncher/StudioLauncher/internal/archive"
@@ -32,13 +33,27 @@ type Installed struct {
 	InstalledAt time.Time `json:"installed_at"`
 	// Dir is the store directory; it is not persisted.
 	Dir string `json:"-"`
+	// Bin and Data override the store layout for plugins outside the
+	// store (see LocalPlugins).
+	Bin  string `json:"-"`
+	Data string `json:"-"`
 }
 
 // BinDir is the directory containing the module binary.
-func (p Installed) BinDir() string { return filepath.Join(p.Dir, "bin") }
+func (p Installed) BinDir() string {
+	if p.Bin != "" {
+		return p.Bin
+	}
+	return filepath.Join(p.Dir, "bin")
+}
 
 // DataDir is the directory with locale files and resources.
-func (p Installed) DataDir() string { return filepath.Join(p.Dir, "data") }
+func (p Installed) DataDir() string {
+	if p.Data != "" {
+		return p.Data
+	}
+	return filepath.Join(p.Dir, "data")
+}
 
 // Compatible reports whether the plugin may be loaded by OBS version v.
 func (p Installed) Compatible(v obsver.Version) bool { return v.InRange(p.OBSMin, p.OBSMax) }
@@ -61,13 +76,24 @@ func BinaryExtension(platform string) string {
 	}
 }
 
-func (s Store) dir(id, version, platform string) string {
-	return filepath.Join(s.Root, id, version, platform)
+// variant names the store directory of an artifact below <id>/<version>.
+// Artifacts restricted to an OBS range get their own directory, because
+// some authors publish one build of the same version per OBS generation.
+func variant(a Artifact) string {
+	if a.OBSMin == "" && a.OBSMax == "" {
+		return a.Platform
+	}
+	clean := func(v string) string { return strings.NewReplacer("/", "", "\\", "", ".", "_").Replace(v) }
+	return a.Platform + "+obs" + clean(a.OBSMin) + "-" + clean(a.OBSMax)
+}
+
+func (s Store) dir(id, version string, a Artifact) string {
+	return filepath.Join(s.Root, id, version, variant(a))
 }
 
 // List returns all installed plugins for platform, newest version first.
 func (s Store) List(platform string) ([]Installed, error) {
-	pattern := filepath.Join(s.Root, "*", "*", platform, "plugin.json")
+	pattern := filepath.Join(s.Root, "*", "*", "*", "plugin.json")
 	matches, err := filepath.Glob(pattern)
 	if err != nil {
 		return nil, err
@@ -76,6 +102,9 @@ func (s Store) List(platform string) ([]Installed, error) {
 	for _, m := range matches {
 		var p Installed
 		if err := jsonfile.Read(m, &p); err != nil {
+			continue
+		}
+		if p.Platform != platform {
 			continue
 		}
 		p.Dir = filepath.Dir(m)
@@ -104,6 +133,28 @@ func (s Store) Resolve(id, platform string, obs obsver.Version) (Installed, bool
 	return Installed{}, false
 }
 
+// ResolveVersion returns an installed build of the given version of id,
+// preferring one that is compatible with obs.
+func (s Store) ResolveVersion(id, platform, version string, obs obsver.Version) (Installed, bool) {
+	list, _ := s.List(platform)
+	var fallback *Installed
+	for i, p := range list {
+		if p.ID != id || p.Version != version {
+			continue
+		}
+		if p.Compatible(obs) {
+			return p, true
+		}
+		if fallback == nil {
+			fallback = &list[i]
+		}
+	}
+	if fallback != nil {
+		return *fallback, true
+	}
+	return Installed{}, false
+}
+
 // Install downloads, verifies and normalises the archive of c. Installing an
 // already present version is a no-op.
 func (s Store) Install(ctx context.Context, c Candidate, progress download.Progress) (Installed, error) {
@@ -114,7 +165,7 @@ func (s Store) Install(ctx context.Context, c Candidate, progress download.Progr
 	if len(a.SHA256) != 64 {
 		return Installed{}, fmt.Errorf("plugin %s: refusing download without sha256", c.Entry.ID)
 	}
-	final := s.dir(c.Entry.ID, c.Release.Version, a.Platform)
+	final := s.dir(c.Entry.ID, c.Release.Version, a)
 	if _, err := os.Stat(filepath.Join(final, "plugin.json")); err == nil {
 		var p Installed
 		if err := jsonfile.Read(filepath.Join(final, "plugin.json"), &p); err == nil {
@@ -126,7 +177,7 @@ func (s Store) Install(ctx context.Context, c Candidate, progress download.Progr
 	if err := os.MkdirAll(s.Downloads, 0o755); err != nil {
 		return Installed{}, err
 	}
-	archivePath := filepath.Join(s.Downloads, fmt.Sprintf("plugin-%s-%s-%s%s", c.Entry.ID, c.Release.Version, a.Platform, path.Ext(a.URL)))
+	archivePath := filepath.Join(s.Downloads, fmt.Sprintf("plugin-%s-%s-%s%s", c.Entry.ID, c.Release.Version, variant(a), path.Ext(a.URL)))
 	sum, err := download.File(ctx, a.URL, archivePath, download.Options{
 		Client: s.HTTP, UserAgent: s.UserAgent, SHA256: a.SHA256, Progress: progress,
 	})
@@ -168,14 +219,15 @@ func (s Store) Install(ctx context.Context, c Candidate, progress download.Progr
 		return Installed{}, err
 	}
 
+	obsMin, obsMax := c.Range()
 	p := Installed{
 		ID:          c.Entry.ID,
 		Name:        c.Entry.Name,
 		Module:      c.Entry.Module,
 		Version:     c.Release.Version,
 		Platform:    a.Platform,
-		OBSMin:      firstNonEmpty(a.OBSMin, c.Release.OBSMin),
-		OBSMax:      firstNonEmpty(a.OBSMax, c.Release.OBSMax),
+		OBSMin:      obsMin,
+		OBSMax:      obsMax,
 		SHA256:      sum,
 		InstalledAt: time.Now(),
 	}
@@ -214,13 +266,4 @@ func (s Store) Remove(p Installed) error {
 		}
 	}
 	return nil
-}
-
-func firstNonEmpty(vals ...string) string {
-	for _, v := range vals {
-		if v != "" {
-			return v
-		}
-	}
-	return ""
 }

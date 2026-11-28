@@ -12,6 +12,16 @@
 // over without downloading them again; release assets on GitHub are
 // immutable once published.
 //
+// The minimum OBS version of a release is taken from the source list when
+// given there, otherwise from the plugin's buildspec.json at the release tag
+// (the OBS version the plugin was built against, as used by the official
+// plugin template). Builds published per OBS generation are recognised by a
+// capture group in the asset pattern (see AssetRule.OBSFromName).
+//
+// When the content changes, the catalog revision is incremented. The
+// launcher uses a downloaded catalog only if its revision is higher than
+// the one embedded at build time.
+//
 //	GITHUB_TOKEN=... go run ./tools/catalog-gen -sources catalog/sources.json -out catalog/plugins.json
 //
 // Problems with individual plugins are reported as warnings (and in the
@@ -24,6 +34,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"os"
@@ -31,6 +42,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -49,9 +61,11 @@ type Sources struct {
 
 // Source describes where releases of one plugin come from.
 type Source struct {
-	ID          string            `json:"id"`
-	Name        string            `json:"name"`
-	Module      string            `json:"module"`
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	// Module is required for ZIP artifacts and optional for plugins that
+	// are only offered as Flatpak extensions.
+	Module      string            `json:"module,omitempty"`
 	Author      string            `json:"author,omitempty"`
 	Homepage    string            `json:"homepage,omitempty"`
 	License     string            `json:"license,omitempty"`
@@ -73,9 +87,12 @@ type Override struct {
 
 // GitHubSource reads releases of a GitHub repository.
 type GitHubSource struct {
-	Repo     string      `json:"repo"`
-	Releases int         `json:"releases,omitempty"` // default 3
-	Assets   []AssetRule `json:"assets"`
+	Repo     string `json:"repo"`
+	Releases int    `json:"releases,omitempty"` // default 5
+	// Assets select the release assets; defaultAssets is used when empty.
+	Assets []AssetRule `json:"assets,omitempty"`
+	// NoBuildspec disables reading obs_min from buildspec.json.
+	NoBuildspec bool `json:"no_buildspec,omitempty"`
 }
 
 // AssetRule maps a release asset to a catalog platform.
@@ -83,7 +100,20 @@ type AssetRule struct {
 	Platform string         `json:"platform"`
 	Pattern  string         `json:"pattern"`
 	Layout   *plugin.Layout `json:"layout,omitempty"`
+	// OBSMin/OBSMax restrict the artifact to an OBS range.
+	OBSMin string `json:"obs_min,omitempty"`
+	OBSMax string `json:"obs_max,omitempty"`
+	// OBSFromName marks patterns whose first capture group is the OBS
+	// major version the asset was built for (for example "-obs32-"). Every
+	// matching asset becomes an artifact for [major, major+1).
+	OBSFromName bool `json:"obs_from_name,omitempty"`
 }
+
+// defaultAssets matches the archive names produced by the official OBS
+// plugin template ("<name>-<version>-windows-x64.zip") and by plugins that
+// omit the architecture ("<name>-<version>-windows.zip"). Installer,
+// ProgramData and legacy variants contain the same module and are skipped.
+var defaultAssets = []AssetRule{{Platform: plugin.PlatformWindowsX64, Pattern: `(?i)[-_]windows([-_]x64)?\.zip$`}}
 
 // FlatpakSource names a Flathub extension.
 type FlatpakSource struct {
@@ -150,12 +180,15 @@ func run(sourcesPath, outPath, workDir string) error {
 			ID: s.ID, Name: s.Name, Module: s.Module, Author: s.Author,
 			Homepage: s.Homepage, License: s.License, Description: s.Description,
 		}
-		if s.GitHub != nil {
+		// ZIP artifacts are verified by looking for the module binary, so
+		// sources without a module name only contribute Flatpak releases.
+		if s.GitHub != nil && s.Module != "" {
 			e.Releases = githubReleases(ctx, hc, s, known, workDir, &warn)
 		}
 		if s.Flatpak != nil && s.Flatpak.Ref != "" {
 			addFlatpak(ctx, &e, s, &warn)
 		}
+
 		if len(e.Releases) == 0 {
 			// Keep the last known good entry when upstream is temporarily
 			// unavailable, instead of removing the plugin for all users.
@@ -171,6 +204,7 @@ func run(sourcesPath, outPath, workDir string) error {
 	}
 
 	sort.Slice(out.Plugins, func(i, j int) bool { return out.Plugins[i].ID < out.Plugins[j].ID })
+	out.Revision = previous.Revision
 	if errs := out.Validate(); len(errs) > 0 {
 		for _, err := range errs {
 			slog.Error("validation", "err", err)
@@ -178,14 +212,15 @@ func run(sourcesPath, outPath, workDir string) error {
 		return fmt.Errorf("generated catalog is invalid (%d errors)", len(errs))
 	}
 	if sameContent(previous, out) {
-		slog.Info("catalog unchanged")
+		slog.Info("catalog unchanged", "revision", out.Revision)
 		writeSummary(out, warn)
 		return nil
 	}
+	out.Revision++
 	if err := jsonfile.Write(outPath, out); err != nil {
 		return err
 	}
-	slog.Info("catalog written", "plugins", len(out.Plugins), "path", outPath)
+	slog.Info("catalog written", "plugins", len(out.Plugins), "revision", out.Revision, "path", outPath)
 	writeSummary(out, warn)
 	return nil
 }
@@ -199,7 +234,11 @@ func githubReleases(ctx context.Context, hc *http.Client, s Source, known map[st
 	}
 	limit := s.GitHub.Releases
 	if limit <= 0 {
-		limit = 3
+		limit = 5
+	}
+	rules := s.GitHub.Assets
+	if len(rules) == 0 {
+		rules = defaultAssets
 	}
 	var out []plugin.Release
 	for _, r := range rels {
@@ -219,30 +258,36 @@ func githubReleases(ctx context.Context, hc *http.Client, s Source, known map[st
 		if ov.Skip {
 			continue
 		}
+		obsMin := first(ov.OBSMin, s.OBSMin)
+		if obsMin == "" && !s.GitHub.NoBuildspec {
+			obsMin = buildspecOBS(ctx, hc, s.GitHub.Repo, r.TagName)
+		}
 		rel := plugin.Release{
 			Version: version, Published: r.PublishedAt,
-			OBSMin: first(ov.OBSMin, s.OBSMin), OBSMax: first(ov.OBSMax, s.OBSMax),
+			OBSMin: obsMin, OBSMax: first(ov.OBSMax, s.OBSMax),
 		}
-		for _, rule := range s.GitHub.Assets {
+		for _, rule := range rules {
 			re, err := regexp.Compile(rule.Pattern)
 			if err != nil {
 				warn.add("%s: invalid pattern %q: %v", s.ID, rule.Pattern, err)
 				continue
 			}
-			asset, ok := pickAsset(r, re)
-			if !ok {
-				continue
-			}
-			if a, ok := known[asset.URL]; ok && a.Platform == rule.Platform {
+			for _, m := range pickAssets(r, re, rule.OBSFromName) {
+				if a, ok := known[m.asset.URL]; ok && a.Platform == rule.Platform {
+					rel.Artifacts = append(rel.Artifacts, a)
+					continue
+				}
+				a, err := verifyAsset(ctx, hc, s, rule, m.asset, workDir)
+				if err != nil {
+					warn.add("%s %s (%s): %v", s.ID, version, m.asset.Name, err)
+					continue
+				}
+				a.OBSMin, a.OBSMax = rule.OBSMin, rule.OBSMax
+				if m.major > 0 {
+					a.OBSMin, a.OBSMax = fmt.Sprintf("%d.0.0", m.major), fmt.Sprintf("%d.0.0", m.major+1)
+				}
 				rel.Artifacts = append(rel.Artifacts, a)
-				continue
 			}
-			a, err := verifyAsset(ctx, hc, s, rule, asset, workDir)
-			if err != nil {
-				warn.add("%s %s (%s): %v", s.ID, version, asset.Name, err)
-				continue
-			}
-			rel.Artifacts = append(rel.Artifacts, a)
 		}
 		if len(rel.Artifacts) > 0 {
 			out = append(out, rel)
@@ -251,17 +296,84 @@ func githubReleases(ctx context.Context, hc *http.Client, s Source, known map[st
 	return out
 }
 
-func pickAsset(r ghrelease.Release, re *regexp.Regexp) (ghrelease.Asset, bool) {
+type assetMatch struct {
+	asset ghrelease.Asset
+	major int // OBS major version from the asset name, 0 if not used
+}
+
+// pickAssets returns the first matching asset, or with perOBS every
+// matching asset together with the OBS major version captured by the
+// pattern.
+func pickAssets(r ghrelease.Release, re *regexp.Regexp, perOBS bool) []assetMatch {
+	var out []assetMatch
 	for _, a := range r.Assets {
 		n := strings.ToLower(a.Name)
 		if strings.Contains(n, "pdb") || strings.Contains(n, "debug") {
 			continue
 		}
-		if re.MatchString(a.Name) {
-			return a, true
+		m := re.FindStringSubmatch(a.Name)
+		if m == nil {
+			continue
 		}
+		if !perOBS {
+			return []assetMatch{{asset: a}}
+		}
+		if len(m) < 2 {
+			continue
+		}
+		major, err := strconv.Atoi(m[1])
+		if err != nil || major < 20 || major > 99 {
+			continue
+		}
+		out = append(out, assetMatch{asset: a, major: major})
 	}
-	return ghrelease.Asset{}, false
+	return out
+}
+
+// buildspecOBS reads the OBS version a release was built against from
+// buildspec.json at tag and returns it as "<major>.<minor>.0". Plugins
+// built against a newer libobs usually fail to load in older OBS versions
+// because of missing symbols, so this is a sound lower bound. An empty
+// string is returned when the file does not exist or has no such entry.
+func buildspecOBS(ctx context.Context, hc *http.Client, repo, tag string) string {
+	url := "https://raw.githubusercontent.com/" + repo + "/" + tag + "/buildspec.json"
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return ""
+	}
+	req.Header.Set("User-Agent", "StudioLauncher-catalog-gen")
+	resp, err := hc.Do(req)
+	if err != nil {
+		return ""
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return ""
+	}
+	var spec struct {
+		Dependencies map[string]struct {
+			Version string `json:"version"`
+		} `json:"dependencies"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&spec); err != nil {
+		return ""
+	}
+	return obsFloor(spec.Dependencies["obs-studio"].Version)
+}
+
+// obsFloor turns a buildspec version such as "31.1.1" or "30.0.0-fixmac"
+// into "31.1.0" or "30.0.0".
+func obsFloor(v string) string {
+	parts := strings.SplitN(v, ".", 3)
+	if len(parts) < 2 {
+		return ""
+	}
+	major, err1 := strconv.Atoi(parts[0])
+	minor, err2 := strconv.Atoi(strings.TrimRightFunc(parts[1], func(r rune) bool { return r < '0' || r > '9' }))
+	if err1 != nil || err2 != nil {
+		return ""
+	}
+	return fmt.Sprintf("%d.%d.0", major, minor)
 }
 
 func verifyAsset(ctx context.Context, hc *http.Client, s Source, rule AssetRule, asset ghrelease.Asset, workDir string) (plugin.Artifact, error) {
@@ -332,6 +444,7 @@ func addFlatpak(ctx context.Context, e *plugin.Entry, s Source, warn *warnings) 
 // that unchanged catalogs do not produce pull requests.
 func sameContent(a, b plugin.Catalog) bool {
 	a.Generated, b.Generated = time.Time{}, time.Time{}
+	a.Revision, b.Revision = 0, 0
 	ja, _ := json.Marshal(a)
 	jb, _ := json.Marshal(b)
 	return string(ja) == string(jb)

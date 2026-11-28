@@ -7,13 +7,20 @@ The plugin catalog lists plugins that StudioLauncher can install. Two files in t
 | `catalog/sources.json` | humans | which plugins exist and where their releases come from |
 | `catalog/plugins.json` | `tools/catalog-gen` | verified releases with URLs and SHA-256 digests |
 
-`plugins.json` is embedded into every build; it is the launcher's only default catalog, so the launcher never depends on project infrastructure. The *Plugin catalog* workflow regenerates it weekly and opens a pull request when something changed; merged changes reach users with the next release. The Pages workflow additionally publishes the file at `https://studiolauncher.github.io/StudioLauncher/catalog/plugins.json`, which users can add as an extra catalog to receive entries between releases.
+Together, the OBS ranges of all releases form the compatibility list between plugin versions and OBS versions.
+
+`plugins.json` is embedded into every build, so the launcher works without network access and never depends on project infrastructure. The *Plugin catalog* workflow regenerates it weekly and commits it when something changed.
+
+### Versioning
+
+`revision` is an integer that `catalog-gen` increments with every content change. Unless *Settings → Load newer plugin lists* is switched off, the launcher downloads `catalog/plugins.json` from the `main` branch (`https://raw.githubusercontent.com/StudioLauncher/StudioLauncher/main/catalog/plugins.json`) and uses it instead of the embedded copy when its revision is higher. The downloaded copy is cached in `cache/catalog-project.json` and used offline as well. When the file cannot be loaded (no network, private repository) the embedded catalog is used without notice. A catalog with a higher `schema` than the launcher supports is ignored, so older launchers keep working with their embedded catalog.
 
 ## plugins.json
 
 ```json
 {
   "schema": 1,
+  "revision": 7,
   "generated": "2026-11-23T04:17:00Z",
   "plugins": [
     {
@@ -54,12 +61,22 @@ The plugin catalog lists plugins that StudioLauncher can install. Two files in t
 ### Rules
 
 - `id` is unique, contains no `/`, `\`, `.` or spaces and never changes once published, because launch profiles store it.
-- `module` is the file name of the plugin binary without extension (`move-transition.dll`).
-- `obs_min` is inclusive, `obs_max` exclusive. Both are compared without pre-release suffix, so `obs_min: 33.0.0` includes 33.0.0 betas. Artifacts may narrow the range of their release with their own `obs_min`/`obs_max`.
+- `module` is the file name of the plugin binary without extension (`move-transition.dll`). It is required for `zip` artifacts. Entries that only offer Flatpak extensions may omit it; the launcher then reads the module names from `lib/obs-plugins/*.so` of the installed extension.
+- `obs_min` is inclusive, `obs_max` exclusive. Both are compared without pre-release suffix, so `obs_min: 33.0.0` includes 33.0.0 betas. Artifacts may narrow the range of their release with their own `obs_min`/`obs_max`; a release may contain several artifacts for one platform with different ranges (builds per OBS generation).
 - `zip` artifacts require an `https://` URL and a SHA-256 digest. The launcher refuses downloads without digest.
 - Entries that violate these rules are dropped when the catalog is loaded.
 
 Platforms: `windows-x64`, `windows-arm64`, `flatpak`.
+
+### Choosing a release
+
+For every selected plugin the launcher uses the newest release whose range includes the started OBS version. In the launch profile a specific release can be chosen per plugin (Windows); the choice is stored in the profile and used even if the catalog does not list it as compatible, with a warning at start. If no release is listed for the OBS version and none is chosen, the plugin is skipped with a warning.
+
+On Linux the Flatpak extension provided by Flathub is used; Flathub offers one current build per extension.
+
+## Plugins installed by other software (Windows)
+
+Some vendors install their OBS plugin system wide into `C:\ProgramData\obs-studio\plugins`, for example the Elgato Stream Deck software (`StreamDeckPlugin`). OBS ignores this folder in portable mode, so StudioLauncher links the plugins found there into its own plugin tree. They are listed under *Plugins on this computer* and loaded by default; each launch profile can switch them off. If the same module is also selected from the catalog, the catalog version is used.
 
 ## Archive layout detection
 
@@ -85,12 +102,11 @@ At launch the plugin is linked into the layout the started OBS version expects: 
       "id": "move-transition",
       "name": "Move Transition",
       "module": "move-transition",
-      "obs_min": "30.0.0",
       "overrides": { "3.0.0": { "obs_max": "33.0.0" }, "2.9.9": { "skip": true } },
       "github": {
         "repo": "exeldro/obs-move-transition",
-        "releases": 3,
-        "assets": [ { "platform": "windows-x64", "pattern": "(?i)windows.*\\.zip$" } ]
+        "releases": 5,
+        "assets": [ { "platform": "windows-x64", "pattern": "(?i)[-_]windows([-_]x64)?\\.zip$" } ]
       },
       "flatpak": { "ref": "com.obsproject.Studio.Plugin.MoveTransition" }
     }
@@ -98,14 +114,23 @@ At launch the plugin is linked into the layout the started OBS version expects: 
 }
 ```
 
-The generator reads the newest non-pre-release GitHub releases, selects assets with the regular expressions, downloads them, records their digests and verifies that the module binary is found. Flatpak references are checked with `flatpak remote-info`. Failures are reported as warnings in the workflow summary; the previous entry of a plugin is kept if its source is temporarily unavailable.
+The generator reads the newest non-pre-release GitHub releases (default 5), selects assets with the regular expressions, downloads them, records their digests and verifies that the module binary is found. Flatpak references are checked with `flatpak remote-info`. Failures are reported as warnings in the workflow summary; the previous entry of a plugin is kept if its source is temporarily unavailable.
+
+| Field | Meaning |
+|---|---|
+| `obs_min`, `obs_max` | OBS range of all releases. Without `obs_min` the generator reads `buildspec.json` of the plugin at the release tag (the OBS version it was built against, as used by the official plugin template) and uses its major and minor version. `github.no_buildspec` disables this. |
+| `overrides` | per plugin version: `obs_min`, `obs_max` or `skip`. This is where known incompatibilities are recorded. |
+| `github.assets` | asset rules; without rules `(?i)[-_]windows([-_]x64)?\.zip$` is used for `windows-x64`. A rule can carry `obs_min`/`obs_max`. With `obs_from_name: true` the first capture group of the pattern is the OBS major version the asset was built for (for example `(?i)-obs(\d+)-windows-x64\.zip$`); every matching asset becomes an artifact for that major version. |
+| `flatpak.ref` | Flathub extension id |
+
+Plugins without `module` or without `github` are only offered as Flatpak extensions.
 
 ### Adding a plugin
 
 1. Add an entry to `catalog/sources.json`.
 2. Run `make catalog` (or `go run ./tools/catalog-gen`) with a `GITHUB_TOKEN` to avoid API rate limits.
-3. Review the diff of `catalog/plugins.json` and open a pull request.
+3. Review the diff of `catalog/plugins.json` and commit both files. Without a local run, pushing `sources.json` to `main` starts the *Plugin catalog* workflow, which commits the generated catalog.
 
 ## Custom catalogs
 
-Organisations can host their own catalog in the same format and add its URL in **Settings**. Entries of later catalogs replace entries with the same `id` from earlier ones; the order is: embedded catalog, then custom catalogs in the listed order. An unreachable catalog never removes entries of the embedded one.
+Organisations can host their own catalog in the same format and add its URL in **Settings**. Entries of later catalogs replace entries with the same `id` from earlier ones; the order is: embedded (or newer project) catalog, then custom catalogs in the listed order. An unreachable catalog never removes entries of the embedded one.

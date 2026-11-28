@@ -83,6 +83,8 @@ func (a *App) setupTray() {
 func (a *App) showSettings() {
 	pre := widget.NewCheck(T("settings.prerelease", "Offer OBS pre-releases (beta, release candidate)"), nil)
 	pre.SetChecked(a.st.IncludePrereleases)
+	online := widget.NewCheck(T("settings.catalog.online", "Load newer plugin lists from the StudioLauncher project (GitHub)"), nil)
+	online.SetChecked(!a.st.OfflineCatalog)
 	catalogs := widget.NewMultiLineEntry()
 	catalogs.SetPlaceHolder("https://example.org/plugins.json")
 	catalogs.SetText(strings.Join(a.st.ExtraCatalogs, "\n"))
@@ -103,7 +105,7 @@ func (a *App) showSettings() {
 	}
 	content.Add(container.NewVBox(
 		widget.NewLabelWithStyle(T("settings.catalogs", "Plugin catalogs"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
-		catHelp, catalogs,
+		online, catHelp, catalogs,
 		widget.NewSeparator(),
 		widget.NewLabelWithStyle(T("settings.datadir", "Data folder"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
 		container.NewBorder(nil, nil, nil,
@@ -124,6 +126,7 @@ func (a *App) showSettings() {
 				}
 			}
 			a.st.ExtraCatalogs = urls
+			a.st.OfflineCatalog = !online.Checked
 			if rendering != nil {
 				rendering.apply(&a.st)
 			}
@@ -131,7 +134,7 @@ func (a *App) showSettings() {
 			go func() {
 				ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 				defer cancel()
-				_ = a.svc.RefreshCatalog(ctx, urls)
+				_ = a.svc.RefreshCatalog(ctx, urls, online.Checked)
 				fyne.Do(func() { a.view.refreshPlugins() })
 				if changedPre {
 					a.refreshAvailable(ctx)

@@ -13,6 +13,7 @@ import (
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/StudioLauncher/StudioLauncher/internal/obsruntime"
+	"github.com/StudioLauncher/StudioLauncher/internal/obsver"
 	"github.com/StudioLauncher/StudioLauncher/internal/plugin"
 	"github.com/StudioLauncher/StudioLauncher/internal/space"
 )
@@ -257,13 +258,14 @@ func (v *mainView) refreshPlugins() {
 func (v *mainView) refreshPluginsLocked(p space.Profile) {
 	a := v.a
 	// Refreshing only makes sense for catalogs that are loaded from the
-	// network; the embedded catalog changes with launcher updates only.
-	if len(a.st.ExtraCatalogs) > 0 {
+	// network.
+	if len(a.st.ExtraCatalogs) > 0 || !a.st.OfflineCatalog {
 		v.catalogBtn.Show()
 	} else {
 		v.catalogBtn.Hide()
 	}
 	platform := a.svc.Runtimes.Backend.PluginPlatform()
+	obs, haveOBS := a.selectedOBS()
 	selected := map[string]bool{}
 	for _, id := range p.Plugins {
 		selected[id] = true
@@ -276,13 +278,17 @@ func (v *mainView) refreshPluginsLocked(p space.Profile) {
 			continue
 		}
 		known[e.ID] = true
-		objs = append(objs, v.pluginRow(e, selected[e.ID]))
+		row := v.pluginRow(e, selected[e.ID])
+		if selected[e.ID] && haveOBS && platform != plugin.PlatformFlatpak {
+			row = container.NewVBox(row, v.pluginVersionRow(e, p, platform, obs))
+		}
+		objs = append(objs, row)
 	}
 	// Plugins selected earlier but no longer listed stay visible so that
 	// they can be deselected.
 	var orphans []string
 	for id := range selected {
-		if !known[id] {
+		if !known[id] && !strings.HasPrefix(id, plugin.LocalIDPrefix) {
 			orphans = append(orphans, id)
 		}
 	}
@@ -296,6 +302,16 @@ func (v *mainView) refreshPluginsLocked(p space.Profile) {
 		hint := widget.NewLabel(T("main.plugins.empty", "No plugins are available for this platform. The plugin catalog is built into StudioLauncher and grows with new releases; further catalogs can be added in the settings."))
 		hint.Wrapping = fyne.TextWrapWord
 		objs = append(objs, hint)
+	}
+	if local := a.svc.LocalPlugins(); len(local) > 0 {
+		help := widget.NewLabel(T("main.plugins.local.help", "Installed on this computer by other software, for example the Stream Deck software. They are loaded by default."))
+		help.Wrapping = fyne.TextWrapWord
+		objs = append(objs, widget.NewSeparator(),
+			widget.NewLabelWithStyle(T("main.plugins.local", "Plugins on this computer"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
+			help)
+		for _, lp := range local {
+			objs = append(objs, v.localPluginRow(lp, p.LocalEnabled(lp.ID)))
+		}
 	}
 	v.plugins.Objects = objs
 	v.plugins.Refresh()
@@ -323,6 +339,8 @@ func (v *mainView) pluginRow(e plugin.Entry, checked bool) fyne.CanvasObject {
 			}
 			p.Plugins = out
 		})
+		// The version selector is only shown for selected plugins.
+		fyne.Do(v.refreshPlugins)
 	})
 	check.SetChecked(checked)
 	desc := e.Text(currentLanguage())
@@ -333,6 +351,110 @@ func (v *mainView) pluginRow(e plugin.Entry, checked bool) fyne.CanvasObject {
 	d.Wrapping = fyne.TextWrapWord
 	d.TextStyle = fyne.TextStyle{Italic: true}
 	return container.NewVBox(check, container.NewPadded(d))
+}
+
+// pluginVersionRow offers the releases of a selected plugin. The first
+// option selects the newest release that the catalog lists as compatible
+// with the OBS version chosen in the bottom bar; the other options pin a
+// release in the profile, including releases not listed as compatible.
+func (v *mainView) pluginVersionRow(e plugin.Entry, p space.Profile, platform string, obs obsver.Version) fyne.CanvasObject {
+	choices := e.Choices(platform, obs)
+	values := map[string]string{}
+	auto := T("main.plugins.version.auto.none", "Automatic (no compatible version)")
+	best, hasBest := e.Best(platform, obs)
+	if hasBest {
+		auto = Tf("main.plugins.version.auto", "Automatic ({{.Version}})", map[string]any{"Version": best.Release.Version})
+	}
+	opts := []string{auto}
+	values[auto] = ""
+	selected := auto
+	pinned := p.PluginVersions[e.ID]
+	pinnedListed := pinned == ""
+	for _, c := range choices {
+		label := c.Release.Version
+		if !c.Compatible {
+			label = Tf("main.plugins.version.incompatible", "{{.Version}} - not listed for OBS {{.OBS}}",
+				map[string]any{"Version": c.Release.Version, "OBS": obs.String()})
+		}
+		opts = append(opts, label)
+		values[label] = c.Release.Version
+		if c.Release.Version == pinned {
+			selected, pinnedListed = label, true
+		}
+	}
+	if !pinnedListed {
+		// Pinned releases that dropped out of the catalog can still be
+		// used when they are installed.
+		label := Tf("main.plugins.version.installed", "{{.Version}} - no longer listed", map[string]any{"Version": pinned})
+		opts = append(opts, label)
+		values[label] = pinned
+		selected = label
+	}
+
+	id := e.ID
+	sel := newDropDown(v.a.win, opts, func(label string) {
+		if v.updating {
+			return
+		}
+		version := values[label]
+		v.updateProfile(func(p *space.Profile) {
+			if version == "" {
+				delete(p.PluginVersions, id)
+				return
+			}
+			if p.PluginVersions == nil {
+				p.PluginVersions = map[string]string{}
+			}
+			p.PluginVersions[id] = version
+		})
+		fyne.Do(v.refreshPlugins)
+	})
+	sel.SetSelected(selected)
+
+	row := container.NewBorder(nil, nil, widget.NewLabel(T("main.plugins.version", "Version")), nil,
+		container.NewGridWrap(fyne.NewSize(300, sel.Object().MinSize().Height), sel.Object()))
+	var hint string
+	switch {
+	case pinned != "" && selected != auto:
+		for _, c := range choices {
+			if c.Release.Version == pinned && !c.Compatible {
+				hint = T("main.plugins.version.warn", "This version is not listed as compatible with the selected OBS version. OBS may refuse to load it.")
+			}
+		}
+	case !hasBest && selected == auto:
+		hint = T("main.plugins.version.none", "No release is listed for the selected OBS version. The plugin is skipped unless a version is chosen.")
+	}
+	if hint == "" {
+		return container.NewPadded(row)
+	}
+	l := widget.NewLabel(hint)
+	l.Wrapping = fyne.TextWrapWord
+	l.Importance = widget.WarningImportance
+	return container.NewPadded(container.NewVBox(row, l))
+}
+
+// localPluginRow is a check box for a plugin installed system wide.
+func (v *mainView) localPluginRow(lp plugin.Installed, enabled bool) fyne.CanvasObject {
+	id := lp.ID
+	check := widget.NewCheck(lp.Name, func(on bool) {
+		if v.updating {
+			return
+		}
+		v.updateProfile(func(p *space.Profile) {
+			out := p.DisabledLocal[:0:0]
+			for _, x := range p.DisabledLocal {
+				if x != id {
+					out = append(out, x)
+				}
+			}
+			if !on {
+				out = append(out, id)
+			}
+			p.DisabledLocal = out
+		})
+	})
+	check.SetChecked(enabled)
+	return check
 }
 
 // refreshVersions fills the version selector with installed versions and
@@ -391,6 +513,8 @@ func (v *mainView) onVersionSelected(label string) {
 	if c.installed != nil {
 		a.st.SelectedVersion = c.installed.Version.String()
 		a.saveState()
+		// Plugin compatibility depends on the OBS version.
+		v.refreshPlugins()
 		return
 	}
 	av := *c.available
@@ -544,7 +668,7 @@ func (v *mainView) refreshCatalog() {
 	a := v.a
 	pd := newProgressDialog(a.win, T("catalog.title", "Plugin catalog"), T("catalog.loading", "Loading the plugin catalog..."))
 	go func() {
-		err := a.svc.RefreshCatalog(pd.Context(), a.st.ExtraCatalogs)
+		err := a.svc.RefreshCatalog(pd.Context(), a.st.ExtraCatalogs, !a.st.OfflineCatalog)
 		pd.Close()
 		fyne.Do(func() {
 			v.refreshPlugins()

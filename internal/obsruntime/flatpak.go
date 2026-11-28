@@ -550,18 +550,19 @@ func (b *FlatpakBackend) Prepare(ctx context.Context, inst Installed, req Launch
 	}
 
 	// Plugins that are not Flatpak extensions (custom plugins, the
-	// StudioLauncher module) are linked into the run directory like on
-	// Windows and passed to OBS through OBS_PLUGINS_PATH. The sandbox gets
-	// access to that directory.
-	pluginEnv, err := plugin.Assemble(req.RunDir, inst.Version, req.Plugins)
-	if err != nil {
+	// StudioLauncher module) go into the user plugin folder of the space's
+	// configuration: OBS from Flathub ignores OBS_PLUGINS_PATH. The folder
+	// lies inside the space, which the sandbox can access.
+	userPlugins := filepath.Join(string(req.OBSConfig), "plugins")
+	if err := plugin.RemoveUserDir(userPlugins); err != nil {
+		return nil, err
+	}
+	if _, err := plugin.AssembleUserDir(userPlugins, req.Plugins); err != nil {
+		_ = plugin.RemoveUserDir(userPlugins)
 		return nil, err
 	}
 
 	args := []string{"--user", "run", "--branch=" + branch, "--filesystem=" + req.SpaceRoot}
-	if len(pluginEnv) > 0 {
-		args = append(args, "--filesystem="+req.RunDir+":ro")
-	}
 	for _, p := range req.ExtraPaths {
 		args = append(args, "--filesystem="+p)
 	}
@@ -573,7 +574,6 @@ func (b *FlatpakBackend) Prepare(ctx context.Context, inst Installed, req Launch
 		"XDG_CONFIG_HOME="+req.ConfigDir,
 		"XDG_DATA_HOME="+dataHome,
 		"XDG_CACHE_HOME="+cacheHome)
-	args = append(args, pluginEnv...)
 	args = append(args, req.Env...)
 	args = append(args, "obs")
 	if req.Profile != "" {
@@ -603,10 +603,11 @@ func (b *FlatpakBackend) Prepare(ctx context.Context, inst Installed, req Launch
 	return &Prepared{
 		Cmd: cmd,
 		Cleanup: func() error {
+			err := plugin.RemoveUserDir(userPlugins)
 			if createdByUs {
-				return fsutil.RemoveTree(varDir)
+				err = errors.Join(err, fsutil.RemoveTree(varDir))
 			}
-			return nil
+			return err
 		},
 	}, nil
 }

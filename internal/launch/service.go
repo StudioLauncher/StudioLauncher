@@ -179,6 +179,20 @@ func (s *Service) CleanupStale() {
 	for _, e := range entries {
 		_ = fsutil.RemoveTree(filepath.Join(s.Layout.Run(), e.Name()))
 	}
+	// Plugin folders placed into the OBS configuration for a Flatpak
+	// session (see plugin.AssembleUserDir).
+	spaces := []space.Space{}
+	if sp, err := s.Spaces.Default(); err == nil {
+		spaces = append(spaces, sp)
+	}
+	if gs, err := s.Spaces.Guests(); err == nil {
+		spaces = append(spaces, gs...)
+	}
+	for _, sp := range spaces {
+		if err := plugin.RemoveUserDir(filepath.Join(string(sp.OBS()), "plugins")); err != nil {
+			slog.Warn("could not remove stale plugin folders", "space", sp.ID, "err", err)
+		}
+	}
 	if s.Runtimes == nil {
 		return
 	}

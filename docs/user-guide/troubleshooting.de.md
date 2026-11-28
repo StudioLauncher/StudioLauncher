@@ -4,11 +4,22 @@ Die Protokolldatei (**Hilfe → Protokolldatei öffnen**, oben rechts) verzeichn
 
 ## Das Launcher-Fenster erscheint nicht
 
-StudioLauncher zeichnet sein Fenster mit OpenGL 2.1 oder neuer. Virtuelle Maschinen ohne 3D-Beschleunigung bieten nur OpenGL 1.1; StudioLauncher zeigt dann ein Hinweisfenster mit der Ursache und beendet sich.
+StudioLauncher zeichnet sein Fenster mit OpenGL 2.1 oder neuer. Virtuelle Maschinen ohne 3D-Beschleunigung bieten unter Windows oft nur Direct3D (Microsoft-Basisanzeigetreiber) und kein brauchbares OpenGL.
+
+**Windows:** StudioLauncher bringt dafür eine Software-Darstellung mit (Mesa *llvmpipe*). Schlägt das Öffnen des Fensters fehl, entpackt der Launcher sie einmalig in den Datenordner (`softgl\`, etwa 60 MB) und startet sich daraus neu; der erste Start dauert dadurch einige Sekunden länger. Weitere Starts verwenden die Software-Darstellung sofort. Unter **Einstellungen → Fensterdarstellung** lässt sich das Verhalten festlegen:
+
+| Einstellung | Wirkung |
+|---|---|
+| Automatisch | Grafiktreiber verwenden; fehlt OpenGL, dauerhaft zur Software-Darstellung wechseln |
+| Immer Software-Darstellung | Software-Darstellung bei jedem Start |
+| Immer Grafiktreiber (OpenGL) | Keine Software-Darstellung; ohne OpenGL erscheint ein Hinweisfenster |
+
+Die Software-Darstellung betrifft nur das Launcher-Fenster. OBS Studio rendert weiterhin mit Direct3D 11 und erhält die Einstellungen nicht.
+
+**Linux:** Alle gängigen Distributionen bringen Mesa mit, das ohne Grafikkarte automatisch auf llvmpipe ausweicht. Fehlt OpenGL dennoch, zeigt StudioLauncher ein Hinweisfenster mit der Ursache. In VMs hilft die 3D-Beschleunigung:
 
 - **VirtualBox:** *Ändern → Anzeige*: Grafikcontroller *VBoxSVGA*, *3D-Beschleunigung aktivieren*, Gasterweiterungen installieren.
 - **VMware:** *Einstellungen → Anzeige*: *3D-Grafik beschleunigen* aktivieren, VMware Tools installieren.
-- **Hyper-V, KVM/QEMU und andere ohne 3D für Windows-Gäste:** den Mesa-Software-Renderer verwenden. Das Archiv `mesa3d-…-release-msvc.7z` von [mesa-dist-win](https://github.com/pal1000/mesa-dist-win/releases) herunterladen und alle `.dll`-Dateien aus dessen Ordner `x64` neben `StudioLauncher-….exe` kopieren.
 
 OBS Studio selbst benötigt Direct3D 11 und läuft in VMs ohne Grafikkarte langsam; die VM eignet sich zum Testen des Launchers, nicht für den Produktivbetrieb.
 

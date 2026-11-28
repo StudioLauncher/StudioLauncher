@@ -15,6 +15,7 @@ studiolauncher [--data-dir DIR] [--debug] [--version]
 | Variable | Description |
 |---|---|
 | `STUDIOLAUNCHER_HOME` | Data root, used when `--data-dir` is not given |
+| `STUDIOLAUNCHER_SOFTGL`, `STUDIOLAUNCHER_EXE` | Internal: set for the relocated copy that renders in software (Windows) |
 
 Variables that OBS evaluates for plugins (`OBS_PLUGINS_PATH`, `OBS_PLUGINS_DATA_PATH` and their legacy variants) are removed from the environment of the started OBS and replaced with the plugin tree of the launch profile.
 
@@ -25,7 +26,7 @@ Variables that OBS evaluates for plugins (`OBS_PLUGINS_PATH`, `OBS_PLUGINS_DATA_
 | 0 | Normal exit |
 | 1 | Start-up error (data directory not writable, log file not creatable) |
 | 2 | Another instance is using the same data directory |
-| 3 | No usable OpenGL (window could not be created); a message box explains the cause |
+| 3 | The window could not be created, neither with OpenGL nor (Windows) with the software renderer; a message box explains the cause |
 
 ## Arguments passed to OBS
 

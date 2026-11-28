@@ -32,11 +32,13 @@ internal/
   bundle               export/import of profiles, export key, age encryption
   launch               application service used by the UI (start, catalog, maintenance)
   state                launcher settings and selections
+  softgl               Windows software OpenGL fallback (embedded Mesa, relaunch)
   logging, instance, buildinfo
   ui                   Fyne user interface
 tools/
   nextversion          next release version from Git tags (release workflow)
   catalog-gen          generates catalog/plugins.json from catalog/sources.json
+  softgl-pack          compresses the Mesa DLLs for internal/softgl (build workflow)
 ```
 
 Dependencies point downwards only: `ui` → `launch` → domain packages → helpers. No package below `ui` imports Fyne, so the whole core is tested without a display or C compiler.
@@ -66,6 +68,8 @@ UI "Start OBS"
 **One Flatpak installation per version (Linux).** Flatpak deploys one commit per application and installation. Separate installations (selected with `FLATPAK_USER_DIR`) keep versions independent at the cost of disk space for duplicated runtimes. The `Version` shown by `flatpak remote-info` comes from the remote's AppStream data and always names the newest release, so it cannot identify historic builds. Builds are therefore assigned to OBS releases by date (GitHub publication time windows, one `remote-info --log` call for the whole list) and verified after installation with `flatpak info`, which reads the version of the deployed build. All flatpak queries run with `LC_ALL=C` because field names in its output are translated.
 
 **Plugin trees per launch.** Plugins are stored once in a normalised layout and hard-linked into a temporary directory in the layout the started OBS version expects: per module in `OBS_PLUGINS_PATH` for OBS 33 and later, flat binaries plus `OBS_PLUGINS_DATA_PATH` before. Plugins not selected in a launch profile are therefore not visible to OBS, and the OBS installation stays untouched.
+
+**Software rendering by relaunch (Windows).** Fyne renders with OpenGL 2.1, and its OpenGL binding imports `opengl32.dll` statically. Windows resolves that import before any Go code runs and searches the directory of the executable first. A Direct3D-based renderer would require a different GUI toolkit; instead, Windows builds embed Mesa's `opengl32.dll` and `libgallium_wgl.dll` (llvmpipe, about 24 MB compressed). When Fyne reports that it cannot create a window, the launcher records the fallback in `state.json`, unpacks Mesa together with a hard link (or copy) of its own executable into `softgl/<key>/` and starts that copy with `GALLIUM_DRIVER=llvmpipe`. The copy learns the original executable from `STUDIOLAUNCHER_EXE`, so portable mode and desktop integration keep referring to the file the user started. The key covers the payload and the executable's size and modification time, so updates produce a fresh copy. OBS does not inherit these variables.
 
 **Spaces.** All OBS configuration of a person lives in a space. Guest mode is a second space, which makes complete removal a single directory deletion.
 

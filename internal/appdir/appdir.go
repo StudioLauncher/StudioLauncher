@@ -62,7 +62,7 @@ func Resolve(override string) (Layout, error) {
 		}
 		return Layout{Root: abs}, nil
 	}
-	if exe, err := os.Executable(); err == nil {
+	if exe, err := ExecutablePath(); err == nil {
 		dir := filepath.Dir(exe)
 		if _, err := os.Stat(filepath.Join(dir, PortableMarker)); err == nil {
 			return Layout{Root: filepath.Join(dir, PortableDirName), Portable: true}, nil
@@ -99,6 +99,27 @@ func defaultBase() (string, error) {
 		}
 		return d, nil
 	}
+}
+
+// EnvExecutable carries the path of the executable the user started when
+// the launcher re-executes itself from another location (software
+// rendering on Windows, see package softgl).
+const EnvExecutable = "STUDIOLAUNCHER_EXE"
+
+// ExecutablePath returns the path of the executable the user started. It
+// differs from os.Executable when the launcher runs as a relocated copy.
+func ExecutablePath() (string, error) {
+	if p := os.Getenv(EnvExecutable); p != "" {
+		return p, nil
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	if resolved, err := filepath.EvalSymlinks(exe); err == nil {
+		return resolved, nil
+	}
+	return exe, nil
 }
 
 // Runtimes is the directory holding installed OBS Studio versions.

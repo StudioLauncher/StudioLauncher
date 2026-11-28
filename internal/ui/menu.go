@@ -15,6 +15,8 @@ import (
 
 	"github.com/StudioLauncher/StudioLauncher/internal/buildinfo"
 	"github.com/StudioLauncher/StudioLauncher/internal/logging"
+	"github.com/StudioLauncher/StudioLauncher/internal/softgl"
+	"github.com/StudioLauncher/StudioLauncher/internal/state"
 )
 
 // Documentation and issue tracker.
@@ -93,6 +95,13 @@ func (a *App) showSettings() {
 	content := container.NewVBox(
 		pre,
 		widget.NewSeparator(),
+	)
+	rendering := a.renderingSetting()
+	if rendering != nil {
+		content.Add(rendering.box)
+		content.Add(widget.NewSeparator())
+	}
+	content.Add(container.NewVBox(
 		widget.NewLabelWithStyle(T("settings.catalogs", "Plugin catalogs"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
 		catHelp, catalogs,
 		widget.NewSeparator(),
@@ -100,7 +109,7 @@ func (a *App) showSettings() {
 		container.NewBorder(nil, nil, nil,
 			widget.NewButtonWithIcon(T("main.assets.open", "Open folder"), theme.FolderOpenIcon(), func() { a.openPath(a.svc.Layout.Root) }),
 			dataDir),
-	)
+	))
 	d := dialog.NewCustomConfirm(T("settings.title", "Settings"), T("common.save", "Save"), T("common.cancel", "Cancel"), content,
 		func(ok bool) {
 			if !ok {
@@ -115,6 +124,9 @@ func (a *App) showSettings() {
 				}
 			}
 			a.st.ExtraCatalogs = urls
+			if rendering != nil {
+				rendering.apply(&a.st)
+			}
 			a.saveState()
 			go func() {
 				ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
@@ -126,8 +138,59 @@ func (a *App) showSettings() {
 				}
 			}()
 		}, a.win)
-	d.Resize(fyne.NewSize(560, 440))
+	d.Resize(fyne.NewSize(560, 520))
 	d.Show()
+}
+
+// renderingChoice is the rendering section of the settings dialog.
+type renderingChoice struct {
+	box   fyne.CanvasObject
+	apply func(*state.State)
+}
+
+// renderingSetting offers the choice between hardware OpenGL and the
+// embedded software renderer. It is only shown on builds that contain the
+// software renderer (Windows release builds).
+func (a *App) renderingSetting() *renderingChoice {
+	if !softgl.Supported() {
+		return nil
+	}
+	modes := []string{state.RenderingAuto, state.RenderingSoftware, state.RenderingHardware}
+	labels := []string{
+		T("settings.rendering.auto", "Automatic"),
+		T("settings.rendering.software", "Always software rendering"),
+		T("settings.rendering.hardware", "Always graphics driver (OpenGL)"),
+	}
+	radio := widget.NewRadioGroup(labels, nil)
+	radio.Required = true
+	for i, m := range modes {
+		if m == a.st.Rendering {
+			radio.SetSelected(labels[i])
+		}
+	}
+	status := T("settings.rendering.status.hardware", "Current window: graphics driver (OpenGL).")
+	if softgl.Active() {
+		status = T("settings.rendering.status.software", "Current window: software rendering (Mesa llvmpipe).")
+	}
+	help := widget.NewLabel(T("settings.rendering.help",
+		"Virtual machines often offer no OpenGL. In automatic mode the launcher then switches to the built-in software renderer. OBS itself is not affected. Changes take effect at the next start.") +
+		"\n" + status)
+	help.Wrapping = fyne.TextWrapWord
+	return &renderingChoice{
+		box: container.NewVBox(
+			widget.NewLabelWithStyle(T("settings.rendering", "Window rendering"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
+			help, radio,
+		),
+		apply: func(st *state.State) {
+			for i, l := range labels {
+				if l == radio.Selected && st.Rendering != modes[i] {
+					st.Rendering = modes[i]
+					// A new explicit choice restarts automatic detection.
+					st.SoftwareFallback = false
+				}
+			}
+		},
+	}
 }
 
 func (a *App) showAbout() {

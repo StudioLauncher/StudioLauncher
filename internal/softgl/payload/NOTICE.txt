@@ -1,0 +1,18 @@
+StudioLauncher software rendering fallback
+==========================================
+
+This directory contains the Mesa 3D Graphics Library (llvmpipe software
+renderer) as built by the mesa-dist-win project:
+
+  opengl32.dll        Mesa WGL runtime
+  libgallium_wgl.dll  Mesa Gallium OpenGL drivers (includes LLVM)
+
+Mesa 3D Graphics Library  https://www.mesa3d.org
+  License: MIT and related permissive licenses, see https://docs.mesa3d.org/license.html
+LLVM                      https://llvm.org
+  License: Apache License 2.0 with LLVM Exceptions, see https://llvm.org/LICENSE.txt
+mesa-dist-win             https://github.com/pal1000/mesa-dist-win
+  License: MIT, Copyright (c) 2017-2020 pal1000
+
+The libraries are used unmodified. StudioLauncher loads them only when the
+system offers no OpenGL 2.1 driver (for example in virtual machines).

@@ -6,7 +6,8 @@
 //
 // Without flags the data directory is resolved as described in package
 // appdir. Exit codes: 0 on normal exit, 1 on startup errors, 2 when another
-// instance is already running, 3 when no usable OpenGL is available.
+// instance is already running, 3 when neither OpenGL nor the software
+// renderer (Windows) can open a window.
 package main
 
 import (
@@ -15,12 +16,15 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"time"
 
 	"github.com/StudioLauncher/StudioLauncher/internal/appdir"
 	"github.com/StudioLauncher/StudioLauncher/internal/buildinfo"
 	"github.com/StudioLauncher/StudioLauncher/internal/instance"
 	"github.com/StudioLauncher/StudioLauncher/internal/launch"
 	"github.com/StudioLauncher/StudioLauncher/internal/logging"
+	"github.com/StudioLauncher/StudioLauncher/internal/softgl"
+	"github.com/StudioLauncher/StudioLauncher/internal/state"
 	"github.com/StudioLauncher/StudioLauncher/internal/ui"
 )
 
@@ -48,8 +52,32 @@ func run() int {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
+	// The instance lock is released before a relaunch with software
+	// rendering so that the relocated copy can acquire it.
+	var unlock func()
+	release := func() {
+		if unlock != nil {
+			unlock()
+			unlock = nil
+		}
+	}
 	logging.OnGraphicsFailure(func(cause string) {
-		slog.Error("graphics initialisation failed", "cause", cause)
+		slog.Error("graphics initialisation failed", "cause", cause, "software", softgl.Active())
+		if softgl.Supported() && !softgl.Active() {
+			st, err := state.Load(layout.StateFile())
+			if err == nil && st.Rendering != state.RenderingHardware {
+				st.SoftwareFallback = true
+				if err := state.Save(layout.StateFile(), st); err != nil {
+					slog.Warn("saving rendering fallback failed", "err", err)
+				}
+				release()
+				err := relaunchSoftware(layout)
+				if err == nil {
+					os.Exit(0)
+				}
+				slog.Error("switching to software rendering failed", "err", err)
+			}
+		}
 		showAlert("StudioLauncher", graphicsHelp(cause, logging.Path(layout.Logs())))
 		os.Exit(3)
 	})
@@ -59,9 +87,22 @@ func run() int {
 		return 1
 	}
 	defer closer.Close()
-	slog.Info("starting", "version", buildinfo.Version, "commit", buildinfo.ShortCommit(), "data", layout.Root, "portable", layout.Portable)
+	slog.Info("starting", "version", buildinfo.Version, "commit", buildinfo.ShortCommit(), "data", layout.Root,
+		"portable", layout.Portable, "software_rendering", softgl.Active())
 
-	unlock, err := instance.Lock(layout.LockFile())
+	// A system known to lack OpenGL switches to software rendering before
+	// the window is created, which avoids a failed attempt on every start.
+	if softgl.Supported() && !softgl.Active() {
+		if st, err := state.Load(layout.StateFile()); err == nil && st.WantsSoftwareRendering() {
+			err := relaunchSoftware(layout)
+			if err == nil {
+				return 0
+			}
+			slog.Error("switching to software rendering failed", "err", err)
+		}
+	}
+
+	unlock, err = lockInstance(layout.LockFile())
 	if errors.Is(err, instance.ErrLocked) {
 		slog.Warn("another instance is running")
 		fmt.Fprintln(os.Stderr, err)
@@ -71,7 +112,7 @@ func run() int {
 		slog.Error("acquiring instance lock failed", "err", err)
 		return 1
 	}
-	defer unlock()
+	defer release()
 
 	svc, backendErr := launch.New(layout)
 	if backendErr != nil {
@@ -82,15 +123,50 @@ func run() int {
 	return 0
 }
 
+// relaunchSoftware starts a copy of the launcher that renders with Mesa.
+func relaunchSoftware(layout appdir.Layout) error {
+	exe, err := appdir.ExecutablePath()
+	if err != nil {
+		return err
+	}
+	copyPath, err := softgl.Prepare(layout.Root, exe)
+	if err != nil {
+		return err
+	}
+	slog.Info("restarting with software rendering", "copy", copyPath)
+	return softgl.Relaunch(copyPath, exe)
+}
+
+// lockInstance acquires the instance lock. A relocated copy started for
+// software rendering waits briefly, because the process that started it
+// may still be shutting down.
+func lockInstance(path string) (func(), error) {
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		unlock, err := instance.Lock(path)
+		if !errors.Is(err, instance.ErrLocked) || !softgl.Active() || time.Now().After(deadline) {
+			return unlock, err
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+}
+
 // graphicsHelp explains the most common cause of a failing window: a system
 // without OpenGL 2.1, typically a virtual machine without 3D acceleration.
-// The text is bilingual because the translation system belongs to the GUI,
+// Windows release builds switch to software rendering automatically, so on
+// Windows the message usually means that this fallback failed as well. The
+// text is bilingual because the translation system belongs to the GUI,
 // which is exactly what could not start.
 func graphicsHelp(cause, logFile string) string {
-	return "Das Programmfenster konnte nicht geöffnet werden. StudioLauncher benötigt OpenGL 2.1 oder neuer.\n" +
-		"In virtuellen Maschinen bitte die 3D-Beschleunigung aktivieren oder eine Software-OpenGL (Mesa) verwenden.\n\n" +
-		"The window could not be opened. StudioLauncher requires OpenGL 2.1 or newer.\n" +
-		"In virtual machines, enable 3D acceleration or use a software OpenGL implementation (Mesa).\n\n" +
+	de := "Das Programmfenster konnte nicht geöffnet werden. StudioLauncher benötigt OpenGL 2.1 oder neuer.\n" +
+		"In virtuellen Maschinen bitte die 3D-Beschleunigung aktivieren.\n\n"
+	en := "The window could not be opened. StudioLauncher requires OpenGL 2.1 or newer.\n" +
+		"In virtual machines, enable 3D acceleration.\n\n"
+	if softgl.Active() {
+		de = "Das Programmfenster konnte auch mit der eingebauten Software-Darstellung nicht geöffnet werden.\n\n"
+		en = "The window could not be opened, not even with the built-in software renderer.\n\n"
+	}
+	return de + en +
 		"Ursache / Cause: " + cause + "\n" +
 		"Protokoll / Log: " + logFile + "\n\n" +
 		"https://studiolauncher.github.io/StudioLauncher/user-guide/troubleshooting/"

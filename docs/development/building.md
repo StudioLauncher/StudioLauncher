@@ -45,6 +45,17 @@ go run ./cmd/studiolauncher --data-dir ./.devdata --debug
 
 `--data-dir` keeps development data separate from a regular installation. On Windows add `-ldflags "-H=windowsgui"` to suppress the console window.
 
+### Windows software renderer
+
+Release builds for Windows embed Mesa's software OpenGL (package `internal/softgl`). Local builds work without it; they simply have no fallback for systems without OpenGL. To include it, extract `x64/opengl32.dll` and `x64/libgallium_wgl.dll` from the `mesa3d-<version>-release-msvc.7z` archive of [mesa-dist-win](https://github.com/pal1000/mesa-dist-win/releases) into a folder and run:
+
+```sh
+go run ./tools/softgl-pack -in <folder> -version <version>
+go build -tags softgl -ldflags "-H=windowsgui" -o dist/StudioLauncher.exe ./cmd/studiolauncher
+```
+
+The pinned version and its SHA-256 checksum are in `.github/workflows/build.yml`. The generated files are listed in `.gitignore`.
+
 The `Makefile` wraps the common commands on Linux: `make build`, `make run`, `make test`, `make lint`, `make docs-serve`.
 
 ## Tests and static analysis

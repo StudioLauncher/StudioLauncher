@@ -24,6 +24,16 @@ type progressDialog struct {
 }
 
 func newProgressDialog(parent fyne.Window, title, message string) *progressDialog {
+	return newProgress(parent, title, message, true)
+}
+
+// newBlockingProgressDialog is a progress dialog without cancel button, for
+// operations that must not be interrupted halfway (restoring a backup).
+func newBlockingProgressDialog(parent fyne.Window, title, message string) *progressDialog {
+	return newProgress(parent, title, message, false)
+}
+
+func newProgress(parent fyne.Window, title, message string, cancellable bool) *progressDialog {
 	ctx, cancel := context.WithCancel(context.Background())
 	p := &progressDialog{
 		label:  widget.NewLabel(message),
@@ -35,8 +45,12 @@ func newProgressDialog(parent fyne.Window, title, message string) *progressDialo
 	p.label.Wrapping = fyne.TextWrapWord
 	p.bar.Hide()
 	content := container.NewVBox(p.label, p.bar, p.spin)
-	p.dlg = dialog.NewCustom(title, T("common.cancel", "Cancel"), content, parent)
-	p.dlg.SetOnClosed(cancel)
+	if cancellable {
+		p.dlg = dialog.NewCustom(title, T("common.cancel", "Cancel"), content, parent)
+		p.dlg.SetOnClosed(cancel)
+	} else {
+		p.dlg = dialog.NewCustomWithoutButtons(title, content, parent)
+	}
 	p.dlg.Resize(fyne.NewSize(440, 160))
 	p.dlg.Show()
 	return p

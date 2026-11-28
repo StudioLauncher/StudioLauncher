@@ -35,6 +35,10 @@ type State struct {
 
 	LastReleaseCheck time.Time `json:"last_release_check,omitzero"`
 
+	// PendingDownloads are OBS versions to install at the next start,
+	// set when a backup without OBS versions was restored.
+	PendingDownloads []string `json:"pending_downloads,omitempty"`
+
 	// IntegrationDismissed is the executable for which moving the desktop
 	// integration was declined; the question is not repeated for it.
 	IntegrationDismissed string `json:"integration_dismissed,omitempty"`

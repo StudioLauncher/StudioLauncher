@@ -56,6 +56,12 @@ type App struct {
 
 	view    *mainView
 	welcome *welcomeState
+
+	// noSave suppresses writing the settings, after a restore replaced
+	// them on disk.
+	noSave bool
+	// restoreOnly marks the restore wizard of a self-extracting backup.
+	restoreOnly bool
 }
 
 // Run starts the event loop and returns when the application quits.
@@ -120,6 +126,9 @@ func (a *App) showAppropriateView() {
 }
 
 func (a *App) saveState() {
+	if a.noSave {
+		return
+	}
 	if a.win != nil {
 		sz := a.win.Canvas().Size()
 		a.st.WindowWidth, a.st.WindowHeight = sz.Width, sz.Height
@@ -213,6 +222,7 @@ func (a *App) backgroundRefresh() {
 	// for. The project catalog is only used when it is newer than the
 	// embedded one; extra catalogs are configured by the user.
 	a.refreshAvailable(ctx)
+	fyne.Do(a.processPendingDownloads)
 	if len(a.st.ExtraCatalogs) > 0 || !a.st.OfflineCatalog {
 		if err := a.svc.RefreshCatalog(ctx, a.st.ExtraCatalogs, !a.st.OfflineCatalog); err != nil {
 			slog.Info("catalog refresh incomplete", "err", err)

@@ -24,6 +24,10 @@ Authenticator-Apps erzeugen sechsstellige Codes aus einem Geheimnis, das das Han
 
 Unverschlüsselte Exporte sind gewöhnliche ZIP-Dateien. StudioLauncher verlangt eine ausdrückliche Bestätigung und weist darauf hin, dass Stream-Schlüssel und Passwörter lesbar werden.
 
+## Vollsicherungen
+
+Vollsicherungen werden mit einem vom Nutzer gewählten Passwort geschützt statt mit einem erzeugten Schlüssel, weil meist dieselbe Person sie auf einem neuen PC zurückspielt. Die Nutzdaten werden mit age und einem scrypt-Empfänger mit dem age-Standardaufwand 2<sup>18</sup> verschlüsselt, was das Erraten von Passwörtern teuer macht; StudioLauncher verlangt mindestens 8 Zeichen. Eine SHA-256-Prüfsumme am Dateiende erkennt Beschädigungen, bevor etwas geschrieben wird; age authentifiziert den Inhalt zusätzlich. Beim Wiederherstellen werden Archivpfade gegen Pfad-Traversal geprüft, und OBS-Versionen werden nur in die OBS-Ordner des Datenordners geschrieben. Daten, die eine Wiederherstellung ersetzt, werden beiseitegelegt, nie gelöscht. Unverschlüsselte Sicherungen erfordern eine ausdrückliche Bestätigung.
+
 ## Downloads
 
 | Download | Integritätsprüfung |
@@ -32,7 +36,8 @@ Unverschlüsselte Exporte sind gewöhnliche ZIP-Dateien. StudioLauncher verlangt
 | OBS für Linux | Flatpak prüft die signierten OSTree-Commits von Flathub |
 | Plugins (ZIP) | Nur HTTPS; SHA-256 aus dem Katalog ist Pflicht. Der Katalog-Generator lädt jedes Artefakt einmal, hält die Prüfsumme fest und prüft die Struktur |
 | Plugins (Flatpak) | Prüfung durch Flatpak |
-| Plugin-Katalog | HTTPS von GitHub Pages; Änderungen erreichen Nutzer nur über geprüfte Pull-Requests |
+| Plugin-Katalog | im Programm eingebaut; eine neuere Revision wird per HTTPS aus dem Projekt-Repository auf GitHub gelesen. Ihre Artefakte tragen dieselben Pflicht-Prüfsummen |
+| Software-Darstellung (Windows) | Mesa von mesa-dist-win wird vom Build-Workflow geladen, gegen eine festgelegte SHA-256-Prüfsumme geprüft und ins Programm eingebettet |
 
 Archive werden mit Schutz gegen Pfad-Ausbrüche („Zip Slip“) und mit Größenbegrenzungen entpackt; symbolische Links in Archiven werden ignoriert.
 

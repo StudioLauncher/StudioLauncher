@@ -2,10 +2,12 @@
 //
 // Usage:
 //
-//	studiolauncher [--data-dir DIR] [--debug] [--version] [--unregister [--quiet]]
+//	studiolauncher [--data-dir DIR] [--debug] [--version] [--unregister [--quiet]] [--skip-restore]
 //
 // Without flags the data directory is resolved as described in package
-// appdir. Exit codes: 0 on normal exit, 1 on startup errors, 2 when another
+// appdir. When the executable is a self-extracting backup (see package
+// backup), the restore wizard is shown instead of the main window unless
+// --skip-restore is given. Exit codes: 0 on normal exit, 1 on startup errors, 2 when another
 // instance is already running, 3 when neither OpenGL nor the software
 // renderer (Windows) can open a window.
 package main
@@ -16,9 +18,11 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/StudioLauncher/StudioLauncher/internal/appdir"
+	"github.com/StudioLauncher/StudioLauncher/internal/backup"
 	"github.com/StudioLauncher/StudioLauncher/internal/buildinfo"
 	"github.com/StudioLauncher/StudioLauncher/internal/instance"
 	"github.com/StudioLauncher/StudioLauncher/internal/integration"
@@ -39,6 +43,7 @@ func run() int {
 	showVersion := flag.Bool("version", false, "print the version and exit")
 	unregister := flag.Bool("unregister", false, "remove start menu entries and shortcuts, then exit")
 	quiet := flag.Bool("quiet", false, "with --unregister: show no message")
+	skipRestore := flag.Bool("skip-restore", false, "start normally even if this file contains a backup")
 	flag.Parse()
 
 	if *showVersion {
@@ -124,6 +129,11 @@ func run() int {
 	if backendErr != nil {
 		slog.Error("no OBS backend available", "err", backendErr)
 	}
+	if exe, ok := selfExtracting(); ok && !*skipRestore {
+		slog.Info("self-extracting backup, starting restore wizard", "file", exe)
+		ui.RunRestore(svc, exe)
+		return 0
+	}
 	ui.Run(svc, backendErr)
 	slog.Info("exiting")
 	return 0
@@ -152,13 +162,33 @@ func runUnregister(quiet bool) int {
 	return 0
 }
 
+// selfExtracting reports whether the started executable carries a backup.
+func selfExtracting() (string, bool) {
+	exe, err := appdir.ExecutablePath()
+	if err != nil {
+		return "", false
+	}
+	info, err := backup.Inspect(exe)
+	return exe, err == nil && info.SelfExtracting()
+}
+
 // relaunchSoftware starts a copy of the launcher that renders with Mesa.
 func relaunchSoftware(layout appdir.Layout) error {
 	exe, err := appdir.ExecutablePath()
 	if err != nil {
 		return err
 	}
-	copyPath, err := softgl.Prepare(layout.Root, exe)
+	src := exe
+	if _, sfx := selfExtracting(); sfx {
+		// A self-extracting backup can be gigabytes large; only the
+		// program part is copied. The copy still learns the original file
+		// and opens the restore wizard for it.
+		src = filepath.Join(layout.Cache(), "launcher-from-backup.exe")
+		if err := backup.ExtractLauncher(exe, src); err != nil {
+			return err
+		}
+	}
+	copyPath, err := softgl.Prepare(layout.Root, src)
 	if err != nil {
 		return err
 	}
@@ -166,14 +196,16 @@ func relaunchSoftware(layout appdir.Layout) error {
 	return softgl.Relaunch(copyPath, exe)
 }
 
-// lockInstance acquires the instance lock. A relocated copy started for
-// software rendering waits briefly, because the process that started it
-// may still be shutting down.
+// lockInstance acquires the instance lock. An instance started by another
+// one (relocated copy for software rendering, restart after a restore)
+// waits briefly, because the process that started it may still be shutting
+// down.
 func lockInstance(path string) (func(), error) {
-	deadline := time.Now().Add(5 * time.Second)
+	wait := softgl.Active() || os.Getenv(appdir.EnvRestart) == "1"
+	deadline := time.Now().Add(10 * time.Second)
 	for {
 		unlock, err := instance.Lock(path)
-		if !errors.Is(err, instance.ErrLocked) || !softgl.Active() || time.Now().After(deadline) {
+		if !errors.Is(err, instance.ErrLocked) || !wait || time.Now().After(deadline) {
 			return unlock, err
 		}
 		time.Sleep(100 * time.Millisecond)

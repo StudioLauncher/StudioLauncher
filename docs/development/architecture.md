@@ -30,6 +30,7 @@ internal/
   assets               discovery and rebasing of media paths in scene collections
   space                user and guest spaces, launch profiles
   bundle               export/import of profiles, export key, age encryption
+  backup               full backups, self-extracting container, restore
   launch               application service used by the UI (start, catalog, maintenance)
   state                launcher settings and selections
   softgl               Windows software OpenGL fallback (embedded Mesa, relaunch)
@@ -79,6 +80,8 @@ UI "Start OBS"
 **Spaces.** All OBS configuration of a person lives in a space. Guest mode is a second space, which makes complete removal a single directory deletion.
 
 **Path rebasing instead of relative paths.** OBS stores absolute paths. Instead of patching OBS, scene collections are rewritten when the assets folder moves and on export/import. Documents are processed generically with `json.Number`, so no OBS schema knowledge is required and values round-trip exactly.
+
+**Self-extracting backups by appending.** A full backup is the launcher executable followed by the payload and a fixed-size trailer. Executables tolerate appended data, so no separate installer or extractor is needed: the launcher checks the end of its own file at start. The same container without executable is the `.slbackup` file, which any launcher can import, also on another operating system.
 
 **No custom crypto.** Exports use the age format. The only project-specific part is the key encoding (base32 plus checksum), which carries no cryptographic responsibility.
 

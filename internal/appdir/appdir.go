@@ -106,6 +106,11 @@ func defaultBase() (string, error) {
 // rendering on Windows, see package softgl).
 const EnvExecutable = "STUDIOLAUNCHER_EXE"
 
+// EnvRestart is set when the launcher starts a new instance of itself and
+// exits, for example after restoring a backup. The new instance waits for
+// the instance lock instead of failing.
+const EnvRestart = "STUDIOLAUNCHER_RESTART"
+
 // ExecutablePath returns the path of the executable the user started. It
 // differs from os.Executable when the launcher runs as a relocated copy.
 func ExecutablePath() (string, error) {

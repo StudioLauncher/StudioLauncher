@@ -285,7 +285,7 @@ func cleanEnv() []string {
 		k, _, _ := strings.Cut(kv, "=")
 		switch strings.ToUpper(k) {
 		case plugin.EnvPluginsPath, plugin.EnvPluginsDataPath, "OBS_LEGACY_PLUGINS_PATH", "OBS_LEGACY_PLUGINS_DATA_PATH",
-			softgl.EnvActive, appdir.EnvExecutable:
+			softgl.EnvActive, appdir.EnvExecutable, appdir.EnvRestart:
 			continue
 		case "GALLIUM_DRIVER":
 			if soft {

@@ -35,9 +35,26 @@ func (a *App) showTransferDialog() {
 		"An export contains the OBS profile, the scene collections, the assets folder and the list of plugins of the selected launch profile. "+
 			"It can be imported on another computer or used in guest mode."))
 	text.Wrapping = fyne.TextWrapWord
-	content := container.NewVBox(text, container.NewGridWithColumns(2, exportBtn, importBtn))
+	backupBtn := widget.NewButtonWithIcon(T("transfer.backup", "Create full backup..."), theme.DocumentSaveIcon(), func() {
+		d.Hide()
+		a.showBackupDialog()
+	})
+	restoreBtn := widget.NewButtonWithIcon(T("transfer.restore", "Restore backup..."), theme.HistoryIcon(), func() {
+		d.Hide()
+		a.chooseRestoreFile()
+	})
+	backupText := widget.NewLabel(T("transfer.backup.text",
+		"A full backup contains everything: all launch profiles, OBS profiles, scene collections, assets and settings, for example to move to a new computer."))
+	backupText.Wrapping = fyne.TextWrapWord
+	content := container.NewVBox(
+		widget.NewLabelWithStyle(T("transfer.profile", "Launch profile"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
+		text, container.NewGridWithColumns(2, exportBtn, importBtn),
+		widget.NewSeparator(),
+		widget.NewLabelWithStyle(T("transfer.full", "Full backup"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
+		backupText, container.NewGridWithColumns(2, backupBtn, restoreBtn),
+	)
 	d = dialog.NewCustom(T("transfer.title", "Import / Export"), T("common.close", "Close"), content, a.win)
-	d.Resize(fyne.NewSize(520, 220))
+	d.Resize(fyne.NewSize(560, 380))
 	d.Show()
 }
 

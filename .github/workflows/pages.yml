@@ -1,6 +1,7 @@
-# Publishes the documentation (MkDocs Material) and the plugin catalog to
-# GitHub Pages. The catalog is served at /catalog/plugins.json, which is the
-# default catalog URL compiled into the launcher.
+# Publishes the documentation (MkDocs Material) and a copy of the plugin
+# catalog to GitHub Pages (/catalog/plugins.json), which organisations can
+# add as an extra catalog. Launchers read newer catalogs directly from the
+# repository (see docs/reference/catalog.md).
 #
 # One-time setup: Settings -> Pages -> Build and deployment -> Source:
 # "GitHub Actions". GitHub Pages is not available for private repositories

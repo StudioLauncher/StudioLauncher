@@ -27,3 +27,29 @@ An unencrypted export can be opened by anyone who has the file, including stream
 **Import profile…** asks for the file and, for encrypted files, for the key. Typing errors in the key are detected before decryption; capital letters and dashes are optional.
 
 Existing OBS profiles and scene collections are never overwritten. If a name is taken, the imported item gets the suffix *(Import)*. Imported media go into the assets folder; if it already contains files, they are placed in a separate sub folder `assets/imported/…`.
+
+## Full backup (moving to a new computer)
+
+**Import / Export → Create full backup...** saves everything at once: all launch profiles, OBS profiles, scene collections, the assets folder, media that scenes use from outside the assets folder, and the launcher settings. Guest spaces are not included.
+
+| Option | Meaning |
+|---|---|
+| **Protect with a password** (default) | The backup is encrypted with the password (at least 8 characters). Without the password it cannot be restored; it is not stored anywhere. |
+| **Without password and encryption** | Only after explicit confirmation; anyone with access to the file can read stream keys and passwords. |
+| **Self-extracting** (default) | The backup file contains StudioLauncher itself (`.exe` on Windows, `.run` on Linux). Without this option a `.slbackup` file is written. |
+| **Include OBS versions and plugins** (Windows only) | Makes the backup several hundred megabytes larger per OBS version. Without it, OBS versions are downloaded again when restoring. On Linux, OBS and plugins always come from Flathub again. |
+
+A checksum in the file detects damaged or incomplete backups before anything is written.
+
+### Restoring on a new computer
+
+1. Copy the self-extracting backup to the new computer and start it. On Linux, make the file executable first (`chmod +x StudioLauncher-Backup-….run`).
+2. Enter the password.
+3. Choose whether StudioLauncher is installed (Windows: `%LOCALAPPDATA%\Programs\StudioLauncher`, Linux: `~/.local/bin`) and added to the start menu, and which OBS versions are downloaded afterwards.
+4. **Restore**. StudioLauncher then starts and downloads the selected OBS versions.
+
+A `.slbackup` file or a backup made on another operating system is restored in a running StudioLauncher with **Import / Export → Restore backup...**; StudioLauncher restarts afterwards. A Windows backup can be restored on Linux this way (without the OBS versions).
+
+Existing profiles and settings at the target are not deleted but moved to `restore-backups/<date>` in the data folder. OBS versions and plugins that are already installed are kept.
+
+If the program file is signed, appending the backup invalidates the signature; Windows SmartScreen may therefore warn about the self-extracting file.

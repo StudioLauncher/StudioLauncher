@@ -71,13 +71,31 @@ type Space struct {
 // Profile is a launch profile: the combination of an OBS profile, a scene
 // collection and a set of plugins that is started together.
 type Profile struct {
-	ID              string    `json:"id"`
-	Name            string    `json:"name"`
-	OBSProfile      string    `json:"obs_profile"`
-	SceneCollection string    `json:"scene_collection"`
-	Plugins         []string  `json:"plugins"`
-	Created         time.Time `json:"created"`
-	LastUsed        time.Time `json:"last_used,omitzero"`
+	ID              string   `json:"id"`
+	Name            string   `json:"name"`
+	OBSProfile      string   `json:"obs_profile"`
+	SceneCollection string   `json:"scene_collection"`
+	Plugins         []string `json:"plugins"`
+	// PluginVersions pins plugins (by id) to a release chosen by the user.
+	// Plugins without an entry use the newest release that the catalog
+	// lists as compatible with the started OBS version.
+	PluginVersions map[string]string `json:"plugin_versions,omitempty"`
+	// DisabledLocal lists plugins installed system wide by other software
+	// (for example the Stream Deck software) that this profile does not
+	// load. Such plugins are loaded by default.
+	DisabledLocal []string  `json:"disabled_local_plugins,omitempty"`
+	Created       time.Time `json:"created"`
+	LastUsed      time.Time `json:"last_used,omitzero"`
+}
+
+// LocalEnabled reports whether the system wide plugin id is loaded.
+func (p Profile) LocalEnabled(id string) bool {
+	for _, d := range p.DisabledLocal {
+		if d == id {
+			return false
+		}
+	}
+	return true
 }
 
 type profilesFile struct {

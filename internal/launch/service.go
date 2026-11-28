@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sync"
 	"time"
 
@@ -25,6 +26,7 @@ import (
 	"github.com/StudioLauncher/StudioLauncher/internal/buildinfo"
 	"github.com/StudioLauncher/StudioLauncher/internal/fsutil"
 	"github.com/StudioLauncher/StudioLauncher/internal/ghrelease"
+	"github.com/StudioLauncher/StudioLauncher/internal/jsonfile"
 	"github.com/StudioLauncher/StudioLauncher/internal/obsruntime"
 	"github.com/StudioLauncher/StudioLauncher/internal/plugin"
 	"github.com/StudioLauncher/StudioLauncher/internal/space"
@@ -32,6 +34,11 @@ import (
 
 // OBSRepo is the GitHub repository OBS releases are read from.
 const OBSRepo = "obsproject/obs-studio"
+
+// ProjectCatalogURL is the plugin catalog in the project repository. The
+// launcher uses it instead of the embedded copy when it carries a higher
+// revision. The repository being unreachable is not an error.
+const ProjectCatalogURL = "https://raw.githubusercontent.com/StudioLauncher/StudioLauncher/main/catalog/plugins.json"
 
 // Service is the application core used by the user interface.
 type Service struct {
@@ -41,6 +48,10 @@ type Service struct {
 	Runtimes  *obsruntime.Manager
 	Plugins   plugin.Store
 	Spaces    space.Store
+	// LocalPluginsDir is the system wide OBS plugin folder that other
+	// software installs plugins into (Windows: ProgramData). Empty
+	// disables the detection.
+	LocalPluginsDir string
 
 	mu      sync.RWMutex
 	catalog plugin.Catalog
@@ -61,8 +72,11 @@ func New(layout appdir.Layout) (*Service, error) {
 		Plugins: plugin.Store{Root: layout.Plugins(), Downloads: layout.Downloads(), HTTP: hc, UserAgent: ua},
 		Spaces:  space.Store{Dir: layout.Spaces()},
 	}
-	if c, err := plugin.Parse(catalog.Embedded); err == nil {
-		s.catalog = c
+	s.catalog = s.baseCatalog()
+	if runtime.GOOS == "windows" {
+		if pd := os.Getenv("ProgramData"); pd != "" {
+			s.LocalPluginsDir = filepath.Join(pd, "obs-studio", "plugins")
+		}
 	}
 	be, err := obsruntime.Default(obsruntime.Config{
 		RuntimesDir: layout.Runtimes(), DownloadsDir: layout.Downloads(), CacheDir: layout.Cache(),
@@ -86,16 +100,54 @@ func (s *Service) Catalog() plugin.Catalog {
 	return s.catalog
 }
 
-// RefreshCatalog merges the embedded catalog with the user's extra
-// catalogs (later sources win). Without extra catalogs no network access
-// takes place. Failures of individual sources are logged and returned
-// joined; the catalog is updated with whatever could be loaded, so an
-// unreachable source never removes the embedded plugins.
-func (s *Service) RefreshCatalog(ctx context.Context, extra []string) error {
-	parts := []plugin.Catalog{}
-	if c, err := plugin.Parse(catalog.Embedded); err == nil {
-		parts = append(parts, c)
+func (s *Service) projectCacheFile() string {
+	return filepath.Join(s.Layout.Cache(), "catalog-project.json")
+}
+
+// baseCatalog returns the embedded catalog or the cached copy of the
+// project catalog, whichever has the higher revision.
+func (s *Service) baseCatalog() plugin.Catalog {
+	base, _ := plugin.Parse(catalog.Embedded)
+	if data, err := os.ReadFile(s.projectCacheFile()); err == nil {
+		if c, err := plugin.Parse(data); err == nil && c.Revision > base.Revision {
+			return c
+		}
 	}
+	return base
+}
+
+// LocalPlugins lists plugins that other software installed system wide for
+// the platform of the OBS backend, such as the Stream Deck integration.
+func (s *Service) LocalPlugins() []plugin.Installed {
+	if s.Runtimes == nil || s.LocalPluginsDir == "" {
+		return nil
+	}
+	return plugin.LocalPlugins(s.LocalPluginsDir, s.Runtimes.Backend.PluginPlatform())
+}
+
+// RefreshCatalog rebuilds the plugin catalog. The base is the embedded
+// catalog; with online set, the project catalog is downloaded and replaces
+// it when its revision is higher. The user's extra catalogs are merged on
+// top (later sources win). Failures of the project catalog are only
+// logged, failures of extra catalogs are returned joined. The catalog is
+// updated with whatever could be loaded, so an unreachable source never
+// removes plugins.
+func (s *Service) RefreshCatalog(ctx context.Context, extra []string, online bool) error {
+	base := s.baseCatalog()
+	if online {
+		c, err := plugin.Fetch(ctx, &http.Client{Timeout: 20 * time.Second}, ProjectCatalogURL, s.UserAgent, "")
+		switch {
+		case err != nil:
+			slog.Info("project catalog unavailable", "err", err)
+		case c.Revision > base.Revision:
+			slog.Info("using newer project catalog", "revision", c.Revision, "embedded", base.Revision)
+			base = c
+			if err := jsonfile.Write(s.projectCacheFile(), c); err != nil {
+				slog.Warn("caching project catalog failed", "err", err)
+			}
+		}
+	}
+	parts := []plugin.Catalog{base}
 	var errs []error
 	for i, url := range extra {
 		c, err := plugin.Fetch(ctx, &http.Client{Timeout: 20 * time.Second}, url, s.UserAgent, s.catalogCacheFile(i))

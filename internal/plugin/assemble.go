@@ -53,6 +53,11 @@ func Assemble(runDir string, obs obsver.Version, plugins []Installed) ([]string,
 			if err := fsutil.LinkOrCopyTree(p.BinDir(), target); err != nil {
 				return nil, fmt.Errorf("assemble %s: %w", p.ID, err)
 			}
+			if within(p.DataDir(), p.BinDir()) {
+				// Plugins installed in the OBS 33 layout outside the store
+				// already carry their data folder next to the binary.
+				continue
+			}
 			if err := mirrorOptional(p.DataDir(), filepath.Join(target, "data")); err != nil {
 				return nil, fmt.Errorf("assemble %s: %w", p.ID, err)
 			}
@@ -84,4 +89,10 @@ func mirrorOptional(src, dst string) error {
 		return os.MkdirAll(dst, 0o755)
 	}
 	return fsutil.LinkOrCopyTree(src, dst)
+}
+
+// within reports whether path lies below dir.
+func within(path, dir string) bool {
+	rel, err := filepath.Rel(dir, path)
+	return err == nil && filepath.IsLocal(rel)
 }

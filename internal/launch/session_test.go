@@ -4,11 +4,13 @@ import (
 	"context"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
 	"testing"
 	"time"
 
 	"github.com/StudioLauncher/StudioLauncher/internal/appdir"
+	"github.com/StudioLauncher/StudioLauncher/internal/jsonfile"
 	"github.com/StudioLauncher/StudioLauncher/internal/obsruntime"
 	"github.com/StudioLauncher/StudioLauncher/internal/obsver"
 	"github.com/StudioLauncher/StudioLauncher/internal/plugin"
@@ -132,5 +134,69 @@ func TestBackupBeforeUpgrade(t *testing.T) {
 	_ = backupBeforeUpgrade(&sp, obsver.MustParse("32.2.2"))
 	if entries, _ := os.ReadDir(sp.BackupsDir()); len(entries) != 1 {
 		t.Fatal("no backup expected on downgrade")
+	}
+}
+
+func writeFile(t *testing.T, p string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestResolvePluginsLocalAndPinned(t *testing.T) {
+	layout := appdir.Layout{Root: t.TempDir()}
+	if err := layout.Ensure(); err != nil {
+		t.Fatal(err)
+	}
+	svc, _ := New(layout)
+	svc.Runtimes = &obsruntime.Manager{Backend: &fakeBackend{}, File: layout.VersionsFile()}
+	svc.LocalPluginsDir = t.TempDir()
+	writeFile(t, filepath.Join(svc.LocalPluginsDir, "StreamDeckPlugin", "bin", "64bit", "StreamDeckPlugin.dll"))
+
+	// A pinned release that is installed but no longer in the catalog and
+	// not compatible with the OBS version.
+	pinnedDir := filepath.Join(layout.Plugins(), "old-plugin", "1.0.0", plugin.PlatformWindowsX64)
+	writeFile(t, filepath.Join(pinnedDir, "bin", "old.dll"))
+	if err := jsonfile.Write(filepath.Join(pinnedDir, "plugin.json"), plugin.Installed{
+		ID: "old-plugin", Name: "Old", Module: "old", Version: "1.0.0", Platform: plugin.PlatformWindowsX64, OBSMax: "31.0.0",
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	inst := obsruntime.Installed{Version: obsver.MustParse("33.0.1")}
+	prof := space.NewProfile("P", "Main", "Show")
+	prof.Plugins = []string{"old-plugin"}
+	prof.PluginVersions = map[string]string{"old-plugin": "1.0.0"}
+
+	req, warnings, err := svc.resolvePlugins(context.Background(), prof, inst, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	modules := map[string]bool{}
+	for _, p := range req.Plugins {
+		modules[p.Module] = true
+	}
+	if !modules["StreamDeckPlugin"] || !modules["old"] || len(req.Plugins) != 2 {
+		t.Errorf("plugins = %+v", req.Plugins)
+	}
+	if len(warnings) != 1 {
+		t.Errorf("expected one incompatibility warning, got %v", warnings)
+	}
+
+	prof.DisabledLocal = []string{plugin.LocalIDPrefix + "StreamDeckPlugin"}
+	delete(prof.PluginVersions, "old-plugin")
+	req, warnings, err = svc.resolvePlugins(context.Background(), prof, inst, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(req.Plugins) != 0 {
+		t.Errorf("disabled local plugin or incompatible release loaded: %+v", req.Plugins)
+	}
+	if len(warnings) != 1 {
+		t.Errorf("expected a warning for the skipped plugin, got %v", warnings)
 	}
 }

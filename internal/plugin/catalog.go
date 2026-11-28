@@ -6,9 +6,13 @@
 //
 // The catalog is a JSON document (schema documented in docs/reference/catalog.md)
 // listing plugins, their releases, the OBS versions each release supports
-// and one artifact per platform with a mandatory SHA-256 digest. A copy is
-// embedded into the binary for offline use; a newer copy is downloaded from
-// the project's GitHub Pages site, and users can add further catalog URLs.
+// and one artifact per platform with a mandatory SHA-256 digest. Together
+// these ranges form the compatibility list between plugin and OBS versions.
+// A copy is embedded into the binary, so the launcher works without network
+// access. The catalog carries a revision number that the generator
+// increments with every change; the launcher replaces the embedded copy
+// with a downloaded one only if that has a higher revision. Users can add
+// further catalog URLs.
 //
 // # Store
 //
@@ -59,16 +63,21 @@ const (
 
 // Catalog is the root document.
 type Catalog struct {
-	Schema    int       `json:"schema"`
+	Schema int `json:"schema"`
+	// Revision increases with every content change of the project catalog.
+	Revision  int       `json:"revision,omitempty"`
 	Generated time.Time `json:"generated,omitzero"`
 	Plugins   []Entry   `json:"plugins"`
 }
 
 // Entry describes one plugin.
 type Entry struct {
-	ID          string            `json:"id"`
-	Name        string            `json:"name"`
-	Module      string            `json:"module"` // binary base name without extension
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	// Module is the binary base name without extension. It may be empty
+	// for plugins that are only offered as Flatpak extensions; the
+	// launcher then reads the module names from the installed extension.
+	Module      string            `json:"module,omitempty"`
 	Author      string            `json:"author,omitempty"`
 	Homepage    string            `json:"homepage,omitempty"`
 	License     string            `json:"license,omitempty"`
@@ -144,30 +153,117 @@ type Candidate struct {
 	Artifact Artifact
 }
 
+// Compatible reports whether the catalog lists the candidate as working
+// with OBS version obs.
+func (c Candidate) Compatible(obs obsver.Version) bool {
+	return obs.InRange(c.Release.OBSMin, c.Release.OBSMax) && obs.InRange(c.Artifact.OBSMin, c.Artifact.OBSMax)
+}
+
+// Range returns the effective OBS range of the candidate as inclusive
+// minimum and exclusive maximum; empty strings mean unbounded.
+func (c Candidate) Range() (minVersion, maxVersion string) {
+	minVersion, maxVersion = c.Release.OBSMin, c.Release.OBSMax
+	if c.Artifact.OBSMin != "" && (minVersion == "" || versionLess(minVersion, c.Artifact.OBSMin)) {
+		minVersion = c.Artifact.OBSMin
+	}
+	if c.Artifact.OBSMax != "" && (maxVersion == "" || versionLess(c.Artifact.OBSMax, maxVersion)) {
+		maxVersion = c.Artifact.OBSMax
+	}
+	return minVersion, maxVersion
+}
+
+// versionLess compares two version strings; unparsable values sort first.
+func versionLess(a, b string) bool {
+	va, _ := obsver.Parse(a)
+	vb, _ := obsver.Parse(b)
+	return va.Less(vb)
+}
+
+// Choice is one selectable release of a plugin for a platform.
+type Choice struct {
+	Candidate
+	// Compatible is true when the catalog lists the release as working
+	// with the OBS version the choices were computed for.
+	Compatible bool
+}
+
+// Choices returns one entry per release of e that offers an artifact for
+// platform, newest release first. When a release has several artifacts for
+// the platform (builds for different OBS generations), the compatible one
+// is used, otherwise the one built for the newest OBS below obs, otherwise
+// the first.
+func (e Entry) Choices(platform string, obs obsver.Version) []Choice {
+	var out []Choice
+	for _, r := range e.Releases {
+		if _, err := obsver.Parse(r.Version); err != nil {
+			continue
+		}
+		var pick *Choice
+		for _, a := range r.Artifacts {
+			if a.Platform != platform {
+				continue
+			}
+			c := Choice{Candidate: Candidate{Entry: e, Release: r, Artifact: a}}
+			c.Compatible = c.Candidate.Compatible(obs)
+			switch {
+			case pick == nil:
+				pick = &c
+			case c.Compatible && !pick.Compatible:
+				pick = &c
+			case !c.Compatible && !pick.Compatible && closerBelow(c.Candidate, pick.Candidate, obs):
+				pick = &c
+			}
+		}
+		if pick != nil {
+			out = append(out, *pick)
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		return versionLess(out[j].Release.Version, out[i].Release.Version)
+	})
+	return out
+}
+
+// closerBelow reports whether a was built for a newer OBS than b while
+// still starting at or below obs.
+func closerBelow(a, b Candidate, obs obsver.Version) bool {
+	amin, _ := a.Range()
+	bmin, _ := b.Range()
+	if amin == "" || !obs.AtLeast(amin) {
+		return false
+	}
+	return bmin == "" || !obs.AtLeast(bmin) || versionLess(bmin, amin)
+}
+
 // Best returns the newest release of e that offers an artifact for platform
 // and supports obs.
 func (e Entry) Best(platform string, obs obsver.Version) (Candidate, bool) {
-	var best Candidate
-	var bestV obsver.Version
-	found := false
-	for _, r := range e.Releases {
-		if !obs.InRange(r.OBSMin, r.OBSMax) {
-			continue
+	for _, c := range e.Choices(platform, obs) {
+		if c.Compatible {
+			return c.Candidate, true
 		}
-		for _, a := range r.Artifacts {
-			if a.Platform != platform || !obs.InRange(a.OBSMin, a.OBSMax) {
-				continue
-			}
-			v, err := obsver.Parse(r.Version)
-			if err != nil {
-				continue
-			}
-			if !found || bestV.Less(v) {
-				best, bestV, found = Candidate{Entry: e, Release: r, Artifact: a}, v, true
+	}
+	return Candidate{}, false
+}
+
+// Select returns the release to use: the pinned version if the catalog
+// lists it for platform (whether compatible or not), otherwise the best
+// compatible release. pinned may be empty for automatic selection.
+func (e Entry) Select(platform string, obs obsver.Version, pinned string) (Choice, bool) {
+	choices := e.Choices(platform, obs)
+	if pinned != "" {
+		for _, c := range choices {
+			if c.Release.Version == pinned {
+				return c, true
 			}
 		}
 	}
-	return best, found
+	for _, c := range choices {
+		if c.Compatible {
+			return c, true
+		}
+	}
+	return Choice{}, false
 }
 
 // Supports reports whether any release of e targets platform.
@@ -204,8 +300,10 @@ func (e Entry) validate() error {
 	switch {
 	case e.ID == "" || strings.ContainsAny(e.ID, `/\ .`):
 		return fmt.Errorf("invalid id")
-	case e.Module == "" || strings.ContainsAny(e.Module, `/\`):
+	case strings.ContainsAny(e.Module, `/\`):
 		return fmt.Errorf("invalid module name")
+	case e.Module == "" && e.hasFormat(FormatZip):
+		return fmt.Errorf("module name is required for ZIP artifacts")
 	case e.Name == "":
 		return fmt.Errorf("missing name")
 	}
@@ -215,6 +313,11 @@ func (e Entry) validate() error {
 		}
 		if strings.ContainsAny(r.Version, `/\`) {
 			return fmt.Errorf("release %q: invalid characters", r.Version)
+		}
+		for _, v := range []string{r.OBSMin, r.OBSMax} {
+			if _, err := obsver.Parse(v); v != "" && err != nil {
+				return fmt.Errorf("release %s: OBS version %q: %w", r.Version, v, err)
+			}
 		}
 		for _, a := range r.Artifacts {
 			switch a.Format {
@@ -232,9 +335,25 @@ func (e Entry) validate() error {
 			default:
 				return fmt.Errorf("release %s/%s: unknown format %q", r.Version, a.Platform, a.Format)
 			}
+			for _, v := range []string{a.OBSMin, a.OBSMax} {
+				if _, err := obsver.Parse(v); v != "" && err != nil {
+					return fmt.Errorf("release %s/%s: OBS version %q: %w", r.Version, a.Platform, v, err)
+				}
+			}
 		}
 	}
 	return nil
+}
+
+func (e Entry) hasFormat(format string) bool {
+	for _, r := range e.Releases {
+		for _, a := range r.Artifacts {
+			if a.Format == format {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // Parse decodes a catalog and drops entries that fail validation or use a
@@ -262,15 +381,17 @@ func Parse(data []byte) (Catalog, error) {
 func Merge(cs ...Catalog) Catalog {
 	byID := map[string]Entry{}
 	var gen time.Time
+	rev := 0
 	for _, c := range cs {
 		if c.Generated.After(gen) {
 			gen = c.Generated
 		}
+		rev = max(rev, c.Revision)
 		for _, e := range c.Plugins {
 			byID[e.ID] = e
 		}
 	}
-	out := Catalog{Schema: SchemaVersion, Generated: gen}
+	out := Catalog{Schema: SchemaVersion, Revision: rev, Generated: gen}
 	for _, e := range byID {
 		out.Plugins = append(out.Plugins, e)
 	}

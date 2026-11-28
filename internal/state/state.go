@@ -18,6 +18,10 @@ type State struct {
 	LastProfile map[string]string `json:"last_profile,omitempty"`
 	// IncludePrereleases offers OBS betas and release candidates.
 	IncludePrereleases bool `json:"include_prereleases,omitempty"`
+	// OfflineCatalog disables loading a newer plugin catalog from the
+	// project repository; only the embedded catalog and ExtraCatalogs
+	// are used.
+	OfflineCatalog bool `json:"offline_catalog,omitempty"`
 	// ExtraCatalogs are additional plugin catalog URLs.
 	ExtraCatalogs []string `json:"extra_catalogs,omitempty"`
 	// DismissedUpdate is the version for which the update hint was closed.

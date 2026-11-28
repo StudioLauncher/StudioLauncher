@@ -1,67 +1,22 @@
 {
   "plugins": [
     {
-      "id": "move-transition",
-      "name": "Move Transition",
-      "module": "move-transition",
-      "author": "Exeldro",
-      "homepage": "https://github.com/exeldro/obs-move-transition",
+      "id": "advanced-masks",
+      "name": "Advanced Masks",
+      "module": "obs-advanced-masks",
+      "author": "FiniteSingularity",
+      "homepage": "https://github.com/FiniteSingularity/obs-advanced-masks",
       "license": "GPL-2.0",
       "description": {
-        "en": "Animated transitions and filters that move, resize and fade sources between scenes.",
-        "de": "Animierte Übergänge und Filter, die Quellen zwischen Szenen verschieben, skalieren und überblenden."
+        "en": "Shape, gradient and source based masks with feathering for any source.",
+        "de": "Form-, Verlaufs- und quellenbasierte Masken mit weichen Kanten für beliebige Quellen."
       },
-      "obs_min": "30.0.0",
       "github": {
-        "repo": "exeldro/obs-move-transition",
-        "releases": 3,
-        "assets": [
-          { "platform": "windows-x64", "pattern": "(?i)windows.*\\.zip$" }
-        ]
+        "repo": "FiniteSingularity/obs-advanced-masks"
       },
-      "flatpak": { "ref": "com.obsproject.Studio.Plugin.MoveTransition" }
-    },
-    {
-      "id": "source-record",
-      "name": "Source Record",
-      "module": "source-record",
-      "author": "Exeldro",
-      "homepage": "https://github.com/exeldro/obs-source-record",
-      "license": "GPL-2.0",
-      "description": {
-        "en": "Records individual sources or scenes in addition to the main recording.",
-        "de": "Nimmt einzelne Quellen oder Szenen zusätzlich zur Hauptaufnahme auf."
-      },
-      "obs_min": "30.0.0",
-      "github": {
-        "repo": "exeldro/obs-source-record",
-        "releases": 3,
-        "assets": [
-          { "platform": "windows-x64", "pattern": "(?i)windows.*\\.zip$" }
-        ]
-      },
-      "flatpak": { "ref": "com.obsproject.Studio.Plugin.SourceRecord" }
-    },
-    {
-      "id": "shaderfilter",
-      "name": "Shader Filter",
-      "module": "obs-shaderfilter",
-      "author": "Exeldro",
-      "homepage": "https://github.com/exeldro/obs-shaderfilter",
-      "license": "GPL-2.0",
-      "description": {
-        "en": "Applies custom shader effects to sources.",
-        "de": "Wendet eigene Shader-Effekte auf Quellen an."
-      },
-      "obs_min": "30.0.0",
-      "github": {
-        "repo": "exeldro/obs-shaderfilter",
-        "releases": 3,
-        "assets": [
-          { "platform": "windows-x64", "pattern": "(?i)windows.*\\.zip$" }
-        ]
-      },
-      "flatpak": { "ref": "com.obsproject.Studio.Plugin.Shaderfilter" }
+      "flatpak": {
+        "ref": "com.obsproject.Studio.Plugin.AdvancedMasks"
+      }
     },
     {
       "id": "advanced-scene-switcher",
@@ -74,15 +29,66 @@
         "en": "Automates scene switching and many other tasks based on configurable conditions.",
         "de": "Automatisiert Szenenwechsel und viele weitere Abläufe anhand einstellbarer Bedingungen."
       },
-      "obs_min": "30.0.0",
       "github": {
-        "repo": "WarmUpTill/SceneSwitcher",
-        "releases": 3,
-        "assets": [
-          { "platform": "windows-x64", "pattern": "(?i)windows.*x64.*\\.zip$" }
-        ]
+        "repo": "WarmUpTill/SceneSwitcher"
       },
-      "flatpak": { "ref": "com.obsproject.Studio.Plugin.SceneSwitcher" }
+      "flatpak": {
+        "ref": "com.obsproject.Studio.Plugin.SceneSwitcher"
+      }
+    },
+    {
+      "id": "aitum-multistream",
+      "name": "Aitum Multistream",
+      "module": "aitum-multistream",
+      "author": "Aitum",
+      "homepage": "https://github.com/Aitum/obs-aitum-multistream",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "Streams to several platforms at once, each with its own encoder settings.",
+        "de": "Streamt gleichzeitig zu mehreren Plattformen, jeweils mit eigenen Encoder-Einstellungen."
+      },
+      "github": {
+        "repo": "Aitum/obs-aitum-multistream"
+      },
+      "flatpak": {
+        "ref": "com.obsproject.Studio.Plugin.AitumMultistream"
+      }
+    },
+    {
+      "id": "aitum-stream-suite",
+      "name": "Aitum Stream Suite",
+      "module": "aitum-stream-suite",
+      "author": "Aitum",
+      "homepage": "https://github.com/Aitum/obs-aitum-stream-suite",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "Collection of streaming tools including multistreaming and vertical output.",
+        "de": "Sammlung von Streaming-Werkzeugen, u. a. Multistreaming und Hochkant-Ausgabe."
+      },
+      "github": {
+        "repo": "Aitum/obs-aitum-stream-suite"
+      },
+      "flatpak": {
+        "ref": "com.obsproject.Studio.Plugin.AitumStreamSuite"
+      }
+    },
+    {
+      "id": "audio-monitor",
+      "name": "Audio Monitor",
+      "module": "audio-monitor",
+      "author": "Exeldro",
+      "homepage": "https://github.com/exeldro/obs-audio-monitor",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "Monitors audio sources on additional audio devices and shows volume meters as a dock.",
+        "de": "Hört Audioquellen auf zusätzlichen Ausgabegeräten ab und zeigt Pegelanzeigen als Dock."
+      },
+      "github": {
+        "repo": "exeldro/obs-audio-monitor"
+      },
+      "flatpak": {
+        "ref": "com.obsproject.Studio.Plugin.AudioMonitor"
+      }
     },
     {
       "id": "background-removal",
@@ -90,20 +96,79 @@
       "module": "obs-backgroundremoval",
       "author": "Locaal AI",
       "homepage": "https://github.com/locaal-ai/obs-backgroundremoval",
-      "license": "GPL-2.0",
+      "license": "GPL-3.0",
       "description": {
         "en": "Removes or blurs the background of a camera image without a green screen.",
         "de": "Entfernt oder verwischt den Hintergrund eines Kamerabilds ohne Greenscreen."
       },
-      "obs_min": "30.0.0",
       "github": {
         "repo": "locaal-ai/obs-backgroundremoval",
-        "releases": 2,
+        "releases": 2
+      },
+      "flatpak": {
+        "ref": "com.obsproject.Studio.Plugin.BackgroundRemoval"
+      }
+    },
+    {
+      "id": "color-monitor",
+      "name": "Color Monitor",
+      "module": "color-monitor",
+      "author": "Norihiro Kamae",
+      "homepage": "https://github.com/norihiro/obs-color-monitor",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "Vectorscope, waveform and histogram of sources or the program output for color correction.",
+        "de": "Vektorskop, Waveform und Histogramm von Quellen oder der Programmausgabe für die Farbkorrektur."
+      },
+      "github": {
+        "repo": "norihiro/obs-color-monitor",
         "assets": [
-          { "platform": "windows-x64", "pattern": "(?i)windows.*x64.*\\.zip$" }
+          {
+            "platform": "windows-x64",
+            "pattern": "(?i)-obs(\\d+)-windows-x64\\.zip$",
+            "obs_from_name": true
+          }
         ]
       },
-      "flatpak": { "ref": "com.obsproject.Studio.Plugin.BackgroundRemoval" }
+      "flatpak": {
+        "ref": "com.obsproject.Studio.Plugin.ColorMonitor"
+      }
+    },
+    {
+      "id": "composite-blur",
+      "name": "Composite Blur",
+      "module": "obs-composite-blur",
+      "author": "FiniteSingularity",
+      "homepage": "https://github.com/FiniteSingularity/obs-composite-blur",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "High quality blur filters (Gaussian, box, motion, zoom) with masks.",
+        "de": "Hochwertige Weichzeichner (Gauß, Box, Bewegung, Zoom) mit Masken."
+      },
+      "github": {
+        "repo": "FiniteSingularity/obs-composite-blur"
+      },
+      "flatpak": {
+        "ref": "com.obsproject.Studio.Plugin.CompositeBlur"
+      }
+    },
+    {
+      "id": "countdown",
+      "name": "Countdown Timer",
+      "module": "obs-plugin-countdown",
+      "author": "Ashmanix",
+      "homepage": "https://github.com/ashmanix/obs-plugin-countdown",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "Countdown and timer dock that writes the remaining time into a text source.",
+        "de": "Countdown- und Timer-Dock, das die Restzeit in eine Textquelle schreibt."
+      },
+      "github": {
+        "repo": "ashmanix/obs-plugin-countdown"
+      },
+      "flatpak": {
+        "ref": "com.obsproject.Studio.Plugin.Countdown"
+      }
     },
     {
       "id": "distroav",
@@ -116,15 +181,453 @@
         "en": "Sends and receives video over the network with NDI. Requires the NDI runtime from NDI.",
         "de": "Sendet und empfängt Video per NDI über das Netzwerk. Benötigt die NDI-Laufzeit von NDI."
       },
-      "obs_min": "31.0.0",
       "github": {
-        "repo": "DistroAV/DistroAV",
-        "releases": 2,
+        "repo": "DistroAV/DistroAV"
+      },
+      "flatpak": {
+        "ref": "com.obsproject.Studio.Plugin.DistroAV"
+      }
+    },
+    {
+      "id": "downstream-keyer",
+      "name": "Downstream Keyer",
+      "module": "downstream-keyer",
+      "author": "Exeldro",
+      "homepage": "https://github.com/exeldro/obs-downstream-keyer",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "Overlays sources on top of every scene, for example logos or lower thirds.",
+        "de": "Legt Quellen über jede Szene, zum Beispiel Logos oder Bauchbinden."
+      },
+      "github": {
+        "repo": "exeldro/obs-downstream-keyer"
+      },
+      "flatpak": {
+        "ref": "com.obsproject.Studio.Plugin.DownstreamKeyer"
+      }
+    },
+    {
+      "id": "droidcam",
+      "name": "DroidCam",
+      "module": "droidcam-obs",
+      "author": "Dev47Apps",
+      "homepage": "https://github.com/dev47apps/droidcam-obs-plugin",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "Uses Android and iOS phones as wireless cameras.",
+        "de": "Verwendet Android- und iOS-Smartphones als drahtlose Kameras."
+      },
+      "github": {
+        "repo": "dev47apps/droidcam-obs-plugin"
+      },
+      "flatpak": {
+        "ref": "com.obsproject.Studio.Plugin.DroidCam"
+      }
+    },
+    {
+      "id": "freeze-filter",
+      "name": "Freeze Filter",
+      "module": "freeze-filter",
+      "author": "Exeldro",
+      "homepage": "https://github.com/exeldro/obs-freeze-filter",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "Freezes the image of a source, controlled by hotkeys or transitions.",
+        "de": "Friert das Bild einer Quelle ein, gesteuert per Tastenkürzel oder Übergang."
+      },
+      "github": {
+        "repo": "exeldro/obs-freeze-filter"
+      },
+      "flatpak": {
+        "ref": "com.obsproject.Studio.Plugin.FreezeFilter"
+      }
+    },
+    {
+      "id": "gradient-source",
+      "name": "Gradient Source",
+      "module": "gradient-source",
+      "author": "Exeldro",
+      "homepage": "https://github.com/exeldro/obs-gradient-source",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "Adds a source that draws color gradients.",
+        "de": "Fügt eine Quelle hinzu, die Farbverläufe zeichnet."
+      },
+      "github": {
+        "repo": "exeldro/obs-gradient-source"
+      },
+      "flatpak": {
+        "ref": "com.obsproject.Studio.Plugin.GradientSource"
+      }
+    },
+    {
+      "id": "gstreamer",
+      "name": "GStreamer",
+      "module": "obs-gstreamer",
+      "author": "fzwoch",
+      "homepage": "https://github.com/fzwoch/obs-gstreamer",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "GStreamer pipelines as sources, encoders and outputs (Linux).",
+        "de": "GStreamer-Pipelines als Quellen, Encoder und Ausgaben (Linux)."
+      },
+      "flatpak": {
+        "ref": "com.obsproject.Studio.Plugin.Gstreamer"
+      }
+    },
+    {
+      "id": "input-overlay",
+      "name": "Input Overlay",
+      "module": "input-overlay",
+      "author": "univrsal",
+      "homepage": "https://github.com/univrsal/input-overlay",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "Shows keyboard, mouse and gamepad input as an overlay.",
+        "de": "Zeigt Tastatur-, Maus- und Gamepad-Eingaben als Einblendung."
+      },
+      "github": {
+        "repo": "univrsal/input-overlay"
+      },
+      "flatpak": {
+        "ref": "com.obsproject.Studio.Plugin.InputOverlay"
+      }
+    },
+    {
+      "id": "move-transition",
+      "name": "Move Transition",
+      "module": "move-transition",
+      "author": "Exeldro",
+      "homepage": "https://github.com/exeldro/obs-move-transition",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "Animated transitions and filters that move, resize and fade sources between scenes.",
+        "de": "Animierte Übergänge und Filter, die Quellen zwischen Szenen verschieben, skalieren und überblenden."
+      },
+      "github": {
+        "repo": "exeldro/obs-move-transition"
+      },
+      "flatpak": {
+        "ref": "com.obsproject.Studio.Plugin.MoveTransition"
+      }
+    },
+    {
+      "id": "mute-filter",
+      "name": "Mute Filter",
+      "module": "mute-filter",
+      "author": "Norihiro Kamae",
+      "homepage": "https://github.com/norihiro/obs-mute-filter",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "Mutes the audio of a source while keeping its video, for example for media or browser sources.",
+        "de": "Schaltet den Ton einer Quelle stumm und behält das Bild, etwa bei Medien- oder Browserquellen."
+      },
+      "github": {
+        "repo": "norihiro/obs-mute-filter",
         "assets": [
-          { "platform": "windows-x64", "pattern": "(?i)windows.*x64.*\\.zip$" }
+          {
+            "platform": "windows-x64",
+            "pattern": "(?i)-obs(\\d+)-windows-x64\\.zip$",
+            "obs_from_name": true
+          }
         ]
       },
-      "flatpak": { "ref": "com.obsproject.Studio.Plugin.DistroAV" }
+      "flatpak": {
+        "ref": "com.obsproject.Studio.Plugin.MuteFilter"
+      }
+    },
+    {
+      "id": "nvfbc",
+      "name": "NvFBC Capture",
+      "author": "fzwoch",
+      "homepage": "https://gitlab.com/fzwoch/obs-nvfbc",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "Screen capture with NVIDIA Frame Buffer Capture on Linux.",
+        "de": "Bildschirmaufnahme mit NVIDIA Frame Buffer Capture unter Linux."
+      },
+      "flatpak": {
+        "ref": "com.obsproject.Studio.Plugin.NVFBC"
+      }
+    },
+    {
+      "id": "pipewire-audio-capture",
+      "name": "PipeWire Audio Capture",
+      "module": "linux-pipewire-audio",
+      "author": "dimtpap",
+      "homepage": "https://github.com/dimtpap/obs-pipewire-audio-capture",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "Captures the audio of individual applications through PipeWire (Linux).",
+        "de": "Nimmt den Ton einzelner Anwendungen über PipeWire auf (Linux)."
+      },
+      "flatpak": {
+        "ref": "com.obsproject.Studio.Plugin.PipeWireAudioCapture"
+      }
+    },
+    {
+      "id": "pwvideo",
+      "name": "PipeWire Video",
+      "module": "obs-pwvideo",
+      "author": "hoshinolina",
+      "homepage": "https://github.com/hoshinolina/obs-pwvideo",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "Receives video streams from other applications through PipeWire (Linux).",
+        "de": "Empfängt Videoströme anderer Anwendungen über PipeWire (Linux)."
+      },
+      "flatpak": {
+        "ref": "com.obsproject.Studio.Plugin.OBSPWVideo"
+      }
+    },
+    {
+      "id": "retro-effects",
+      "name": "Retro Effects",
+      "module": "obs-retro-effects",
+      "author": "FiniteSingularity",
+      "homepage": "https://github.com/FiniteSingularity/obs-retro-effects",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "Filters imitating CRT screens, VHS tapes, pixelation and other retro looks.",
+        "de": "Filter, die Röhrenbildschirme, VHS-Bänder, Pixel-Optik und andere Retro-Looks nachahmen."
+      },
+      "github": {
+        "repo": "FiniteSingularity/obs-retro-effects"
+      },
+      "flatpak": {
+        "ref": "com.obsproject.Studio.Plugin.RetroEffects"
+      }
+    },
+    {
+      "id": "scale-to-sound",
+      "name": "Scale to Sound",
+      "module": "scale-to-sound",
+      "author": "dimtpap",
+      "homepage": "https://github.com/dimtpap/obs-scale-to-sound",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "Scales a source with the volume of an audio source.",
+        "de": "Skaliert eine Quelle mit der Lautstärke einer Audioquelle."
+      },
+      "github": {
+        "repo": "dimtpap/obs-scale-to-sound"
+      },
+      "flatpak": {
+        "ref": "com.obsproject.Studio.Plugin.ScaleToSound"
+      }
+    },
+    {
+      "id": "shaderfilter",
+      "name": "Shader Filter",
+      "module": "obs-shaderfilter",
+      "author": "Exeldro",
+      "homepage": "https://github.com/exeldro/obs-shaderfilter",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "Applies custom shader effects to sources.",
+        "de": "Wendet eigene Shader-Effekte auf Quellen an."
+      },
+      "github": {
+        "repo": "exeldro/obs-shaderfilter"
+      },
+      "flatpak": {
+        "ref": "com.obsproject.Studio.Plugin.Shaderfilter"
+      }
+    },
+    {
+      "id": "source-clone",
+      "name": "Source Clone",
+      "module": "source-clone",
+      "author": "Exeldro",
+      "homepage": "https://github.com/exeldro/obs-source-clone",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "Clones sources, scenes or the program output so that they can be filtered independently.",
+        "de": "Klont Quellen, Szenen oder die Programmausgabe, um sie unabhängig zu filtern."
+      },
+      "github": {
+        "repo": "exeldro/obs-source-clone"
+      },
+      "flatpak": {
+        "ref": "com.obsproject.Studio.Plugin.SourceClone"
+      }
+    },
+    {
+      "id": "source-copy",
+      "name": "Source Copy",
+      "module": "source-copy",
+      "author": "Exeldro",
+      "homepage": "https://github.com/exeldro/obs-source-copy",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "Copies and pastes sources, filters and transforms between scenes and collections.",
+        "de": "Kopiert Quellen, Filter und Transformationen zwischen Szenen und Sammlungen."
+      },
+      "github": {
+        "repo": "exeldro/obs-source-copy"
+      },
+      "flatpak": {
+        "ref": "com.obsproject.Studio.Plugin.SourceCopy"
+      }
+    },
+    {
+      "id": "source-record",
+      "name": "Source Record",
+      "module": "source-record",
+      "author": "Exeldro",
+      "homepage": "https://github.com/exeldro/obs-source-record",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "Records individual sources or scenes in addition to the main recording.",
+        "de": "Nimmt einzelne Quellen oder Szenen zusätzlich zur Hauptaufnahme auf."
+      },
+      "github": {
+        "repo": "exeldro/obs-source-record"
+      },
+      "flatpak": {
+        "ref": "com.obsproject.Studio.Plugin.SourceRecord"
+      }
+    },
+    {
+      "id": "streamdeck-linux",
+      "name": "Stream Deck (Linux)",
+      "module": "StreamDeckPlugin",
+      "author": "LinuxGamesTV",
+      "homepage": "https://github.com/LinuxGamesTV/streamdeck-obs-linux-plugin2",
+      "license": "GPL-3.0",
+      "description": {
+        "en": "Connects Elgato Stream Deck devices on Linux. On Windows the plugin of the Stream Deck software is detected automatically.",
+        "de": "Bindet Elgato-Stream-Decks unter Linux an. Unter Windows wird das Plugin der Stream-Deck-Software automatisch erkannt."
+      },
+      "flatpak": {
+        "ref": "com.obsproject.Studio.Plugin.StreamDeckOBSStudioLinuxPlugin"
+      }
+    },
+    {
+      "id": "stroke-glow-shadow",
+      "name": "Stroke Glow Shadow",
+      "module": "obs-stroke-glow-shadow",
+      "author": "FiniteSingularity",
+      "homepage": "https://github.com/FiniteSingularity/obs-stroke-glow-shadow",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "Outline, glow and drop shadow filters for sources.",
+        "de": "Kontur-, Leucht- und Schattenfilter für Quellen."
+      },
+      "github": {
+        "repo": "FiniteSingularity/obs-stroke-glow-shadow"
+      },
+      "flatpak": {
+        "ref": "com.obsproject.Studio.Plugin.StrokeGlowShadow"
+      }
+    },
+    {
+      "id": "teleport",
+      "name": "Teleport",
+      "module": "obs-teleport",
+      "author": "fzwoch",
+      "homepage": "https://github.com/fzwoch/obs-teleport",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "Sends video and audio between OBS instances in the local network.",
+        "de": "Überträgt Bild und Ton zwischen OBS-Instanzen im lokalen Netzwerk."
+      },
+      "github": {
+        "repo": "fzwoch/obs-teleport"
+      },
+      "flatpak": {
+        "ref": "com.obsproject.Studio.Plugin.Teleport"
+      }
+    },
+    {
+      "id": "transition-table",
+      "name": "Transition Table",
+      "module": "transition-table",
+      "author": "Exeldro",
+      "homepage": "https://github.com/exeldro/obs-transition-table",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "Defines which transition is used between specific scenes.",
+        "de": "Legt fest, welcher Übergang zwischen bestimmten Szenen verwendet wird."
+      },
+      "github": {
+        "repo": "exeldro/obs-transition-table"
+      },
+      "flatpak": {
+        "ref": "com.obsproject.Studio.Plugin.TransitionTable"
+      }
+    },
+    {
+      "id": "vaapi",
+      "name": "VA-API (GStreamer)",
+      "module": "obs-vaapi",
+      "author": "fzwoch",
+      "homepage": "https://github.com/fzwoch/obs-vaapi",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "Hardware video encoding with VA-API through GStreamer (Linux, AMD and Intel).",
+        "de": "Hardware-Videokodierung mit VA-API über GStreamer (Linux, AMD und Intel)."
+      },
+      "flatpak": {
+        "ref": "com.obsproject.Studio.Plugin.GStreamerVaapi"
+      }
+    },
+    {
+      "id": "vertical-canvas",
+      "name": "Vertical Canvas",
+      "module": "vertical-canvas",
+      "author": "Aitum",
+      "homepage": "https://github.com/Aitum/obs-vertical-canvas",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "Second, vertical canvas for streaming and recording to short-video platforms.",
+        "de": "Zweite, hochkante Arbeitsfläche zum Streamen und Aufnehmen für Kurzvideo-Plattformen."
+      },
+      "github": {
+        "repo": "Aitum/obs-vertical-canvas"
+      },
+      "flatpak": {
+        "ref": "com.obsproject.Studio.Plugin.VerticalCanvas"
+      }
+    },
+    {
+      "id": "vkcapture",
+      "name": "Vulkan/OpenGL Game Capture",
+      "module": "linux-vkcapture",
+      "author": "nowrep",
+      "homepage": "https://github.com/nowrep/obs-vkcapture",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "Captures Vulkan and OpenGL games directly (Linux).",
+        "de": "Nimmt Vulkan- und OpenGL-Spiele direkt auf (Linux)."
+      },
+      "flatpak": {
+        "ref": "com.obsproject.Studio.Plugin.OBSVkCapture"
+      }
+    },
+    {
+      "id": "waveform",
+      "name": "Waveform",
+      "module": "waveform",
+      "author": "phandasm",
+      "homepage": "https://github.com/phandasm/waveform",
+      "license": "GPL-3.0",
+      "description": {
+        "en": "Audio spectrum and waveform visualisation as a source.",
+        "de": "Audiospektrum und Wellenform als Quelle."
+      },
+      "github": {
+        "repo": "phandasm/waveform",
+        "assets": [
+          {
+            "platform": "windows-x64",
+            "pattern": "(?i)_windows_x86_64\\.zip$"
+          }
+        ]
+      },
+      "flatpak": {
+        "ref": "com.obsproject.Studio.Plugin.waveform"
+      }
     }
   ]
 }

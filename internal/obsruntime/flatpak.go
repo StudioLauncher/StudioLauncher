@@ -451,6 +451,49 @@ func (b *FlatpakBackend) Uninstall(ctx context.Context, inst Installed) error {
 	return fsutil.RemoveTree(inst.Path)
 }
 
+// pluginExtensionPrefix is the id prefix of OBS plugin extensions.
+const pluginExtensionPrefix = FlatpakAppID + ".Plugin."
+
+// installedExtensions lists the OBS plugin extensions installed in the
+// private installation installDir.
+func (b *FlatpakBackend) installedExtensions(ctx context.Context, installDir string) []string {
+	out, err := b.run(ctx, installDir, "--user", "list", "--runtime", "--columns=application")
+	if err != nil {
+		return nil
+	}
+	var refs []string
+	seen := map[string]bool{}
+	for _, line := range strings.Split(string(out), "\n") {
+		id := strings.TrimSpace(line)
+		if strings.HasPrefix(id, pluginExtensionPrefix) && !seen[id] {
+			seen[id] = true
+			refs = append(refs, id)
+		}
+	}
+	return refs
+}
+
+// extensionModules returns the OBS module names an installed extension
+// provides, read from the shared objects in lib/obs-plugins.
+func (b *FlatpakBackend) extensionModules(ctx context.Context, installDir, ref string) []string {
+	out, err := b.run(ctx, installDir, "--user", "info", "--show-location", ref)
+	if err != nil {
+		return nil
+	}
+	loc := strings.TrimSpace(string(out))
+	entries, err := os.ReadDir(filepath.Join(loc, "files", "lib", "obs-plugins"))
+	if err != nil {
+		return nil
+	}
+	var mods []string
+	for _, e := range entries {
+		if name, ok := strings.CutSuffix(e.Name(), ".so"); ok && !e.IsDir() {
+			mods = append(mods, name)
+		}
+	}
+	return mods
+}
+
 // Prepare implements Backend.
 func (b *FlatpakBackend) Prepare(ctx context.Context, inst Installed, req LaunchRequest) (*Prepared, error) {
 	branch := inst.Branch
@@ -460,18 +503,37 @@ func (b *FlatpakBackend) Prepare(ctx context.Context, inst Installed, req Launch
 
 	// Plugins are Flatpak extensions installed next to OBS. All installed
 	// extensions are visible to OBS, so the selection of the launch
-	// profile is applied through the OBS plugin manager state.
+	// profile is applied through the OBS plugin manager state. The module
+	// names are read from the installed extensions, which also covers
+	// catalog entries without a module name.
 	modules := map[string]bool{}
 	for _, m := range req.FlatpakDisabled {
 		modules[m] = false
 	}
+	wanted := map[string]bool{}
 	for _, fp := range req.FlatpakPlugins {
+		wanted[fp.Ref] = true
 		if _, err := b.run(ctx, inst.Path, "--user", "info", fp.Ref); err != nil {
 			if _, err := b.run(ctx, inst.Path, "--user", "install", "--noninteractive", "-y", flathubRemote, fp.Ref); err != nil {
 				return nil, fmt.Errorf("install plugin %s: %w", fp.Ref, err)
 			}
 		}
-		modules[fp.Module] = true
+		if fp.Module != "" {
+			modules[fp.Module] = true
+		}
+		for _, m := range b.extensionModules(ctx, inst.Path, fp.Ref) {
+			modules[m] = true
+		}
+	}
+	for _, ref := range b.installedExtensions(ctx, inst.Path) {
+		if wanted[ref] {
+			continue
+		}
+		for _, m := range b.extensionModules(ctx, inst.Path, ref) {
+			if _, set := modules[m]; !set {
+				modules[m] = false
+			}
+		}
 	}
 	if len(modules) > 0 {
 		if err := req.OBSConfig.SetModulesEnabled(modules); err != nil {

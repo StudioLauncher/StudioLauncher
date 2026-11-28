@@ -52,13 +52,12 @@ When both are set, the Windows executable is signed with `signtool` and timestam
 |---|---|---|
 | CI | push to `main`, pull requests | `go mod tidy` check, gofmt, vet, golangci-lint, tests on Linux and Windows, development builds |
 | Pages | changes in `docs/`, `mkdocs.yml` or `catalog/plugins.json` on `main` | publishes the documentation and the plugin catalog |
-| Plugin catalog | weekly, on changes of `catalog/sources.json` | regenerates `catalog/plugins.json` and opens a pull request |
+| Plugin catalog | weekly, on changes of `catalog/sources.json`, manually | regenerates `catalog/plugins.json` and commits it to `main` (no further CI run) |
 | CodeQL | push, pull requests, weekly | static security analysis |
 
 ## One-time repository setup
 
-1. Organisation *StudioLauncher → Settings → Actions → General → Workflow permissions*: enable **Allow GitHub Actions to create and approve pull requests** (catalog workflow). For repositories owned by an organisation this option is set at organisation level; the repository setting stays greyed out until it is enabled there.
-2. Recommended branch protection for `main`: require pull requests and the checks *Lint* and *Test*.
+1. Recommended branch protection for `main`: require pull requests and the checks *Lint* and *Test*. If branch protection is enabled, allow the *github-actions* app to bypass it, because the *Plugin catalog* workflow commits directly.
 
 ### When the repository becomes public
 
@@ -67,4 +66,4 @@ Some features are only available for public repositories on the Free plan. While
 1. *Settings → Pages → Build and deployment → Source*: **GitHub Actions**, then run the *Pages* workflow once.
 2. *Settings → Advanced Security* (formerly *Code security*) → **Private vulnerability reporting**: enable (referenced by `SECURITY.md`).
 
-Until Pages is live the launcher uses the plugin catalog embedded in the binary.
+While the repository is private, launchers cannot read the project catalog from `raw.githubusercontent.com` and use the catalog embedded in the binary.

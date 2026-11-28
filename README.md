@@ -8,11 +8,12 @@ Launcher and version manager for [OBS Studio](https://obsproject.com) on Windows
 
 - **Version management** – keep several OBS versions side by side, update with one click, switch back at any time, remove unused versions.
 - **Launch profiles** – start OBS with a chosen OBS profile, scene collection and set of plugins.
-- **Plugin catalog** – install plugins with verified checksums; the layout required by each OBS version is applied automatically.
+- **Plugin catalog** – the plugins Flathub offers for OBS, installed with verified checksums; the newest release compatible with the chosen OBS version is used, other releases can be pinned per profile. Plugins installed by other software, such as the Stream Deck integration on Windows, are picked up automatically.
 - **Portable media paths** – an assets folder per user; paths in scene collections are adjusted when a setup moves to another computer.
 - **Import/export** – one file per profile, optionally encrypted with a key that is stored on the phone via QR code.
+- **Full backup** – everything in one password-protected, self-extracting file, for example to move to a new computer.
 - **Guest mode** – visitors use their own profiles and remove all of their data afterwards.
-- **Single executable** – no installation, no administrator rights, all data in one folder.
+- **Single executable** – no installation, no administrator rights, all data in one folder. Optionally added to the start menu and desktop. Runs in virtual machines without OpenGL thanks to a built-in software renderer (Windows).
 
 > StudioLauncher is an independent project and is not affiliated with or endorsed by the OBS Project. OBS and OBS Studio are registered trademarks of Wizards of OBS LLC. OBS Studio is downloaded unmodified from its official sources.
 
@@ -53,7 +54,7 @@ Contributions are welcome – see [CONTRIBUTING.md](CONTRIBUTING.md). Plugins fo
 
 ## Deutsch
 
-StudioLauncher ist ein Launcher und eine Versionsverwaltung für OBS Studio unter Windows und Linux: mehrere OBS-Versionen nebeneinander, Startprofile aus OBS-Profil, Szenensammlung und Plugins, Plugin-Katalog mit geprüften Downloads, portable Medienpfade, verschlüsselter Export mit Schlüssel per QR-Code und ein Gastmodus für fremde Computer. Die Dokumentation gibt es auch auf Deutsch: **https://studiolauncher.github.io/StudioLauncher/de/**.
+StudioLauncher ist ein Launcher und eine Versionsverwaltung für OBS Studio unter Windows und Linux: mehrere OBS-Versionen nebeneinander, Startprofile aus OBS-Profil, Szenensammlung und Plugins, Plugin-Katalog mit geprüften Downloads und Versionswahl je Profil, automatische Stream-Deck-Erkennung, portable Medienpfade, verschlüsselter Export mit Schlüssel per QR-Code, selbstentpackende Vollsicherung für den PC-Umzug und ein Gastmodus für fremde Computer. Die Dokumentation gibt es auch auf Deutsch: **https://studiolauncher.github.io/StudioLauncher/de/**.
 
 ## License
 

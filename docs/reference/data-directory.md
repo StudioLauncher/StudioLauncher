@@ -44,6 +44,7 @@ StudioLauncher/
 ├── run/                       per-session plugin trees; emptied after every session
 ├── cache/                     release lists, plugin catalogs, Flathub commit index
 ├── downloads/                 partial downloads
+├── restore-backups/<time>/    profiles and settings replaced by a restored backup
 ├── softgl/<key>/              Windows only, when needed: Mesa software renderer and launcher copy
 └── logs/                      studiolauncher.log, .1, .2
 ```

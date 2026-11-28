@@ -1,7 +1,7 @@
 # Command line
 
 ```text
-studiolauncher [--data-dir DIR] [--debug] [--version] [--unregister [--quiet]]
+studiolauncher [--data-dir DIR] [--debug] [--version] [--unregister [--quiet]] [--skip-restore]
 ```
 
 | Option | Description |
@@ -11,6 +11,7 @@ studiolauncher [--data-dir DIR] [--debug] [--version] [--unregister [--quiet]]
 | `--version` | Print version, commit and build date, then exit |
 | `--unregister` | Remove the start menu entry, desktop shortcut and (Windows) the entry in the list of installed apps, then exit. Used by *Uninstall* in Windows. Program file and data are kept. |
 | `--quiet` | With `--unregister`: show no message |
+| `--skip-restore` | Start normally even if the program file is a self-extracting backup |
 
 ## Environment
 
@@ -18,6 +19,7 @@ studiolauncher [--data-dir DIR] [--debug] [--version] [--unregister [--quiet]]
 |---|---|
 | `STUDIOLAUNCHER_HOME` | Data root, used when `--data-dir` is not given |
 | `STUDIOLAUNCHER_SOFTGL`, `STUDIOLAUNCHER_EXE` | Internal: set for the relocated copy that renders in software (Windows) |
+| `STUDIOLAUNCHER_RESTART` | Internal: set when the launcher restarts itself; the new instance waits for the previous one to exit |
 
 Variables that OBS evaluates for plugins (`OBS_PLUGINS_PATH`, `OBS_PLUGINS_DATA_PATH` and their legacy variants) are removed from the environment of the started OBS and replaced with the plugin tree of the launch profile.
 

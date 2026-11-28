@@ -24,6 +24,10 @@ Authenticator apps produce six-digit codes from a secret that never leaves the p
 
 Unencrypted exports are plain ZIP files. StudioLauncher asks for explicit confirmation and explains that stream keys and passwords become readable.
 
+## Full backups
+
+Full backups are protected with a password chosen by the user instead of a generated key, because they are typically restored by the same person on a new computer. The payload is encrypted with age using a scrypt recipient with the age default work factor of 2<sup>18</sup>, which makes guessing passwords expensive; StudioLauncher requires at least 8 characters. A SHA-256 checksum in the file trailer detects damage before anything is written; age additionally authenticates the content. On restore, archive paths are checked against path traversal, and OBS versions are only written into the OBS folders of the data folder. Data that a restore replaces is moved aside, never deleted. Unencrypted backups require explicit confirmation.
+
 ## Downloads
 
 | Download | Integrity check |
@@ -32,7 +36,8 @@ Unencrypted exports are plain ZIP files. StudioLauncher asks for explicit confir
 | OBS for Linux | Flatpak verifies Flathub's signed OSTree commits |
 | Plugins (ZIP) | HTTPS only; SHA-256 from the catalog is mandatory. The catalog generator downloads each artifact once, records its digest and verifies its layout |
 | Plugins (Flatpak) | Verified by Flatpak |
-| Plugin catalog | HTTPS from GitHub Pages; changes reach users only through reviewed pull requests |
+| Plugin catalog | embedded in the program; a newer revision is read over HTTPS from the project repository on GitHub. Its artifacts carry the same mandatory checksums |
+| Software renderer (Windows) | Mesa from mesa-dist-win is downloaded by the build workflow, verified against a pinned SHA-256 and embedded into the program |
 
 Archives are extracted with protection against path traversal ("zip slip") and size limits; symbolic links in archives are ignored.
 

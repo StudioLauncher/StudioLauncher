@@ -72,6 +72,7 @@ plugins:
             Data directory: Datenverzeichnis
             Command line: Kommandozeile
             Profile file format: Dateiformat der Profile
+            Backup file format: Dateiformat der Sicherung
             Plugin catalog: Plugin-Katalog
             Security: Sicherheit
             Development: Entwicklung
@@ -97,6 +98,7 @@ nav:
       - Data directory: reference/data-directory.md
       - Command line: reference/command-line.md
       - Profile file format: reference/bundle-format.md
+      - Backup file format: reference/backup-format.md
       - Plugin catalog: reference/catalog.md
   - Security: security.md
   - Development:

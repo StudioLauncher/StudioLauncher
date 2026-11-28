@@ -35,6 +35,10 @@ type State struct {
 
 	LastReleaseCheck time.Time `json:"last_release_check,omitzero"`
 
+	// IntegrationDismissed is the executable for which moving the desktop
+	// integration was declined; the question is not repeated for it.
+	IntegrationDismissed string `json:"integration_dismissed,omitempty"`
+
 	// Rendering selects the graphics path of the launcher window on
 	// Windows: RenderingAuto, RenderingSoftware or RenderingHardware.
 	Rendering string `json:"rendering,omitempty"`

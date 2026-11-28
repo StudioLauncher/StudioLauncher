@@ -45,15 +45,7 @@ func (a *App) headerBar(full bool) fyne.CanvasObject {
 	settings.Importance = widget.LowImportance
 	var help *widget.Button
 	help = widget.NewButtonWithIcon(T("menu.help", "Help"), theme.HelpIcon(), func() {
-		menu := fyne.NewMenu("",
-			fyne.NewMenuItem(T("menu.docs", "Documentation"), func() { a.openURL(docsURL) }),
-			fyne.NewMenuItem(T("menu.issue", "Report a problem"), func() { a.openURL(issuesURL) }),
-			fyne.NewMenuItemSeparator(),
-			fyne.NewMenuItem(T("menu.datadir", "Open data folder"), func() { a.openPath(a.svc.Layout.Root) }),
-			fyne.NewMenuItem(T("menu.log", "Open log file"), func() { a.openPath(logging.Path(a.svc.Layout.Logs())) }),
-			fyne.NewMenuItemSeparator(),
-			fyne.NewMenuItem(T("about.title", "About StudioLauncher"), a.showAbout),
-		)
+		menu := a.helpMenu()
 		widget.ShowPopUpMenuAtRelativePosition(menu, a.win.Canvas(), fyne.NewPos(0, help.Size().Height), help)
 	})
 	help.Importance = widget.LowImportance
@@ -62,6 +54,21 @@ func (a *App) headerBar(full bool) fyne.CanvasObject {
 	return container.NewVBox(
 		container.NewBorder(nil, nil, container.NewPadded(title), container.NewHBox(actions...)),
 		widget.NewSeparator(),
+	)
+}
+
+// helpMenu is the drop-down menu behind the help button.
+func (a *App) helpMenu() *fyne.Menu {
+	return fyne.NewMenu("",
+		fyne.NewMenuItem(T("menu.docs", "Documentation"), func() { a.openURL(docsURL) }),
+		fyne.NewMenuItem(T("menu.issue", "Report a problem"), func() { a.openURL(issuesURL) }),
+		fyne.NewMenuItemSeparator(),
+		fyne.NewMenuItem(T("menu.integration", "Add to start menu / desktop..."), a.showIntegrationDialog),
+		fyne.NewMenuItemSeparator(),
+		fyne.NewMenuItem(T("menu.datadir", "Open data folder"), func() { a.openPath(a.svc.Layout.Root) }),
+		fyne.NewMenuItem(T("menu.log", "Open log file"), func() { a.openPath(logging.Path(a.svc.Layout.Logs())) }),
+		fyne.NewMenuItemSeparator(),
+		fyne.NewMenuItem(T("about.title", "About StudioLauncher"), a.showAbout),
 	)
 }
 

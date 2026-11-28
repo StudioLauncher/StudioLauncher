@@ -33,6 +33,7 @@ internal/
   launch               application service used by the UI (start, catalog, maintenance)
   state                launcher settings and selections
   softgl               Windows software OpenGL fallback (embedded Mesa, relaunch)
+  integration          start menu, desktop shortcut, Windows app list entry
   logging, instance, buildinfo
   ui                   Fyne user interface
 tools/

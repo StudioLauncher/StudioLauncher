@@ -23,10 +23,23 @@ tar -xzf StudioLauncher-<version>-linux-x86_64.tar.gz
 
 The binary requires an X11 or XWayland session and OpenGL, which every desktop installation provides.
 
+## Start menu and desktop
+
+**Help → Add to start menu / desktop...** (top right) registers StudioLauncher with the system:
+
+| | Windows | Linux |
+|---|---|---|
+| Start menu or application list | shortcut in the user's start menu | `~/.local/share/applications/io.github.studiolauncher.desktop` |
+| List of installed apps | entry under *Settings → Apps*; **Uninstall** only removes the entries | – |
+| Desktop (optional) | shortcut on the desktop | launcher in the desktop folder |
+
+The entries point to the program file StudioLauncher was started from; no administrator rights are required. When a new version is downloaded and started from its new location, StudioLauncher offers to move the entries to that file. If the new version replaces the old file (same file name), the entries are updated without asking.
+
 ## Portable use (USB stick)
 
 Create an empty file named `studiolauncher.portable` next to the executable. StudioLauncher then stores all data in a folder `StudioLauncherData` next to the executable instead of the user profile. Media paths are adjusted automatically when the drive letter changes.
 
 ## Removing StudioLauncher
 
-Delete the executable and the data folder (see [data directory](../reference/data-directory.md)). Nothing else is written to the system by StudioLauncher.
+1. If StudioLauncher was registered with the system: on Windows *Settings → Apps → Installed apps → StudioLauncher → Uninstall*, on Linux **Help → Add to start menu / desktop... → Remove entries**.
+2. Delete the program file and the data folder (see [data directory](../reference/data-directory.md)). StudioLauncher writes nothing else to the system.

@@ -104,6 +104,7 @@ func Run(svc *launch.Service, backendErr error) {
 
 	a.win.Show()
 	go a.backgroundRefresh()
+	go a.checkIntegration()
 	fyne.CurrentApp().Lifecycle().SetOnStarted(func() { a.offerStaleGuestCleanup() })
 	fa.Run()
 }

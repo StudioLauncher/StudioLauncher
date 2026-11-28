@@ -2,7 +2,7 @@
 //
 // Usage:
 //
-//	studiolauncher [--data-dir DIR] [--debug] [--version]
+//	studiolauncher [--data-dir DIR] [--debug] [--version] [--unregister [--quiet]]
 //
 // Without flags the data directory is resolved as described in package
 // appdir. Exit codes: 0 on normal exit, 1 on startup errors, 2 when another
@@ -21,6 +21,7 @@ import (
 	"github.com/StudioLauncher/StudioLauncher/internal/appdir"
 	"github.com/StudioLauncher/StudioLauncher/internal/buildinfo"
 	"github.com/StudioLauncher/StudioLauncher/internal/instance"
+	"github.com/StudioLauncher/StudioLauncher/internal/integration"
 	"github.com/StudioLauncher/StudioLauncher/internal/launch"
 	"github.com/StudioLauncher/StudioLauncher/internal/logging"
 	"github.com/StudioLauncher/StudioLauncher/internal/softgl"
@@ -36,11 +37,16 @@ func run() int {
 	dataDir := flag.String("data-dir", "", "directory for all launcher data (overrides "+appdir.EnvHome+")")
 	debug := flag.Bool("debug", false, "write debug messages to the log file")
 	showVersion := flag.Bool("version", false, "print the version and exit")
+	unregister := flag.Bool("unregister", false, "remove start menu entries and shortcuts, then exit")
+	quiet := flag.Bool("quiet", false, "with --unregister: show no message")
 	flag.Parse()
 
 	if *showVersion {
 		fmt.Printf("%s %s %s %s\n", buildinfo.AppName, buildinfo.Version, buildinfo.ShortCommit(), buildinfo.Date)
 		return 0
+	}
+	if *unregister {
+		return runUnregister(*quiet)
 	}
 
 	layout, err := appdir.Resolve(*dataDir)
@@ -120,6 +126,29 @@ func run() int {
 	}
 	ui.Run(svc, backendErr)
 	slog.Info("exiting")
+	return 0
+}
+
+// runUnregister removes the desktop integration. It is what "Uninstall" in
+// the Windows list of installed apps runs; the executable and the data
+// folder are kept, which the message points out.
+func runUnregister(quiet bool) int {
+	exe, _ := appdir.ExecutablePath()
+	err := integration.Unregister()
+	if quiet {
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 1
+		}
+		return 0
+	}
+	if err != nil {
+		showAlert(buildinfo.AppName, "Die Verknüpfungen konnten nicht vollständig entfernt werden.\n"+
+			"The shortcuts could not be removed completely.\n\n"+err.Error())
+		return 1
+	}
+	showInfo(buildinfo.AppName, "StudioLauncher wurde aus Startmenü und Apps-Liste entfernt. Programmdatei und Daten bleiben erhalten:\n"+
+		"StudioLauncher was removed from the start menu and the list of apps. The program file and data are kept:\n\n"+exe)
 	return 0
 }
 

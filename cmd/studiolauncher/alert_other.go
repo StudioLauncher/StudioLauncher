@@ -12,3 +12,8 @@ import (
 func showAlert(title, text string) {
 	fmt.Fprintf(os.Stderr, "%s\n\n%s\n", title, text)
 }
+
+// showInfo prints the message.
+func showInfo(title, text string) {
+	fmt.Fprintf(os.Stdout, "%s\n\n%s\n", title, text)
+}

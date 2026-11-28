@@ -23,10 +23,23 @@ tar -xzf StudioLauncher-<version>-linux-x86_64.tar.gz
 
 Das Programm benötigt eine X11- oder XWayland-Sitzung und OpenGL, was jede Desktop-Installation mitbringt.
 
+## Ins Startmenü und auf den Desktop
+
+**Hilfe → Ins Startmenü / auf den Desktop …** (oben rechts) trägt StudioLauncher in das System ein:
+
+| | Windows | Linux |
+|---|---|---|
+| Startmenü bzw. Anwendungsliste | Verknüpfung im Startmenü des Benutzers | `~/.local/share/applications/io.github.studiolauncher.desktop` |
+| Liste der installierten Apps | Eintrag unter *Einstellungen → Apps*; **Deinstallieren** entfernt nur die Einträge | – |
+| Desktop (optional) | Verknüpfung auf dem Desktop | Starter im Desktop-Ordner |
+
+Die Einträge verweisen auf die Programmdatei, aus der StudioLauncher gestartet wurde; Administratorrechte sind nicht nötig. Wird eine neue Version heruntergeladen und von ihrem neuen Ort aus gestartet, bietet StudioLauncher an, die Einträge auf diese Datei umzustellen. Liegt die neue Version am alten Ort (gleicher Dateiname), werden die Einträge ohne Nachfrage aktualisiert.
+
 ## Portable Nutzung (USB-Stick)
 
 Neben der ausführbaren Datei eine leere Datei `studiolauncher.portable` anlegen. StudioLauncher speichert dann alle Daten im Ordner `StudioLauncherData` neben dem Programm statt im Benutzerprofil. Medienpfade werden automatisch angepasst, wenn sich der Laufwerksbuchstabe ändert.
 
 ## StudioLauncher entfernen
 
-Programmdatei und Datenordner löschen (siehe [Datenverzeichnis](../reference/data-directory.md)). StudioLauncher schreibt sonst nichts ins System.
+1. Falls StudioLauncher ins System eingetragen wurde: unter Windows *Einstellungen → Apps → Installierte Apps → StudioLauncher → Deinstallieren*, unter Linux **Hilfe → Ins Startmenü / auf den Desktop … → Einträge entfernen**.
+2. Programmdatei und Datenordner löschen (siehe [Datenverzeichnis](../reference/data-directory.md)). StudioLauncher schreibt sonst nichts ins System.

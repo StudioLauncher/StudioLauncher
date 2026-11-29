@@ -6,6 +6,12 @@
 // order the numeric suffix is split into its own identifier ("beta.5") before
 // the value is handed to github.com/Masterminds/semver, which then compares
 // it numerically. The original spelling is kept for display.
+//
+// Builds from other GitHub repositories than the official one carry the
+// repository after a "+", for example "33.0.3+someone/obs-studio". The
+// repository is part of the identity (String, Equal) but not of the order
+// (Compare, Less) and not of compatibility checks (Core, InRange), so such a
+// build counts as the OBS version it is based on.
 package obsver
 
 import (
@@ -22,13 +28,40 @@ import (
 type Version struct {
 	sv  *semver.Version
 	raw string
+	src string // repository of a custom build, "owner/name"
 }
+
+// sourcePattern matches a GitHub repository "owner/name".
+var sourcePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+$`)
+
+// ValidSource reports whether s is a repository name usable as source.
+func ValidSource(s string) bool { return sourcePattern.MatchString(s) && !strings.Contains(s, "..") }
 
 var preSplit = regexp.MustCompile(`^([A-Za-z]+)(\d+)$`)
 
-// Parse parses s. A leading "v" is accepted and dropped.
+// Parse parses s. A leading "v" is accepted and dropped. A source
+// repository follows after "+".
 func Parse(s string) (Version, error) {
 	raw := strings.TrimPrefix(strings.TrimSpace(s), "v")
+	if raw == "" {
+		return Version{}, fmt.Errorf("empty version")
+	}
+	raw, src, hasSrc := strings.Cut(raw, "+")
+	if hasSrc && !ValidSource(src) {
+		return Version{}, fmt.Errorf("parse version %q: invalid source %q", s, src)
+	}
+	v, err := parseCore(raw)
+	if err != nil {
+		return Version{}, fmt.Errorf("parse version %q: %w", s, err)
+	}
+	if hasSrc {
+		v = v.WithSource(src)
+	}
+	return v, nil
+}
+
+// parseCore parses a version without source.
+func parseCore(raw string) (Version, error) {
 	if raw == "" {
 		return Version{}, fmt.Errorf("empty version")
 	}
@@ -48,11 +81,40 @@ func Parse(s string) (Version, error) {
 		// component; the lenient parser accepts those.
 		sv, err = semver.NewVersion(norm)
 		if err != nil {
-			return Version{}, fmt.Errorf("parse version %q: %w", s, err)
+			return Version{}, err
 		}
 	}
 	return Version{sv: sv, raw: raw}, nil
 }
+
+// WithSource returns v as a build from the repository src ("owner/name").
+// An empty src returns the official build.
+func (v Version) WithSource(src string) Version {
+	v.src = src
+	return v
+}
+
+// Source returns the repository of a custom build, or "" for the official
+// build.
+func (v Version) Source() string { return v.src }
+
+// Official returns v without source.
+func (v Version) Official() Version {
+	v.src = ""
+	return v
+}
+
+// Display returns the version for the user: the number, followed by the
+// repository of a custom build in parentheses.
+func (v Version) Display() string {
+	if v.src == "" {
+		return v.raw
+	}
+	return v.raw + " (" + v.src + ")"
+}
+
+// PathName returns String in a form usable as file name.
+func (v Version) PathName() string { return strings.ReplaceAll(v.String(), "/", "_") }
 
 // MustParse is like Parse but panics on error. It is intended for constants
 // in code and tests.
@@ -67,8 +129,14 @@ func MustParse(s string) Version {
 // IsZero reports whether v is the zero value.
 func (v Version) IsZero() bool { return v.sv == nil }
 
-// String returns the version as published by OBS, without a leading "v".
-func (v Version) String() string { return v.raw }
+// String returns the version as published by OBS, without a leading "v",
+// followed by "+" and the source of a custom build.
+func (v Version) String() string {
+	if v.src == "" {
+		return v.raw
+	}
+	return v.raw + "+" + v.src
+}
 
 // Major returns the major component.
 func (v Version) Major() uint64 {
@@ -82,7 +150,7 @@ func (v Version) Major() uint64 {
 func (v Version) Prerelease() bool { return v.sv != nil && v.sv.Prerelease() != "" }
 
 // Compare returns -1, 0 or +1 depending on whether v is lower than, equal to
-// or higher than o.
+// or higher than o. The source is ignored.
 func (v Version) Compare(o Version) int {
 	switch {
 	case v.sv == nil && o.sv == nil:
@@ -95,8 +163,9 @@ func (v Version) Compare(o Version) int {
 	return v.sv.Compare(o.sv)
 }
 
-// Equal reports whether both versions denote the same release.
-func (v Version) Equal(o Version) bool { return v.Compare(o) == 0 }
+// Equal reports whether both versions denote the same release from the
+// same source.
+func (v Version) Equal(o Version) bool { return v.Compare(o) == 0 && v.src == o.src }
 
 // Less reports whether v sorts before o.
 func (v Version) Less(o Version) bool { return v.Compare(o) < 0 }
@@ -134,7 +203,7 @@ func (v Version) InRange(minV, maxV string) bool {
 func (v Version) AtLeast(s string) bool { return v.InRange(s, "") }
 
 // MarshalText implements encoding.TextMarshaler.
-func (v Version) MarshalText() ([]byte, error) { return []byte(v.raw), nil }
+func (v Version) MarshalText() ([]byte, error) { return []byte(v.String()), nil }
 
 // UnmarshalText implements encoding.TextUnmarshaler.
 func (v *Version) UnmarshalText(b []byte) error {

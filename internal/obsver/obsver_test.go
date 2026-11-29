@@ -73,3 +73,29 @@ func TestSortDesc(t *testing.T) {
 		t.Fatalf("unexpected order: %v", vs)
 	}
 }
+
+func TestSource(t *testing.T) {
+	v := MustParse("v33.0.3+someone/obs-studio")
+	if v.String() != "33.0.3+someone/obs-studio" || v.Source() != "someone/obs-studio" || v.Display() != "33.0.3 (someone/obs-studio)" {
+		t.Errorf("unexpected %q %q %q", v.String(), v.Source(), v.Display())
+	}
+	off := MustParse("33.0.3")
+	if v.Equal(off) || v.Compare(off) != 0 || !v.Official().Equal(off) {
+		t.Error("source must count for identity only")
+	}
+	if !v.InRange("33.0.0", "34.0.0") || v.Core().Source() != "" {
+		t.Error("compatibility must ignore the source")
+	}
+	if v.PathName() != "33.0.3+someone_obs-studio" {
+		t.Errorf("path name %q", v.PathName())
+	}
+	for _, bad := range []string{"33.0.3+", "33.0.3+noslash", "33.0.3+a/../b", "33.0.3+a/b/c"} {
+		if _, err := Parse(bad); err == nil {
+			t.Errorf("%q accepted", bad)
+		}
+	}
+	var back Version
+	if err := back.UnmarshalText([]byte(v.String())); err != nil || !back.Equal(v) {
+		t.Errorf("round trip: %v %v", back, err)
+	}
+}

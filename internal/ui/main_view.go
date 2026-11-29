@@ -280,7 +280,7 @@ func (v *mainView) refreshPin(p space.Profile) {
 		last = p.LastOBSVersion
 	}
 	if last != "" {
-		followLabel = Tf("main.obsversion.last", "Last start ({{.Version}})", map[string]any{"Version": last})
+		followLabel = Tf("main.obsversion.last", "Last start ({{.Version}})", map[string]any{"Version": displayVersion(last)})
 	}
 	v.pinMap = map[string]string{followLabel: ""}
 	opts := []string{followLabel}
@@ -290,10 +290,11 @@ func (v *mainView) refreshPin(p space.Profile) {
 	wantInstalled := false
 	for _, inst := range a.installed {
 		ver := inst.Version.String()
-		v.pinMap[ver] = ver
-		opts = append(opts, ver)
+		label := inst.Version.Display()
+		v.pinMap[label] = ver
+		opts = append(opts, label)
 		if ver == p.OBSVersion {
-			selected = ver
+			selected = label
 			installed = true
 		}
 		if ver == want {
@@ -301,7 +302,7 @@ func (v *mainView) refreshPin(p space.Profile) {
 		}
 	}
 	if p.OBSVersion != "" && !installed {
-		label := Tf("main.obsversion.missing", "{{.Version}} (not installed)", map[string]any{"Version": p.OBSVersion})
+		label := Tf("main.obsversion.missing", "{{.Version}} (not installed)", map[string]any{"Version": displayVersion(p.OBSVersion)})
 		v.pinMap[label] = p.OBSVersion
 		opts = append(opts, label)
 		selected = label
@@ -657,7 +658,7 @@ func (v *mainView) refreshVersions() {
 	installed := map[string]bool{}
 	for i := range a.installed {
 		inst := a.installed[i]
-		label := inst.Version.String()
+		label := inst.Version.Display()
 		if inst.Version.Prerelease() {
 			label += " (" + T("version.beta", "pre-release") + ")"
 		}
@@ -666,7 +667,7 @@ func (v *mainView) refreshVersions() {
 		opts = append(opts, label)
 	}
 	if v.pending != "" {
-		label := Tf("version.pending", "{{.Version}} (will be downloaded)", map[string]any{"Version": v.pending})
+		label := Tf("version.pending", "{{.Version}} (will be downloaded)", map[string]any{"Version": displayVersion(v.pending)})
 		v.versionMap[label] = versionChoice{pending: true}
 		opts = append([]string{label}, opts...)
 	}
@@ -676,7 +677,7 @@ func (v *mainView) refreshVersions() {
 		if installed[av.Version.String()] || av.Version.String() == v.pending {
 			continue
 		}
-		label := Tf("version.download", "{{.Version}} - download", map[string]any{"Version": av.Version.String()})
+		label := Tf("version.download", "{{.Version}} - download", map[string]any{"Version": av.Version.Display()})
 		if av.Unavailable {
 			label = versionLabel(av)
 			disabled[label] = true
@@ -718,7 +719,7 @@ func (v *mainView) onVersionSelected(label string) {
 	av := *c.available
 	v.refreshVersions() // revert the visible selection until installed
 	a.showQuestion(T("version.install.title", "Download OBS Studio"),
-		Tf("version.install.msg", "OBS Studio {{.Version}} is not installed yet. Download it now?", map[string]any{"Version": av.Version.String()}),
+		Tf("version.install.msg", "OBS Studio {{.Version}} is not installed yet. Download it now?", map[string]any{"Version": av.Version.Display()}),
 		func(ok bool) {
 			if ok {
 				a.installVersion(av, nil)

@@ -35,4 +35,5 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 - Importing a profile or restoring a backup right from the welcome screen; the OBS version of the profile is downloaded automatically.
 - Windows: check for the Microsoft Visual C++ Redistributable before starting OBS, with download and installation from Microsoft.
 - Long texts with paths in check boxes wrap instead of widening the window.
+- Custom OBS builds from additional GitHub repositories (Settings, advanced), shown with the repository after the version; repository format documented in the reference.
 - CI: pushes only run checks (lint, tests, Windows cross-compilation on Linux); development builds are started manually, releases test and build in parallel.

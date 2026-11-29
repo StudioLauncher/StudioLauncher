@@ -42,7 +42,7 @@ func (a *App) updateCandidate() (obsruntime.Available, bool) {
 // implements "new version is preselected after an upgrade".
 func (a *App) installVersion(av obsruntime.Available, then func(obsruntime.Installed)) {
 	pd := newProgressDialog(a.win,
-		Tf("install.title", "Installing OBS Studio {{.Version}}", map[string]any{"Version": av.Version.String()}),
+		Tf("install.title", "Installing OBS Studio {{.Version}}", map[string]any{"Version": av.Version.Display()}),
 		T("install.starting", "Preparing..."))
 	go func() {
 		inst, err := a.svc.Runtimes.Install(pd.Context(), av, func(stage string, done, total int64) {
@@ -59,7 +59,7 @@ func (a *App) installVersion(av obsruntime.Available, then func(obsruntime.Insta
 		fyne.Do(func() {
 			if errors.Is(err, obsruntime.ErrNotOnFlathub) {
 				a.showInfo(T("install.failed", "Installation failed"),
-					Tf("install.notonflathub", "OBS Studio {{.Version}} is no longer offered on Flathub. Please choose a newer version.", map[string]any{"Version": av.Version.String()}))
+					Tf("install.notonflathub", "OBS Studio {{.Version}} is no longer offered on Flathub. Please choose a newer version.", map[string]any{"Version": av.Version.Display()}))
 				return
 			}
 			if err != nil {
@@ -125,7 +125,7 @@ func (a *App) showCleanupDialog() {
 		widget.NewLabelWithStyle(T("cleanup.size", "Size"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
 	)
 	for _, inst := range a.installed {
-		label := inst.Version.String()
+		label := inst.Version.Display()
 		if inst.Version.String() == a.st.SelectedVersion {
 			label += " (" + T("cleanup.selected", "selected") + ")"
 		}
@@ -156,11 +156,12 @@ func (a *App) showCleanupDialog() {
 				return
 			}
 			var chosen []obsruntime.Installed
-			var names []string
+			var names, ids []string
 			for _, r := range rows {
 				if r.check.Checked {
 					chosen = append(chosen, r.inst)
-					names = append(names, r.inst.Version.String())
+					names = append(names, r.inst.Version.Display())
+					ids = append(ids, r.inst.Version.String())
 				}
 			}
 			if len(chosen) == 0 {
@@ -168,7 +169,7 @@ func (a *App) showCleanupDialog() {
 			}
 			msg := Tf("cleanup.confirm.msg", "The following OBS versions will be deleted permanently: {{.List}}. This cannot be undone. Versions can be downloaded again later.",
 				map[string]any{"List": strings.Join(names, ", ")})
-			if pinned := a.profilesPinnedTo(names); len(pinned) > 0 {
+			if pinned := a.profilesPinnedTo(ids); len(pinned) > 0 {
 				msg += "\n\n" + Tf("cleanup.confirm.pinned", "These launch profiles start one of these versions: {{.Profiles}}. Starting them downloads the version again.",
 					map[string]any{"Profiles": strings.Join(pinned, ", ")})
 			}
@@ -226,7 +227,7 @@ func (a *App) removeVersions(list []obsruntime.Installed) {
 		var errs []string
 		for _, inst := range list {
 			if err := a.svc.Runtimes.Remove(context.Background(), inst.Version.String()); err != nil {
-				errs = append(errs, fmt.Sprintf("%s: %v", inst.Version, err))
+				errs = append(errs, fmt.Sprintf("%s: %v", inst.Version.Display(), err))
 			}
 		}
 		pd.Close()

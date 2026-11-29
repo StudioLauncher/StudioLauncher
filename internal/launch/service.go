@@ -94,7 +94,10 @@ func New(layout appdir.Layout) (*Service, error) {
 	if err != nil {
 		return s, err
 	}
-	s.Runtimes = &obsruntime.Manager{Backend: be, File: layout.VersionsFile()}
+	s.Runtimes = &obsruntime.Manager{
+		Backend: be, File: layout.VersionsFile(),
+		HTTP: &http.Client{Timeout: 30 * time.Second}, UserAgent: ua, CacheDir: layout.Cache(),
+	}
 	return s, nil
 }
 
@@ -245,6 +248,8 @@ func (s *Service) UpdateAvailable(ctx context.Context, includePrerelease bool) (
 	if !ok {
 		return obsruntime.Available{}, false, nil
 	}
+	// Updates are offered for the official builds only; custom builds
+	// are chosen deliberately in the version list.
 	av, err := s.Runtimes.Backend.Available(ctx, includePrerelease)
 	if len(av) == 0 {
 		return obsruntime.Available{}, false, err

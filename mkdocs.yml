@@ -74,6 +74,7 @@ plugins:
             Profile file format: Dateiformat der Profile
             Backup file format: Dateiformat der Sicherung
             Plugin catalog: Plugin-Katalog
+            Custom OBS builds: Eigene OBS-Builds
             Security: Sicherheit
             Development: Entwicklung
             Architecture: Architektur
@@ -100,6 +101,7 @@ nav:
       - Profile file format: reference/bundle-format.md
       - Backup file format: reference/backup-format.md
       - Plugin catalog: reference/catalog.md
+      - Custom OBS builds: reference/custom-builds.md
   - Security: security.md
   - Development:
       - Architecture: development/architecture.md

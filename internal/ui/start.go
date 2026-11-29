@@ -39,7 +39,7 @@ func (a *App) startSelected() {
 	if prof.OBSVersion != "" && prof.OBSVersion != inst.Version.String() {
 		a.showQuestion(T("start.title", "Start OBS"),
 			Tf("start.pinned", "The launch profile {{.Profile}} is set to OBS {{.Pinned}}. Start it with OBS {{.Selected}} anyway? OBS may then convert its settings for that version.",
-				map[string]any{"Profile": prof.Name, "Pinned": prof.OBSVersion, "Selected": inst.Version.String()}),
+				map[string]any{"Profile": prof.Name, "Pinned": displayVersion(prof.OBSVersion), "Selected": inst.Version.Display()}),
 			func(ok bool) {
 				if ok {
 					a.startProfile(prof, inst)
@@ -60,7 +60,7 @@ func (a *App) downloadAndStart(prof space.Profile, version string) {
 		}
 	}
 	msg := Tf("start.notavailable", "OBS {{.Version}}, which this launch profile is set to, cannot be downloaded. Choose another version at the bottom.",
-		map[string]any{"Version": version})
+		map[string]any{"Version": displayVersion(version)})
 	if len(a.available) == 0 {
 		msg = T("start.versionsmissing", "The list of OBS versions has not been loaded yet. Check the internet connection and try again.")
 	}
@@ -118,7 +118,7 @@ func (a *App) launchProfile(prof space.Profile, inst obsruntime.Installed) {
 			if len(sess.NotLoaded) > 0 {
 				notes = append(notes, Tf("start.notloaded",
 					"OBS did not load these custom plugins: {{.Plugins}}. They may not be compatible with OBS {{.OBS}}; the OBS log file names the reason.",
-					map[string]any{"Plugins": strings.Join(sess.NotLoaded, ", "), "OBS": inst.Version.String()}))
+					map[string]any{"Plugins": strings.Join(sess.NotLoaded, ", "), "OBS": inst.Version.Display()}))
 			}
 			if len(notes) > 0 {
 				a.showText(T("start.warnings", "Notes on the last start"), strings.Join(notes, "\n\n"), a.win)

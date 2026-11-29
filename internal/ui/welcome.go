@@ -11,6 +11,7 @@ import (
 	"github.com/StudioLauncher/StudioLauncher/internal/bundle"
 	"github.com/StudioLauncher/StudioLauncher/internal/launch"
 	"github.com/StudioLauncher/StudioLauncher/internal/obsruntime"
+	"github.com/StudioLauncher/StudioLauncher/internal/obsver"
 	"github.com/StudioLauncher/StudioLauncher/internal/space"
 	"github.com/StudioLauncher/StudioLauncher/internal/sysobs"
 )
@@ -93,7 +94,7 @@ func (w *welcomeState) importProfile() {
 		}
 		if len(a.available) == 0 {
 			w.status.SetText(Tf("welcome.import.waiting", "The profile was imported. OBS {{.Version}} is downloaded as soon as the list of versions has been loaded.",
-				map[string]any{"Version": w.want}))
+				map[string]any{"Version": displayVersion(w.want)}))
 			return
 		}
 		w.installWanted()
@@ -117,7 +118,7 @@ func (w *welcomeState) installWanted() {
 		return
 	}
 	w.status.SetText(Tf("welcome.import.unavailable", "The profile was imported. OBS {{.Version}}, which it was exported with, cannot be downloaded here; download another version above.",
-		map[string]any{"Version": want}))
+		map[string]any{"Version": displayVersion(want)}))
 }
 
 func (w *welcomeState) setAvailable(av []obsruntime.Available, err error) {
@@ -207,9 +208,18 @@ func (a *App) ensureDefaultProfile() {
 	a.saveProfiles()
 }
 
+// displayVersion returns a stored version identifier ("33.0.3" or
+// "33.0.3+owner/name") as shown to the user.
+func displayVersion(id string) string {
+	if v, err := obsver.Parse(id); err == nil {
+		return v.Display()
+	}
+	return id
+}
+
 // versionLabel is the text of a version in selection lists.
 func versionLabel(v obsruntime.Available) string {
-	label := v.Version.String()
+	label := v.Version.Display()
 	if v.Prerelease {
 		label += " (" + T("version.beta", "pre-release") + ")"
 	}

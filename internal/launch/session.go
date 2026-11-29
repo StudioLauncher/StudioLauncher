@@ -81,7 +81,7 @@ func (s *Service) resolvePlugins(ctx context.Context, prof space.Profile, inst o
 			}
 			c, ok := entry.Best(platform, inst.Version)
 			if !ok {
-				warnings = append(warnings, notice("notice.plugin.noflatpak", "{{.Plugin}} is not available as Flatpak extension for OBS {{.OBS}}.", map[string]any{"Plugin": entry.Name, "OBS": inst.Version.String()}))
+				warnings = append(warnings, notice("notice.plugin.noflatpak", "{{.Plugin}} is not available as Flatpak extension for OBS {{.OBS}}.", map[string]any{"Plugin": entry.Name, "OBS": inst.Version.Display()}))
 				continue
 			}
 			req.FlatpakPlugins = append(req.FlatpakPlugins, obsruntime.FlatpakPlugin{Module: entry.Module, Ref: c.Artifact.FlatpakRef})
@@ -130,7 +130,7 @@ func (s *Service) resolvePlugins(ctx context.Context, prof space.Profile, inst o
 			continue
 		}
 		if known, loaded := c.Result(inst.Version); known && !loaded {
-			warnings = append(warnings, notice("notice.custom.failed", "OBS {{.OBS}} did not load the custom plugin {{.Plugin}} last time. It is loaded again; check the OBS log if it is still missing.", map[string]any{"Plugin": c.Name, "OBS": inst.Version.String()}))
+			warnings = append(warnings, notice("notice.custom.failed", "OBS {{.OBS}} did not load the custom plugin {{.Plugin}} last time. It is loaded again; check the OBS log if it is still missing.", map[string]any{"Plugin": c.Name, "OBS": inst.Version.Display()}))
 		}
 		for _, m := range mods {
 			if modules[m.Module] {

@@ -17,6 +17,7 @@ import (
 	"github.com/StudioLauncher/StudioLauncher/internal/elevate"
 	"github.com/StudioLauncher/StudioLauncher/internal/logging"
 	"github.com/StudioLauncher/StudioLauncher/internal/obsplugin"
+	"github.com/StudioLauncher/StudioLauncher/internal/obsruntime"
 	"github.com/StudioLauncher/StudioLauncher/internal/softgl"
 	"github.com/StudioLauncher/StudioLauncher/internal/state"
 )
@@ -125,6 +126,22 @@ func (a *App) showSettings() {
 		content.Add(rendering.box)
 		content.Add(widget.NewSeparator())
 	}
+	// Custom OBS builds are for advanced users; the section starts
+	// collapsed unless sources are configured.
+	sources := widget.NewMultiLineEntry()
+	sources.SetPlaceHolder("someone/obs-studio\nhttps://github.com/someone/obs-studio")
+	sources.SetText(strings.Join(a.st.OBSSources, "\n"))
+	sources.SetMinRowsVisible(3)
+	sourcesHelp := widget.NewLabel(T("settings.obssources.help",
+		"GitHub repositories that publish their own OBS builds, one per line (owner/name or address). Their versions appear in the version lists with the repository in parentheses. "+
+			"Only add builds you trust: they run with the same rights as OBS. The format a repository needs is described in the documentation (Reference, Custom OBS builds)."))
+	sourcesHelp.Wrapping = fyne.TextWrapWord
+	var advanced *widget.Accordion
+	if a.svc.Runtimes != nil {
+		item := widget.NewAccordionItem(T("settings.obssources", "Advanced: further OBS sources"), container.NewVBox(sourcesHelp, sources))
+		item.Open = len(a.st.OBSSources) > 0
+		advanced = widget.NewAccordion(item)
+	}
 	content.Add(container.NewVBox(
 		widget.NewLabelWithStyle(T("settings.catalogs", "Plugin catalogs"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
 		online, catHelp, catalogs,
@@ -134,6 +151,10 @@ func (a *App) showSettings() {
 			widget.NewButtonWithIcon(T("main.assets.open", "Open folder"), theme.FolderOpenIcon(), func() { a.openPath(a.svc.Layout.Root) }),
 			dataDir),
 	))
+	if advanced != nil {
+		content.Add(widget.NewSeparator())
+		content.Add(advanced)
+	}
 	d := dialog.NewCustomConfirm(T("settings.title", "Settings"), T("common.save", "Save"), T("common.cancel", "Cancel"), scrollable(content),
 		func(ok bool) {
 			if !ok {
@@ -148,6 +169,16 @@ func (a *App) showSettings() {
 				}
 			}
 			a.st.ExtraCatalogs = urls
+			repos, invalid := parseSources(sources.Text)
+			changedSources := strings.Join(repos, "\n") != strings.Join(a.st.OBSSources, "\n")
+			a.st.OBSSources = repos
+			if a.svc.Runtimes != nil {
+				a.svc.Runtimes.SetSources(repos)
+			}
+			if len(invalid) > 0 {
+				a.showInfo(T("settings.title", "Settings"), Tf("settings.obssources.invalid",
+					"These lines are not GitHub repositories and were not saved: {{.Lines}}", map[string]any{"Lines": strings.Join(invalid, ", ")}))
+			}
 			a.st.OfflineCatalog = !online.Checked
 			a.st.NoOBSModule = !obsModule.Checked
 			a.st.NoOBSAdmin = !obsAdmin.Checked
@@ -161,13 +192,35 @@ func (a *App) showSettings() {
 				defer cancel()
 				_ = a.svc.RefreshCatalog(ctx, urls, online.Checked)
 				fyne.Do(func() { a.view.refreshPlugins() })
-				if changedPre {
+				if changedPre || changedSources {
 					a.refreshAvailable(ctx)
 				}
 			}()
 		}, a.win)
 	a.fit(d, 560, 520)
 	d.Show()
+}
+
+// parseSources splits the custom OBS sources entered in the settings into
+// repositories ("owner/name") and lines that are none. Duplicates are
+// dropped.
+func parseSources(text string) (repos, invalid []string) {
+	seen := map[string]bool{}
+	for _, l := range strings.Split(text, "\n") {
+		if l = strings.TrimSpace(l); l == "" {
+			continue
+		}
+		r, err := obsruntime.NormalizeSource(l)
+		if err != nil {
+			invalid = append(invalid, l)
+			continue
+		}
+		if !seen[strings.ToLower(r)] {
+			seen[strings.ToLower(r)] = true
+			repos = append(repos, r)
+		}
+	}
+	return repos, invalid
 }
 
 // renderingChoice is the rendering section of the settings dialog.

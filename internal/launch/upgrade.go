@@ -11,7 +11,7 @@ import (
 // BackupName returns the name of the launch profile, OBS profile or scene
 // collection copy that keeps the settings used with OBS version last.
 func BackupName(name string, last obsver.Version) string {
-	return name + "-Backup-OBS-" + last.String()
+	return name + "-Backup-OBS-" + last.Display()
 }
 
 // lastVersion returns the OBS version prof was last started with. Profiles
@@ -58,7 +58,7 @@ func backupProfileBeforeUpgrade(sp *space.Space, prof space.Profile, v obsver.Ve
 		slog.Warn("could not keep the previous profile settings", "profile", prof.Name, "from", last.String(), "err", err)
 		return []Notice{notice("notice.upgrade.backupfailed",
 			"The settings of {{.Profile}} for OBS {{.Old}} could not be kept as a separate launch profile; a snapshot is in the backups folder.",
-			map[string]any{"Profile": prof.Name, "Old": last.String()})}
+			map[string]any{"Profile": prof.Name, "Old": last.Display()})}
 	}
 
 	root := sp.OBS()
@@ -94,5 +94,5 @@ func backupProfileBeforeUpgrade(sp *space.Space, prof space.Profile, v obsver.Ve
 	slog.Info("previous profile settings kept", "profile", prof.Name, "backup", name)
 	return []Notice{notice("notice.upgrade.backup",
 		"OBS {{.New}} is started for the first time with {{.Profile}}. The previous settings are kept in the launch profile {{.Backup}}, which starts OBS {{.Old}}.",
-		map[string]any{"Profile": prof.Name, "Backup": name, "New": v.String(), "Old": last.String()})}
+		map[string]any{"Profile": prof.Name, "Backup": name, "New": v.Display(), "Old": last.Display()})}
 }

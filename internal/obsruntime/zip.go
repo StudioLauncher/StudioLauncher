@@ -84,6 +84,38 @@ func PickAsset(rel ghrelease.Release, arch string) (ghrelease.Asset, bool) {
 	return ghrelease.Asset{}, false
 }
 
+// customAssetPattern matches the portable archive of a custom build when it
+// is not named like the official one.
+func customAssetPattern(arch string) *regexp.Regexp {
+	return regexp.MustCompile(`(?i)windows.*` + arch + `.*\.zip$`)
+}
+
+// customAvailable implements customBuilds: the release needs a ZIP archive
+// for the architecture, named like the official one or containing
+// "windows" and the architecture, with a published SHA-256 digest.
+func (b *ZipBackend) customAvailable(rel ghrelease.Release, v obsver.Version) (Available, bool) {
+	a, ok := PickAsset(rel, b.Arch)
+	if !ok {
+		re := customAssetPattern(b.Arch)
+		for _, x := range rel.Assets {
+			n := strings.ToLower(x.Name)
+			if re.MatchString(x.Name) && !strings.Contains(n, "pdb") && !strings.Contains(n, "symbols") && !strings.Contains(n, "installer") {
+				a, ok = x, true
+				break
+			}
+		}
+	}
+	if !ok {
+		return Available{}, false
+	}
+	sum := assetDigest(rel, a)
+	if sum == "" {
+		slog.Info("custom OBS build without SHA-256 digest skipped", "version", v.String(), "asset", a.Name)
+		return Available{}, false
+	}
+	return Available{Backend: b.Name(), Version: v, URL: a.URL, SHA256: sum, Size: a.Size}, true
+}
+
 // Available implements Backend.
 func (b *ZipBackend) Available(ctx context.Context, includePrerelease bool) ([]Available, error) {
 	rels, err := b.Releases.List(ctx, b.ReleaseMaxAge)
@@ -128,7 +160,7 @@ func (b *ZipBackend) Install(ctx context.Context, a Available, p Progress) (Inst
 	if a.SHA256 == "" {
 		slog.Warn("no checksum published for OBS archive; integrity relies on TLS only", "version", a.Version.String())
 	}
-	zipPath := filepath.Join(b.Downloads, fmt.Sprintf("OBS-Studio-%s-%s.zip", a.Version, b.Arch))
+	zipPath := filepath.Join(b.Downloads, fmt.Sprintf("OBS-Studio-%s-%s.zip", a.Version.PathName(), b.Arch))
 	if _, err := download.File(ctx, a.URL, zipPath, download.Options{
 		Client: b.HTTP, UserAgent: b.UserAgent, SHA256: a.SHA256,
 		Progress: func(done, total int64) { p("download", done, total) },
@@ -138,7 +170,7 @@ func (b *ZipBackend) Install(ctx context.Context, a Available, p Progress) (Inst
 	defer os.Remove(zipPath)
 
 	p("extract", 0, -1)
-	final := filepath.Join(b.Dir, a.Version.String())
+	final := filepath.Join(b.Dir, a.Version.PathName())
 	staging := final + ".partial"
 	if err := fsutil.RemoveTree(staging); err != nil {
 		return Installed{}, err
@@ -203,7 +235,7 @@ func (b *ZipBackend) removeDir(dir string) error {
 
 // Uninstall implements Backend.
 func (b *ZipBackend) Uninstall(_ context.Context, inst Installed) error {
-	dir := filepath.Join(b.Dir, inst.Version.String())
+	dir := filepath.Join(b.Dir, inst.Version.PathName())
 	rel, err := filepath.Rel(b.Dir, dir)
 	if err != nil || !filepath.IsLocal(rel) {
 		return fmt.Errorf("refusing to remove %s outside of %s", dir, b.Dir)
@@ -309,6 +341,13 @@ func cleanEnv() []string {
 	return out
 }
 
+// sortAvailable sorts newest first; for the same version the official
+// build comes first and custom builds follow by repository.
 func sortAvailable(a []Available) {
-	sort.SliceStable(a, func(i, j int) bool { return a[j].Version.Less(a[i].Version) })
+	sort.SliceStable(a, func(i, j int) bool {
+		if c := a[i].Version.Compare(a[j].Version); c != 0 {
+			return c > 0
+		}
+		return a[i].Version.Source() < a[j].Version.Source()
+	})
 }

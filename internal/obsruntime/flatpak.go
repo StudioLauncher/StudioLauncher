@@ -7,14 +7,17 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/StudioLauncher/StudioLauncher/internal/download"
 	"github.com/StudioLauncher/StudioLauncher/internal/fsutil"
 	"github.com/StudioLauncher/StudioLauncher/internal/ghrelease"
 	"github.com/StudioLauncher/StudioLauncher/internal/obsver"
@@ -70,6 +73,11 @@ type FlatpakBackend struct {
 	Releases *ghrelease.Client
 	// ReleaseMaxAge limits how often the release list is refreshed.
 	ReleaseMaxAge time.Duration
+	// Downloads, HTTP and UserAgent are used for Flatpak bundles of custom
+	// builds.
+	Downloads string
+	HTTP      *http.Client
+	UserAgent string
 
 	mu sync.Mutex
 }
@@ -350,7 +358,78 @@ func (b *FlatpakBackend) Available(ctx context.Context, includePrerelease bool) 
 var ErrNotOnFlathub = errors.New("this OBS version is not available on Flathub (anymore)")
 
 func (b *FlatpakBackend) installDir(v obsver.Version) string {
-	return filepath.Join(b.Dir, v.String())
+	return filepath.Join(b.Dir, v.PathName())
+}
+
+// bundlePattern matches a Flatpak bundle of a custom build. Bundles for
+// other architectures are recognised by their name and skipped.
+var (
+	bundlePattern       = regexp.MustCompile(`(?i)\.flatpak$`)
+	foreignArchitecture = regexp.MustCompile(`(?i)aarch64|arm64|i386|armv7`)
+)
+
+// customAvailable implements customBuilds: the release needs a Flatpak
+// bundle (flatpak build-bundle) of com.obsproject.Studio for x86_64 with a
+// published SHA-256 digest.
+func (b *FlatpakBackend) customAvailable(rel ghrelease.Release, v obsver.Version) (Available, bool) {
+	for _, a := range rel.Assets {
+		if !bundlePattern.MatchString(a.Name) || foreignArchitecture.MatchString(a.Name) {
+			continue
+		}
+		sum := assetDigest(rel, a)
+		if sum == "" {
+			slog.Info("custom OBS build without SHA-256 digest skipped", "version", v.String(), "asset", a.Name)
+			return Available{}, false
+		}
+		return Available{Backend: b.Name(), Version: v, URL: a.URL, SHA256: sum, Size: a.Size}, true
+	}
+	return Available{}, false
+}
+
+// installBundle installs the Flatpak bundle of a custom build into its own
+// installation. Flathub is added to the installation for the runtime the
+// bundle needs.
+func (b *FlatpakBackend) installBundle(ctx context.Context, a Available, p Progress) (Installed, error) {
+	dir := b.installDir(a.Version)
+	if err := fsutil.RemoveTree(dir); err != nil {
+		return Installed{}, err
+	}
+	file := filepath.Join(b.Downloads, "OBS-Studio-"+a.Version.PathName()+".flatpak")
+	if _, err := download.File(ctx, a.URL, file, download.Options{
+		Client: b.HTTP, UserAgent: b.UserAgent, SHA256: a.SHA256,
+		Progress: func(done, total int64) { p("download", done, total) },
+	}); err != nil {
+		return Installed{}, err
+	}
+	defer os.Remove(file)
+	p("flatpak", 0, -1)
+	fail := func(err error) (Installed, error) {
+		_ = fsutil.RemoveTree(dir)
+		return Installed{}, err
+	}
+	if err := b.ensureRemotes(ctx, dir, false); err != nil {
+		return fail(err)
+	}
+	if _, err := b.run(ctx, dir, "--user", "install", "--noninteractive", "-y", "--bundle", file); err != nil {
+		return fail(err)
+	}
+	out, err := b.run(ctx, dir, "--user", "info", FlatpakAppID)
+	if err != nil {
+		return fail(fmt.Errorf("the bundle does not contain %s: %w", FlatpakAppID, err))
+	}
+	info, _ := parseRemoteInfo(out)
+	branch := info["Branch"]
+	if branch == "" {
+		branch = flatpakStableBranch
+	}
+	if got := info["Version"]; got != "" && got != a.Version.Official().String() {
+		slog.Info("custom build reports another OBS version", "want", a.Version.String(), "got", got)
+	}
+	p("flatpak", 1, 1)
+	return Installed{
+		Backend: b.Name(), Version: a.Version, Path: dir, Branch: branch,
+		Commit: b.installedCommit(ctx, dir, FlatpakAppID+"//"+branch), InstalledAt: time.Now(),
+	}, nil
 }
 
 // installedVersion reads the OBS version of the deployed build. Unlike
@@ -377,6 +456,9 @@ func (b *FlatpakBackend) installedCommit(ctx context.Context, dir, ref string) s
 func (b *FlatpakBackend) Install(ctx context.Context, a Available, p Progress) (Installed, error) {
 	if p == nil {
 		p = func(string, int64, int64) {}
+	}
+	if a.Version.Source() != "" {
+		return b.installBundle(ctx, a, p)
 	}
 	p("flatpak", 0, -1)
 	if len(a.Candidates) == 0 {

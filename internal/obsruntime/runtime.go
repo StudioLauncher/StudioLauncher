@@ -20,6 +20,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"os/exec"
 	"sort"
 	"sync"
@@ -139,12 +140,21 @@ type Backend interface {
 	Prepare(ctx context.Context, inst Installed, req LaunchRequest) (*Prepared, error)
 }
 
-// Manager combines a backend with the registry of installed versions.
+// Manager combines a backend with the registry of installed versions and
+// the repositories of custom builds.
 type Manager struct {
 	Backend Backend
 	File    string
+	// HTTP, UserAgent and CacheDir are used for the release lists of
+	// custom build repositories (see SetSources).
+	HTTP      *http.Client
+	UserAgent string
+	CacheDir  string
+	// GitHubAPI overrides the GitHub API address (tests).
+	GitHubAPI string
 
-	mu sync.Mutex
+	mu      sync.Mutex
+	sources []string
 }
 
 type registry struct {

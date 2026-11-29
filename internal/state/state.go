@@ -42,6 +42,9 @@ type State struct {
 	// NoOBSAdmin starts OBS on Windows without administrator rights. By
 	// default OBS starts with them, so that it can raise its GPU priority.
 	NoOBSAdmin bool `json:"no_obs_admin,omitempty"`
+	// OBSSources are GitHub repositories ("owner/name") of custom OBS
+	// builds offered besides the official releases.
+	OBSSources []string `json:"obs_sources,omitempty"`
 
 	// NoOBSModule disables the StudioLauncher entry in the Tools menu of
 	// OBS (assets folder).

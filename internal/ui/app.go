@@ -129,6 +129,9 @@ func (a *App) start(svc *launch.Service, backendErr error, fresh bool) {
 	}
 	a.st = st
 	a.applyOBSModuleSetting()
+	if svc.Runtimes != nil {
+		svc.Runtimes.SetSources(st.OBSSources)
+	}
 	if !fresh && st.WindowWidth > 400 && st.WindowHeight > 300 {
 		a.win.Resize(fyne.NewSize(st.WindowWidth, st.WindowHeight))
 		a.win.CenterOnScreen()
@@ -296,7 +299,7 @@ func (a *App) backgroundRefresh() {
 }
 
 func (a *App) refreshAvailable(ctx context.Context) {
-	av, err := a.svc.Runtimes.Backend.Available(ctx, a.st.IncludePrereleases)
+	av, err := a.svc.Runtimes.Available(ctx, a.st.IncludePrereleases)
 	if err != nil {
 		slog.Info("version list incomplete", "err", err)
 	}

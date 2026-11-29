@@ -22,6 +22,10 @@ Older versions stay installed, so switching back is always possible. After an up
 
 Pre-releases (beta, release candidate) are only offered when enabled in **Settings** (top right).
 
+## Custom builds
+
+Advanced users can add GitHub repositories that publish their own OBS builds under **Settings → Advanced: further OBS sources**, one per line (`owner/name` or the GitHub address). Their versions appear in the version lists with the repository in parentheses, for example *33.0.3 (someone/obs-studio)*, and are installed next to the official build of the same version. Plugins are chosen as for the OBS version the build is based on; update notices only refer to official releases. Only add builds you trust. What a repository has to publish is described in [Custom OBS builds](../reference/custom-builds.md).
+
 ## Removing versions
 
 **Remove versions** at the top right lists installed versions with the date of last use and the disk space they occupy. Select the versions to remove and confirm twice; removal is permanent. If launch profiles are fixed to one of the selected versions, the confirmation names them; starting such a profile downloads its version again. Profiles, scene collections and assets are not affected, and removed versions can be downloaded again later.

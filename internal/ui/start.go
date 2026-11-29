@@ -23,13 +23,17 @@ func (a *App) startSelected() {
 	if !ok {
 		return
 	}
+	if strings.TrimSpace(prof.OBSProfile) == "" || strings.TrimSpace(prof.SceneCollection) == "" {
+		a.showInfo(T("start.title", "Start OBS"), T("start.incomplete", "Select an OBS profile and a scene collection first."))
+		return
+	}
+	if a.view != nil && a.view.pending != "" {
+		a.downloadAndStart(prof, a.view.pending)
+		return
+	}
 	inst, ok := a.svc.Runtimes.Get(a.st.SelectedVersion)
 	if !ok {
 		a.showInfo(T("start.title", "Start OBS"), T("start.noversion", "Select an installed OBS version first."))
-		return
-	}
-	if strings.TrimSpace(prof.OBSProfile) == "" || strings.TrimSpace(prof.SceneCollection) == "" {
-		a.showInfo(T("start.title", "Start OBS"), T("start.incomplete", "Select an OBS profile and a scene collection first."))
 		return
 	}
 	if prof.OBSVersion != "" && prof.OBSVersion != inst.Version.String() {
@@ -44,6 +48,23 @@ func (a *App) startSelected() {
 		return
 	}
 	a.startProfile(prof, inst)
+}
+
+// downloadAndStart installs the OBS version a launch profile is pinned to
+// and starts the profile with it.
+func (a *App) downloadAndStart(prof space.Profile, version string) {
+	for _, av := range a.available {
+		if av.Version.String() == version && !av.Unavailable {
+			a.installVersion(av, func(inst obsruntime.Installed) { a.startProfile(prof, inst) })
+			return
+		}
+	}
+	msg := Tf("start.notavailable", "OBS {{.Version}}, which this launch profile is set to, cannot be downloaded. Choose another version at the bottom.",
+		map[string]any{"Version": version})
+	if len(a.available) == 0 {
+		msg = T("start.versionsmissing", "The list of OBS versions has not been loaded yet. Check the internet connection and try again.")
+	}
+	a.showInfo(T("start.title", "Start OBS"), msg)
 }
 
 // startProfile starts OBS version inst with the launch profile prof.

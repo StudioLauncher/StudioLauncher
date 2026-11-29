@@ -40,11 +40,12 @@ type mainView struct {
 	nameEntry  *widget.Entry
 	obsProfile *dropDown
 	collection *dropDown
-	// pinSel pins the profile to an OBS version; pinHint explains a pinned
-	// version that is not installed.
-	pinSel  *dropDown
-	pinMap  map[string]string
-	pinHint *fyne.Container
+	// pinSel pins the profile to an OBS version.
+	pinSel *dropDown
+	pinMap map[string]string
+	// pending is the OBS version of the selected launch profile that is
+	// not installed; Start OBS downloads it first.
+	pending string
 	// syncedFor is the profile whose OBS version was last applied to the
 	// version selector at the bottom. The version is applied once when a
 	// profile is selected, so that a version chosen at the bottom
@@ -75,6 +76,7 @@ type mainView struct {
 type versionChoice struct {
 	installed *obsruntime.Installed
 	available *obsruntime.Available
+	pending   bool
 }
 
 func newMainView(a *App) *mainView {
@@ -137,7 +139,6 @@ func newMainView(a *App) *mainView {
 		v.syncedFor = ""
 		v.refreshEditor()
 	})
-	v.pinHint = container.NewVBox()
 	newProfileBtn := widget.NewButtonWithIcon("", theme.ContentAddIcon(), func() { v.createOBSItem(false) })
 	newCollectionBtn := widget.NewButtonWithIcon("", theme.ContentAddIcon(), func() { v.createOBSItem(true) })
 
@@ -145,7 +146,7 @@ func newMainView(a *App) *mainView {
 		widget.NewFormItem(T("main.name", "Name"), v.nameEntry),
 		widget.NewFormItem(T("main.obsprofile", "OBS profile"), container.NewBorder(nil, nil, nil, newProfileBtn, v.obsProfile.Object())),
 		widget.NewFormItem(T("main.collection", "Scene collection"), container.NewBorder(nil, nil, nil, newCollectionBtn, v.collection.Object())),
-		widget.NewFormItem(T("main.obsversion", "OBS version"), container.NewVBox(v.pinSel.Object(), v.pinHint)),
+		widget.NewFormItem(T("main.obsversion", "OBS version"), v.pinSel.Object()),
 	)
 
 	v.plugins = container.NewVBox()
@@ -310,35 +311,20 @@ func (v *mainView) refreshPin(p space.Profile) {
 
 	if v.syncedFor != p.ID {
 		v.syncedFor = p.ID
+		// A pinned version that is not installed is downloaded when OBS
+		// is started; a remembered version of a profile that is not
+		// pinned is not, because it may have been removed on purpose.
+		pending := ""
+		if p.OBSVersion != "" && !wantInstalled {
+			pending = p.OBSVersion
+		}
 		if wantInstalled && a.st.SelectedVersion != want {
 			a.st.SelectedVersion = want
 			a.saveState()
-			v.refreshVersions()
 		}
+		v.pending = pending
+		v.refreshVersions()
 	}
-
-	v.pinHint.Objects = nil
-	switch {
-	case p.OBSVersion == "", installed:
-	default:
-		hint := widget.NewLabel(Tf("main.obsversion.notinstalled",
-			"This profile starts OBS {{.Version}}, which is not installed. Download it or choose another version.",
-			map[string]any{"Version": p.OBSVersion}))
-		hint.Wrapping = fyne.TextWrapWord
-		v.pinHint.Add(hint)
-		for i := range a.available {
-			av := a.available[i]
-			if av.Version.String() == p.OBSVersion && !av.Unavailable {
-				v.pinHint.Add(container.NewHBox(widget.NewButtonWithIcon(
-					Tf("main.obsversion.download", "Download OBS {{.Version}}", map[string]any{"Version": p.OBSVersion}),
-					theme.DownloadIcon(), func() {
-						a.installVersion(av, func(obsruntime.Installed) { v.refreshEditor() })
-					})))
-				break
-			}
-		}
-	}
-	v.pinHint.Refresh()
 }
 
 func withValue(list []string, v string) []string {
@@ -679,10 +665,15 @@ func (v *mainView) refreshVersions() {
 		v.versionMap[label] = versionChoice{installed: &inst}
 		opts = append(opts, label)
 	}
+	if v.pending != "" {
+		label := Tf("version.pending", "{{.Version}} (will be downloaded)", map[string]any{"Version": v.pending})
+		v.versionMap[label] = versionChoice{pending: true}
+		opts = append([]string{label}, opts...)
+	}
 	disabled := map[string]bool{}
 	for i := range a.available {
 		av := a.available[i]
-		if installed[av.Version.String()] {
+		if installed[av.Version.String()] || av.Version.String() == v.pending {
 			continue
 		}
 		label := Tf("version.download", "{{.Version}} - download", map[string]any{"Version": av.Version.String()})
@@ -697,7 +688,7 @@ func (v *mainView) refreshVersions() {
 	v.versionSel.Disabled = disabled
 	v.versionSel.ClearSelected()
 	for label, c := range v.versionMap {
-		if c.installed != nil && c.installed.Version.String() == a.st.SelectedVersion {
+		if (v.pending != "" && c.pending) || (v.pending == "" && c.installed != nil && c.installed.Version.String() == a.st.SelectedVersion) {
 			v.versionSel.SetSelected(label)
 		}
 	}
@@ -713,6 +704,10 @@ func (v *mainView) onVersionSelected(label string) {
 	if !ok {
 		return
 	}
+	if c.pending {
+		return
+	}
+	v.pending = ""
 	if c.installed != nil {
 		a.st.SelectedVersion = c.installed.Version.String()
 		a.saveState()

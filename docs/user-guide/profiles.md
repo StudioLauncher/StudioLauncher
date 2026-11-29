@@ -12,7 +12,7 @@ A launch profile describes *what* is started:
 
 Several launch profiles can share an OBS profile or a scene collection. Deleting a launch profile keeps the OBS profile and scene collection.
 
-A profile with a fixed OBS version whose version is not installed shows a notice with a download button below *OBS version*. Starting such a profile with another version asks for confirmation first.
+If the fixed version of a profile is not installed, *OBS version* shows it as *not installed* and the version selector at the bottom as *(will be downloaded)*; **Start OBS** downloads it first and then starts the profile. Starting such a profile with another version asks for confirmation first.
 
 ## Creating OBS profiles and scene collections
 

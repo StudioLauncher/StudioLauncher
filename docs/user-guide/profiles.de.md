@@ -12,7 +12,7 @@ Ein Startprofil beschreibt, *was* gestartet wird:
 
 Mehrere Startprofile können dasselbe OBS-Profil oder dieselbe Szenensammlung nutzen. Beim Löschen eines Startprofils bleiben OBS-Profil und Szenensammlung erhalten.
 
-Ist bei einem Profil eine feste OBS-Version eingestellt, die nicht installiert ist, erscheint unter *OBS-Version* ein Hinweis mit einer Schaltfläche zum Herunterladen. Wird ein solches Profil mit einer anderen Version gestartet, fragt StudioLauncher vorher nach.
+Ist die feste OBS-Version eines Profils nicht installiert, zeigt *OBS-Version* sie als *nicht installiert* und die Versionsauswahl unten als *(wird heruntergeladen)*; **OBS starten** lädt sie zuerst herunter und startet dann das Profil. Wird ein solches Profil mit einer anderen Version gestartet, fragt StudioLauncher vorher nach.
 
 ## OBS-Profile und Szenensammlungen anlegen
 

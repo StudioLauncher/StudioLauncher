@@ -74,6 +74,9 @@ func (a *App) installVersion(av obsruntime.Available, then func(obsruntime.Insta
 			}
 			a.st.SelectedVersion = inst.Version.String()
 			a.saveState()
+			if a.view != nil && a.view.pending == inst.Version.String() {
+				a.view.pending = ""
+			}
 			a.reloadInstalled()
 			if newest {
 				a.followUpdate(inst.Version.String())
@@ -166,7 +169,7 @@ func (a *App) showCleanupDialog() {
 			msg := Tf("cleanup.confirm.msg", "The following OBS versions will be deleted permanently: {{.List}}. This cannot be undone. Versions can be downloaded again later.",
 				map[string]any{"List": strings.Join(names, ", ")})
 			if pinned := a.profilesPinnedTo(names); len(pinned) > 0 {
-				msg += "\n\n" + Tf("cleanup.confirm.pinned", "These launch profiles start one of these versions: {{.Profiles}}. They can be started again once the version is downloaded again.",
+				msg += "\n\n" + Tf("cleanup.confirm.pinned", "These launch profiles start one of these versions: {{.Profiles}}. Starting them downloads the version again.",
 					map[string]any{"Profiles": strings.Join(pinned, ", ")})
 			}
 			confirm := a.newQuestion(T("cleanup.confirm.title", "Delete permanently?"), msg,

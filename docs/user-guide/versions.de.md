@@ -24,7 +24,7 @@ Vorabversionen (Beta, Release Candidate) werden nur angeboten, wenn sie unter **
 
 ## Versionen entfernen
 
-**Versionen bereinigen** oben rechts listet die installierten Versionen mit dem Datum der letzten Nutzung und dem belegten Speicherplatz. Zu entfernende Versionen auswählen und zweimal bestätigen; das Löschen ist endgültig. Sind Startprofile fest auf eine der gewählten Versionen eingestellt, nennt die Rückfrage sie. Profile, Szenensammlungen und Assets bleiben unberührt; entfernte Versionen lassen sich später erneut herunterladen.
+**Versionen bereinigen** oben rechts listet die installierten Versionen mit dem Datum der letzten Nutzung und dem belegten Speicherplatz. Zu entfernende Versionen auswählen und zweimal bestätigen; das Löschen ist endgültig. Sind Startprofile fest auf eine der gewählten Versionen eingestellt, nennt die Rückfrage sie; beim Start eines solchen Profils wird seine Version wieder heruntergeladen. Profile, Szenensammlungen und Assets bleiben unberührt; entfernte Versionen lassen sich später erneut herunterladen.
 
 ## Wie Versionen getrennt werden
 

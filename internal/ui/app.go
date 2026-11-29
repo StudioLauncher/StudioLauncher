@@ -247,6 +247,11 @@ func (a *App) profileIndex(id string) int {
 
 // selectedOBS returns the OBS version chosen in the bottom bar.
 func (a *App) selectedOBS() (obsver.Version, bool) {
+	if a.view != nil && a.view.pending != "" {
+		if v, err := obsver.Parse(a.view.pending); err == nil {
+			return v, true
+		}
+	}
 	if inst, ok := a.svc.Runtimes.Get(a.st.SelectedVersion); ok {
 		return inst.Version, true
 	}

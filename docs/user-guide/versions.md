@@ -24,7 +24,7 @@ Pre-releases (beta, release candidate) are only offered when enabled in **Settin
 
 ## Removing versions
 
-**Remove versions** at the top right lists installed versions with the date of last use and the disk space they occupy. Select the versions to remove and confirm twice; removal is permanent. If launch profiles are fixed to one of the selected versions, the confirmation names them. Profiles, scene collections and assets are not affected, and removed versions can be downloaded again later.
+**Remove versions** at the top right lists installed versions with the date of last use and the disk space they occupy. Select the versions to remove and confirm twice; removal is permanent. If launch profiles are fixed to one of the selected versions, the confirmation names them; starting such a profile downloads its version again. Profiles, scene collections and assets are not affected, and removed versions can be downloaded again later.
 
 ## How versions are isolated
 

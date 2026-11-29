@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "revision": 2,
-  "generated": "2026-11-29T18:58:50Z",
+  "revision": 3,
+  "generated": "2026-11-29T19:10:11Z",
   "plugins": [
     {
       "id": "advanced-masks",
@@ -846,6 +846,102 @@
       ]
     },
     {
+      "id": "droidcam",
+      "name": "DroidCam",
+      "module": "droidcam-obs",
+      "author": "Dev47Apps",
+      "homepage": "https://github.com/dev47apps/droidcam-obs-plugin",
+      "license": "GPL-2.0",
+      "description": {
+        "de": "Verwendet Android- und iOS-Smartphones als drahtlose Kameras.",
+        "en": "Uses Android and iOS phones as wireless cameras."
+      },
+      "releases": [
+        {
+          "version": "2026.7.22",
+          "artifacts": [
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.DroidCam"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "freeze-filter",
+      "name": "Freeze Filter",
+      "module": "freeze-filter",
+      "author": "Exeldro",
+      "homepage": "https://github.com/exeldro/obs-freeze-filter",
+      "license": "GPL-2.0",
+      "description": {
+        "de": "Friert das Bild einer Quelle ein, gesteuert per Tastenkürzel oder Übergang.",
+        "en": "Freezes the image of a source, controlled by hotkeys or transitions."
+      },
+      "releases": [
+        {
+          "version": "0.3.5",
+          "artifacts": [
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.FreezeFilter"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gradient-source",
+      "name": "Gradient Source",
+      "module": "gradient-source",
+      "author": "Exeldro",
+      "homepage": "https://github.com/exeldro/obs-gradient-source",
+      "license": "GPL-2.0",
+      "description": {
+        "de": "Fügt eine Quelle hinzu, die Farbverläufe zeichnet.",
+        "en": "Adds a source that draws color gradients."
+      },
+      "releases": [
+        {
+          "version": "2026.1.2",
+          "artifacts": [
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.GradientSource"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gstreamer",
+      "name": "GStreamer",
+      "module": "obs-gstreamer",
+      "author": "fzwoch",
+      "homepage": "https://github.com/fzwoch/obs-gstreamer",
+      "license": "GPL-2.0",
+      "description": {
+        "de": "GStreamer-Pipelines als Quellen, Encoder und Ausgaben (Linux).",
+        "en": "GStreamer pipelines as sources, encoders and outputs (Linux)."
+      },
+      "releases": [
+        {
+          "version": "6.8",
+          "artifacts": [
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.Gstreamer"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "input-overlay",
       "name": "Input Overlay",
       "module": "input-overlay",
@@ -1032,6 +1128,77 @@
               "platform": "flatpak",
               "format": "flatpak",
               "flatpak_ref": "com.obsproject.Studio.Plugin.MuteFilter"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nvfbc",
+      "name": "NvFBC Capture",
+      "author": "fzwoch",
+      "homepage": "https://gitlab.com/fzwoch/obs-nvfbc",
+      "license": "GPL-2.0",
+      "description": {
+        "de": "Bildschirmaufnahme mit NVIDIA Frame Buffer Capture unter Linux.",
+        "en": "Screen capture with NVIDIA Frame Buffer Capture on Linux."
+      },
+      "releases": [
+        {
+          "version": "2023.6.28",
+          "artifacts": [
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.NVFBC"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pipewire-audio-capture",
+      "name": "PipeWire Audio Capture",
+      "module": "linux-pipewire-audio",
+      "author": "dimtpap",
+      "homepage": "https://github.com/dimtpap/obs-pipewire-audio-capture",
+      "license": "GPL-2.0",
+      "description": {
+        "de": "Nimmt den Ton einzelner Anwendungen über PipeWire auf (Linux).",
+        "en": "Captures the audio of individual applications through PipeWire (Linux)."
+      },
+      "releases": [
+        {
+          "version": "1.2.2",
+          "artifacts": [
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.PipeWireAudioCapture"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pwvideo",
+      "name": "PipeWire Video",
+      "module": "obs-pwvideo",
+      "author": "hoshinolina",
+      "homepage": "https://github.com/hoshinolina/obs-pwvideo",
+      "license": "GPL-2.0",
+      "description": {
+        "de": "Empfängt Videoströme anderer Anwendungen über PipeWire (Linux).",
+        "en": "Receives video streams from other applications through PipeWire (Linux)."
+      },
+      "releases": [
+        {
+          "version": "0.2.4",
+          "artifacts": [
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.OBSPWVideo"
             }
           ]
         }
@@ -1331,6 +1498,54 @@
       ]
     },
     {
+      "id": "source-clone",
+      "name": "Source Clone",
+      "module": "source-clone",
+      "author": "Exeldro",
+      "homepage": "https://github.com/exeldro/obs-source-clone",
+      "license": "GPL-2.0",
+      "description": {
+        "de": "Klont Quellen, Szenen oder die Programmausgabe, um sie unabhängig zu filtern.",
+        "en": "Clones sources, scenes or the program output so that they can be filtered independently."
+      },
+      "releases": [
+        {
+          "version": "0.2.3",
+          "artifacts": [
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.SourceClone"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "source-copy",
+      "name": "Source Copy",
+      "module": "source-copy",
+      "author": "Exeldro",
+      "homepage": "https://github.com/exeldro/obs-source-copy",
+      "license": "GPL-2.0",
+      "description": {
+        "de": "Kopiert Quellen, Filter und Transformationen zwischen Szenen und Sammlungen.",
+        "en": "Copies and pastes sources, filters and transforms between scenes and collections."
+      },
+      "releases": [
+        {
+          "version": "0.4.0",
+          "artifacts": [
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.SourceCopy"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "source-record",
       "name": "Source Record",
       "module": "source-record",
@@ -1344,48 +1559,35 @@
       "releases": [
         {
           "version": "0.5.0",
-          "published": "2026-11-07T10:00:57Z",
-          "obs_min": "30.0.0",
           "artifacts": [
-            {
-              "platform": "windows-x64",
-              "format": "zip",
-              "url": "https://github.com/exeldro/obs-source-record/releases/download/0.5.0/source-record-0.5.0-windows-OBS33.zip",
-              "sha256": "76dace28442d8cbcd41635b2f9833ae26d16ee4886e49875728ae364f8436443",
-              "size": 198220
-            },
             {
               "platform": "flatpak",
               "format": "flatpak",
               "flatpak_ref": "com.obsproject.Studio.Plugin.SourceRecord"
             }
           ]
-        },
+        }
+      ]
+    },
+    {
+      "id": "streamdeck-linux",
+      "name": "Stream Deck (Linux)",
+      "module": "StreamDeckPlugin",
+      "author": "LinuxGamesTV",
+      "homepage": "https://github.com/LinuxGamesTV/streamdeck-obs-linux-plugin2",
+      "license": "GPL-3.0",
+      "description": {
+        "de": "Bindet Elgato-Stream-Decks unter Linux an. Unter Windows wird das Plugin der Stream-Deck-Software automatisch erkannt.",
+        "en": "Connects Elgato Stream Deck devices on Linux. On Windows the plugin of the Stream Deck software is detected automatically."
+      },
+      "releases": [
         {
-          "version": "0.4.8",
-          "published": "2026-03-26T21:21:48Z",
-          "obs_min": "30.0.0",
+          "version": "2026.6.9",
           "artifacts": [
             {
-              "platform": "windows-x64",
-              "format": "zip",
-              "url": "https://github.com/exeldro/obs-source-record/releases/download/0.4.8/source-record-0.4.8-windows.zip",
-              "sha256": "c2e461afc42746bb8f1861f0aaef63c42f5cc436b55da1a21b3b07bc6d014074",
-              "size": 356380
-            }
-          ]
-        },
-        {
-          "version": "0.4.7",
-          "published": "2026-02-28T20:39:51Z",
-          "obs_min": "30.0.0",
-          "artifacts": [
-            {
-              "platform": "windows-x64",
-              "format": "zip",
-              "url": "https://github.com/exeldro/obs-source-record/releases/download/0.4.7/source-record-0.4.7-windows.zip",
-              "sha256": "84a84ccfdde7e7cf605a891dc411ef155cacb19cbc4430afd543275954c5eb07",
-              "size": 362082
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.StreamDeckOBSStudioLinuxPlugin"
             }
           ]
         }
@@ -1481,6 +1683,30 @@
       ]
     },
     {
+      "id": "teleport",
+      "name": "Teleport",
+      "module": "obs-teleport",
+      "author": "fzwoch",
+      "homepage": "https://github.com/fzwoch/obs-teleport",
+      "license": "GPL-2.0",
+      "description": {
+        "de": "Überträgt Bild und Ton zwischen OBS-Instanzen im lokalen Netzwerk.",
+        "en": "Sends video and audio between OBS instances in the local network."
+      },
+      "releases": [
+        {
+          "version": "0.8.0",
+          "artifacts": [
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.Teleport"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "transition-table",
       "name": "Transition Table",
       "module": "transition-table",
@@ -1522,6 +1748,30 @@
               "url": "https://github.com/exeldro/obs-transition-table/releases/download/0.3.0/transition-table-0.3.0-windows.zip",
               "sha256": "687694c7ead2a38fd2e8b8866af67ae5b01aedc4a6c988a6c665be801dbcf613",
               "size": 951483
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vaapi",
+      "name": "VA-API (GStreamer)",
+      "module": "obs-vaapi",
+      "author": "fzwoch",
+      "homepage": "https://github.com/fzwoch/obs-vaapi",
+      "license": "GPL-2.0",
+      "description": {
+        "de": "Hardware-Videokodierung mit VA-API über GStreamer (Linux, AMD und Intel).",
+        "en": "Hardware video encoding with VA-API through GStreamer (Linux, AMD and Intel)."
+      },
+      "releases": [
+        {
+          "version": "2026.11.2",
+          "artifacts": [
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.GStreamerVaapi"
             }
           ]
         }
@@ -1611,6 +1861,30 @@
               "url": "https://github.com/Aitum/obs-vertical-canvas/releases/download/1.6.4/vertical-canvas-windows.zip",
               "sha256": "3ba2ecd7d1e6b7bd5920cf40f6dd03c042979e0778ec17169797cb748176718b",
               "size": 2709353
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vkcapture",
+      "name": "Vulkan/OpenGL Game Capture",
+      "module": "linux-vkcapture",
+      "author": "nowrep",
+      "homepage": "https://github.com/nowrep/obs-vkcapture",
+      "license": "GPL-2.0",
+      "description": {
+        "de": "Nimmt Vulkan- und OpenGL-Spiele direkt auf (Linux).",
+        "en": "Captures Vulkan and OpenGL games directly (Linux)."
+      },
+      "releases": [
+        {
+          "version": "2026.5.28",
+          "artifacts": [
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.OBSVkCapture"
             }
           ]
         }

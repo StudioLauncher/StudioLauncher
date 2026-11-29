@@ -6,9 +6,10 @@ import (
 	"strings"
 
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/dialog"
 
 	"github.com/StudioLauncher/StudioLauncher/internal/launch"
+	"github.com/StudioLauncher/StudioLauncher/internal/obsruntime"
+	"github.com/StudioLauncher/StudioLauncher/internal/space"
 )
 
 // startSelected starts OBS with the selected launch profile and version.
@@ -31,6 +32,22 @@ func (a *App) startSelected() {
 		a.showInfo(T("start.title", "Start OBS"), T("start.incomplete", "Select an OBS profile and a scene collection first."))
 		return
 	}
+	if prof.OBSVersion != "" && prof.OBSVersion != inst.Version.String() {
+		a.showQuestion(T("start.title", "Start OBS"),
+			Tf("start.pinned", "The launch profile {{.Profile}} is set to OBS {{.Pinned}}. Start it with OBS {{.Selected}} anyway? OBS may then convert its settings for that version.",
+				map[string]any{"Profile": prof.Name, "Pinned": prof.OBSVersion, "Selected": inst.Version.String()}),
+			func(ok bool) {
+				if ok {
+					a.startProfile(prof, inst)
+				}
+			}, a.win)
+		return
+	}
+	a.startProfile(prof, inst)
+}
+
+// startProfile starts OBS version inst with the launch profile prof.
+func (a *App) startProfile(prof space.Profile, inst obsruntime.Installed) {
 	a.st.LastProfile[a.space.ID] = prof.ID
 	a.saveState()
 
@@ -77,7 +94,7 @@ func (a *App) startSelected() {
 					map[string]any{"Plugins": strings.Join(sess.NotLoaded, ", "), "OBS": inst.Version.String()}))
 			}
 			if len(notes) > 0 {
-				dialog.ShowInformation(T("start.warnings", "Notes on the last start"), strings.Join(notes, "\n\n"), a.win)
+				a.showText(T("start.warnings", "Notes on the last start"), strings.Join(notes, "\n\n"), a.win)
 			}
 			if a.space.IsGuest() {
 				a.offerGuestCleanup(false)

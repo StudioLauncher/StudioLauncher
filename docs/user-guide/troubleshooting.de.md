@@ -29,6 +29,18 @@ OBS Studio selbst benötigt Direct3D 11 und läuft in VMs ohne Grafikkarte langs
 - **Meldung „OBS … is damaged or incomplete“:** Möglicherweise hat ein Virenscanner Dateien entfernt. Version entfernen (**Versionen bereinigen**, oben rechts) und neu installieren.
 - **Ordner `config.backup-…` in einem Versionsordner:** Diese Version wurde direkt, ohne Launcher, gestartet. StudioLauncher hat die dabei entstandene Konfiguration beiseitegelegt statt sie zu löschen.
 
+## OBS ruckelt, wenn die Grafikkarte ausgelastet ist (Windows)
+
+OBS erhöht seinen Vorrang auf der Grafikkarte nur, wenn es mit Administratorrechten läuft. Ohne sie ruckelt die Ausgabe von OBS, sobald ein Spiel oder ein anderes Programm die Grafikkarte stark auslastet. StudioLauncher startet OBS deshalb standardmäßig mit Administratorrechten (**Einstellungen → OBS mit Administratorrechten starten**). Windows fragt bei jedem Start nach einer Bestätigung (Benutzerkontensteuerung); StudioLauncher selbst läuft weiter ohne Administratorrechte.
+
+- **Anfrage abgelehnt:** OBS startet ohne Administratorrechte, ein Hinweis weist darauf hin.
+- **Ziehen aus dem Explorer funktioniert nicht:** Windows verhindert Drag & Drop aus Programmen ohne Administratorrechte in Programme mit Administratorrechten. Dateien stattdessen über die Eigenschaften der Quelle hinzufügen oder die Einstellung abschalten.
+- **Netzlaufwerksbuchstaben fehlen in OBS:** Vom Benutzer verbundene Laufwerksbuchstaben sind für Programme mit Administratorrechten nicht sichtbar. Stattdessen den Netzwerkpfad (`\\server\freigabe\…`) verwenden.
+
+## Dialoge passen nicht auf den Bildschirm
+
+Dialoge passen sich der Größe des Launcher-Fensters an; ist das Fenster kleiner als der Dialog, lässt sich der Inhalt scrollen. Ein größeres Fenster zeigt mehr auf einmal.
+
 ## Flatpak nicht gefunden (Linux)
 
 Flatpak über die Paketverwaltung der Distribution installieren ([Anleitung](https://flatpak.org/setup/)) und StudioLauncher neu starten. Flathub muss nicht selbst eingerichtet werden; StudioLauncher richtet eigene, private Installationen ein.

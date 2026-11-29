@@ -84,7 +84,9 @@ func (v *mainView) customRows(p space.Profile, selected map[string]bool) []fyne.
 			}
 			row = append(row, container.NewPadded(l))
 		}
-		objs = append(objs, container.NewVBox(row...))
+		rowObj := container.NewVBox(row...)
+		v.pluginRows[key] = rowObj
+		objs = append(objs, rowObj)
 	}
 	if len(list) == 0 {
 		hint := widget.NewLabel(T("custom.none", "Plugins that are not in the catalog can be added as custom plugins."))
@@ -129,8 +131,8 @@ func (a *App) showCustomPlugins() {
 	add := widget.NewButtonWithIcon(T("custom.add", "New custom plugin..."), theme.ContentAddIcon(), func() { a.addCustomPlugin(refresh) })
 	add.Importance = widget.HighImportance
 	content := container.NewBorder(container.NewVBox(help, widget.NewSeparator()), container.NewHBox(add), nil, nil, container.NewVScroll(rows))
-	d := dialog.NewCustom(T("custom.title", "Custom plugins"), T("common.close", "Close"), content, a.win)
-	d.Resize(fyne.NewSize(720, 560))
+	d := dialog.NewCustom(T("custom.title", "Custom plugins"), T("common.close", "Close"), scrollable(content), a.win)
+	a.fit(d, 720, 560)
 	d.Show()
 }
 
@@ -190,7 +192,7 @@ func (a *App) customCard(c plugin.Custom, refresh func()) fyne.CanvasObject {
 			}, a.win)
 	})
 	remove := widget.NewButtonWithIcon(T("custom.remove", "Remove"), theme.DeleteIcon(), func() {
-		dialog.ShowConfirm(T("custom.remove", "Remove"),
+		a.showQuestion(T("custom.remove", "Remove"),
 			Tf("custom.remove.confirm", "Remove the custom plugin \"{{.Name}}\" and delete its folder? Launch profiles no longer load it.", map[string]any{"Name": c.Name}),
 			func(yes bool) {
 				if !yes {
@@ -268,7 +270,7 @@ func (a *App) extractIntoCustom(c plugin.Custom, refresh func()) {
 		refresh()
 	}, a.win)
 	fd.SetFilter(storage.NewExtensionFileFilter([]string{".zip"}))
-	fd.Resize(fyne.NewSize(760, 520))
+	a.fit(fd, 760, 520)
 	fd.Show()
 }
 

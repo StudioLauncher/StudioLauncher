@@ -49,4 +49,12 @@ Grenzen: StudioLauncher kann keine Daten entfernen, die außerhalb seiner Kontro
 
 ## Prozess-Isolation
 
-StudioLauncher startet OBS mit den Rechten des aktuellen Benutzers. Es werden keine Administratorrechte benötigt und keine Systemeinstellungen verändert. Ein Datenverzeichnis kann nur von einer Instanz gleichzeitig genutzt werden (Dateisperre des Betriebssystems).
+StudioLauncher läuft mit den Rechten des aktuellen Benutzers. Es werden keine Administratorrechte benötigt und keine Systemeinstellungen verändert. Ein Datenverzeichnis kann nur von einer Instanz gleichzeitig genutzt werden (Dateisperre des Betriebssystems).
+
+Unter Windows wird OBS standardmäßig mit Administratorrechten gestartet, damit es seinen Vorrang auf der Grafikkarte erhöhen kann (**Einstellungen → OBS mit Administratorrechten starten**). Der Launcher selbst bleibt ohne erhöhte Rechte:
+
+1. Er bittet Windows, seine eigene Programmdatei mit Administratorrechten zu starten (`ShellExecuteEx`, Verb `runas`); Windows zeigt die Abfrage der Benutzerkontensteuerung.
+2. Die Befehlszeile dieses Hilfsprozesses enthält den OBS-Aufruf: Programm, Argumente, Arbeitsverzeichnis und die Umgebungsvariablen, die von der Umgebung des Launchers abweichen (JSON, Base64-kodiert). Sie wird über die Befehlszeile statt über eine Datei übergeben, damit kein anderes Programm sie zwischen Schreiben und Lesen verändern kann.
+3. Der Hilfsprozess startet OBS mit diesen Angaben, wartet auf das Ende und beendet sich mit dessen Exit-Code. Er öffnet kein Fenster, liest keine weiteren Eingaben und tut nichts anderes.
+
+Lehnt der Benutzer die Abfrage ab, startet OBS ohne Administratorrechte. Läuft der Launcher bereits mit Administratorrechten, wird OBS direkt gestartet. Programme mit Administratorrechten können das gesamte System verändern; auch OBS-Plugins laufen dann mit diesen Rechten. Daher nur Plugins aus vertrauenswürdigen Quellen verwenden (der Katalog prüft die SHA-256-Prüfsumme jedes Downloads). Die Einstellung lässt sich abschalten.

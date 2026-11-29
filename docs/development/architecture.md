@@ -37,6 +37,7 @@ internal/
   integration          start menu, desktop shortcut, Windows app list entry
   sysobs               detection of regularly installed OBS and its plugins
   obsplugin            embedded StudioLauncher module for OBS (Tools menu entry)
+  elevate              start OBS with administrator rights on Windows (UAC helper)
   logging, instance, buildinfo
   ui                   Fyne user interface
 tools/
@@ -54,6 +55,8 @@ UI "Start OBS"
  └─ launch.Service.Start
      ├─ obsconfig: ensure OBS profile and scene collection exist
      ├─ assets: rebase media paths if the assets folder moved
+     ├─ newer OBS version than last time: backup launch profile with copies of
+     │  OBS profile and scene collection, fixed to the previous version
      ├─ backup configuration if a newer OBS version starts for the first time
      ├─ plugin: resolve plugins for OBS version and platform, download if needed
      ├─ obsruntime.Backend.Prepare
@@ -61,7 +64,8 @@ UI "Start OBS"
      │             obs64.exe --portable --disable-updater --profile --collection
      │    Linux:   flatpak extensions + plugin manager state,
      │             flatpak run --command=env … XDG_CONFIG_HOME=… obs …
-     ├─ start process, record last use of version and profile
+     ├─ start process (Windows: via elevate helper unless disabled),
+     │  record last use of version and profile (including OBS version)
      └─ wait in background; afterwards remove junction and run/<id>
 ```
 

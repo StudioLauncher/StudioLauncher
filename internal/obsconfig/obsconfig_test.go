@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -118,5 +119,48 @@ func TestMergeFrom(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(string(dst), "basic", "scenes", "Show.json.bak")); err == nil {
 		t.Error("backup file copied")
+	}
+}
+
+func TestDuplicate(t *testing.T) {
+	r := Root(t.TempDir())
+	p, err := r.EnsureProfile("Stream")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(p.Dir, "basic.ini"), []byte("\ufeff[General]\nName=Stream\n[Output]\nMode=Advanced\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	c, err := r.EnsureSceneCollection("Show")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(c.File, []byte(`{"name":"Show","id":12345678901234567890,"sources":[]}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	np, err := r.DuplicateProfile("Stream", "Stream-Backup-OBS-31.0.2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, ok := r.FindProfile("Stream-Backup-OBS-31.0.2"); !ok || got.Dir != np.Dir {
+		t.Errorf("duplicate profile not found: %+v", got)
+	}
+	data, _ := os.ReadFile(filepath.Join(np.Dir, "basic.ini"))
+	if !strings.Contains(string(data), "Mode=Advanced") {
+		t.Errorf("settings not copied: %s", data)
+	}
+	if _, ok := r.FindProfile("Stream"); !ok {
+		t.Error("original profile lost")
+	}
+	nc, err := r.DuplicateSceneCollection("Show", "Show-Backup-OBS-31.0.2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, _ = os.ReadFile(nc.File)
+	if !strings.Contains(string(data), "12345678901234567890") || !strings.Contains(string(data), `"name": "Show-Backup-OBS-31.0.2"`) {
+		t.Errorf("collection copy: %s", data)
+	}
+	if _, err := r.DuplicateProfile("Stream", "Stream-Backup-OBS-31.0.2"); err == nil {
+		t.Error("duplicate name accepted")
 	}
 }

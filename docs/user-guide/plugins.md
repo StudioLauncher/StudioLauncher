@@ -2,6 +2,10 @@
 
 The **Plugins** section of a launch profile lists the plugins of the [plugin catalog](../reference/catalog.md) that are available for the current platform. Checked plugins are loaded when the profile starts, all others are not. The selection follows the plugins that Flathub offers as extensions of the OBS Flatpak; plugins that only exist for Linux are not shown on Windows.
 
+## Compact and full list
+
+By default the section shows only the plugins that are active in the launch profile, one line each with name and version (for example *Audio Monitor 0.10.1*). Clicking a line, or **Show all plugins** next to the heading, opens the full list with all available plugins, descriptions and version selectors; clicking a line scrolls to that plugin. **Show active plugins only** returns to the compact list.
+
 ## Installation
 
 Plugins are downloaded the first time a profile that uses them is started and are kept in the data folder afterwards. Before every start StudioLauncher

@@ -7,9 +7,12 @@ Ein Startprofil beschreibt, *was* gestartet wird:
 | Name | Anzeigename im Launcher |
 | OBS-Profil | Encoder-, Ausgabe-, Audio-, Video- und Stream-Einstellungen (OBS-Menü *Profil*) |
 | Szenensammlung | Szenen und Quellen, die OBS beim Start öffnet (OBS-Menü *Szenensammlung*) |
+| OBS-Version | *Unten gewählte Version* (Standard) oder eine feste OBS-Version; beim Auswählen des Profils wird diese Version für den Start gewählt |
 | Plugins | Drittanbieter-Plugins, die für dieses Profil geladen werden |
 
 Mehrere Startprofile können dasselbe OBS-Profil oder dieselbe Szenensammlung nutzen. Beim Löschen eines Startprofils bleiben OBS-Profil und Szenensammlung erhalten.
+
+Ist bei einem Profil eine feste OBS-Version eingestellt, die nicht installiert ist, erscheint unter *OBS-Version* ein Hinweis mit einer Schaltfläche zum Herunterladen. Wird ein solches Profil mit einer anderen Version gestartet, fragt StudioLauncher vorher nach.
 
 ## OBS-Profile und Szenensammlungen anlegen
 
@@ -19,5 +22,16 @@ Die Schaltflächen **+** neben *OBS-Profil* und *Szenensammlung* legen neue, lee
 
 Alle OBS-Einstellungen des regulären Benutzers liegen in dessen eigenem *Bereich* (Space) im Datenordner von StudioLauncher, unabhängig von der OBS-Version. Ein Wechsel der OBS-Version behält daher alle Profile und Sammlungen. Siehe [Datenverzeichnis](../reference/data-directory.md).
 
-!!! warning "Zurückwechseln auf ältere Versionen"
-    Eine neuere OBS-Version kann Einstellungen in ein Format umwandeln, das ältere Versionen nicht vollständig verstehen. Bevor eine neuere OBS-Version zum ersten Mal startet, kopiert StudioLauncher deshalb alle OBS-Profile und Szenensammlungen in den Ordner `backups` des Bereichs (die fünf jüngsten Kopien bleiben erhalten). Zum Zurückwechseln OBS schließen, den Ordner `basic` der gewünschten Sicherung über `obs-config/obs-studio/basic` kopieren und die ältere Version starten.
+## OBS aktualisieren und zurückwechseln
+
+Eine neuere OBS-Version kann Einstellungen in ein Format umwandeln, das ältere Versionen nicht vollständig verstehen, oder mit einem wichtigen Plugin nicht funktionieren. Startet ein Startprofil zum ersten Mal mit einer neueren OBS-Version als beim letzten Mal, behält StudioLauncher deshalb den bisherigen Stand als eigenes Startprofil:
+
+1. OBS-Profil und Szenensammlung werden kopiert; an ihre Namen wird `-Backup-OBS-<alte Version>` angehängt (zum Beispiel `Unbenannt-Backup-OBS-31.0.2`).
+2. Ein neues Startprofil `<Name>-Backup-OBS-<alte Version>` (zum Beispiel `Standard-Backup-OBS-31.0.2`) nutzt diese Kopien sowie dieselben Plugins und Plugin-Versionen und ist fest auf die alte OBS-Version eingestellt.
+3. Ein Hinweis nach dem Start nennt das neue Profil.
+
+Funktioniert die neue Version nicht, das Backup-Profil auswählen und **OBS starten** klicken; die alte OBS-Version wird dabei automatisch gewählt. Das ursprüngliche Profil läuft mit der neuen Version weiter. Sobald die neue Version funktioniert, kann das Backup-Profil gelöscht werden; die Kopien von OBS-Profil und Szenensammlung bleiben erhalten und lassen sich in OBS entfernen (*Profil → Entfernen*, *Szenensammlung → Entfernen*).
+
+Kein Backup-Profil entsteht für Profile, die bereits fest auf eine OBS-Version eingestellt sind, für Profile, die noch nie gestartet wurden, und wenn bereits ein Profil mit diesem Namen existiert. Wird die alte OBS-Version unter **Versionen bereinigen** entfernt, weist StudioLauncher auf Startprofile hin, die sie noch nutzen.
+
+Zusätzlich kopiert StudioLauncher vor dem ersten Start einer neueren OBS-Version alle OBS-Profile und Szenensammlungen des Bereichs in den Ordner `backups` (die fünf jüngsten Kopien bleiben erhalten). Zum manuellen Wiederherstellen OBS schließen, den Ordner `basic` der gewünschten Sicherung über `obs-config/obs-studio/basic` kopieren und die ältere Version starten.

@@ -29,6 +29,18 @@ OBS Studio itself needs Direct3D 11 and is slow in virtual machines without GPU;
 - **"OBS … is damaged or incomplete":** an antivirus program may have removed files. Remove the version (**Remove versions**, top right) and install it again.
 - **Folder `config.backup-…` inside a version folder:** this version was started directly, outside the launcher. StudioLauncher moved the configuration OBS created then aside instead of deleting it.
 
+## OBS stutters when the graphics card is busy (Windows)
+
+OBS raises its priority on the graphics card only when it runs with administrator rights. Without them, a game or another program that keeps the GPU busy makes the OBS output stutter. StudioLauncher therefore starts OBS with administrator rights by default (**Settings → Start OBS with administrator rights**). Windows asks for confirmation (user account control) at every start; StudioLauncher itself keeps running without administrator rights.
+
+- **Request declined:** OBS starts without administrator rights and a notice says so.
+- **Drag and drop from Explorer does not work:** Windows blocks drag and drop from programs without administrator rights into programs with them. Add files through the source properties instead, or turn the setting off.
+- **Network drive letters are missing in OBS:** drive letters mapped by the user are not visible to programs with administrator rights. Use the network path (`\\server\share\…`) instead.
+
+## Dialogs do not fit on the screen
+
+Dialogs adapt to the size of the launcher window; their content scrolls when the window is smaller than the dialog. Enlarge the window to see more at once.
+
 ## Flatpak not found (Linux)
 
 Install Flatpak through the distribution's package manager ([instructions](https://flatpak.org/setup/)) and restart StudioLauncher. Adding the Flathub remote yourself is not required; StudioLauncher configures its own private installations.

@@ -166,7 +166,7 @@ func (a *App) systemImportDialog(all []found) {
 				Installation: all[cur].inst, Plugins: withPlugins.Checked, CollectMedia: withMedia.Checked,
 			}, av)
 		}, a.win)
-	d.Resize(fyne.NewSize(680, 600))
+	a.fit(d, 680, 600)
 	d.Show()
 }
 
@@ -208,7 +208,7 @@ func (a *App) runSystemImport(inst sysobs.Installation, o launch.SystemImportOpt
 			if len(res.Merge.Skipped) > 0 {
 				lines = append(lines, Tf("sysimport.done.skipped", "Already present and kept: {{.List}}", map[string]any{"List": strings.Join(res.Merge.Skipped, ", ")}))
 			}
-			info := dialog.NewInformation(T("sysimport.title", "Take over installed OBS"), strings.Join(lines, "\n\n"), a.win)
+			info := a.newText(T("sysimport.title", "Take over installed OBS"), strings.Join(lines, "\n\n"), a.win)
 			info.SetOnClosed(func() {
 				if av != nil {
 					a.installVersion(*av, func(obsruntime.Installed) { a.showAppropriateView() })

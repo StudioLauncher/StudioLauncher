@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"github.com/StudioLauncher/StudioLauncher/internal/assets"
-	"github.com/StudioLauncher/StudioLauncher/internal/jsonfile"
 	"github.com/StudioLauncher/StudioLauncher/internal/obsconfig"
 	"github.com/StudioLauncher/StudioLauncher/internal/space"
 )
@@ -164,7 +163,7 @@ func Import(p string, key *Key, target space.Space) (ImportResult, error) {
 	}
 
 	if profName != m.Profile.OBSProfile {
-		if err := setIniName(filepath.Join(profDir, "basic.ini"), profName); err != nil {
+		if err := obsconfig.SetProfileName(filepath.Join(profDir, "basic.ini"), profName); err != nil {
 			return res, err
 		}
 	}
@@ -359,31 +358,4 @@ func freeFile(base, ext string) string {
 		}
 		p = fmt.Sprintf("%s (%d)%s", base, i, ext)
 	}
-}
-
-// setIniName rewrites the Name entry in the [General] section of basic.ini.
-func setIniName(file, name string) error {
-	data, err := os.ReadFile(file)
-	if err != nil {
-		return err
-	}
-	lines := strings.Split(string(data), "\n")
-	section := ""
-	done := false
-	for i, l := range lines {
-		t := strings.TrimSpace(strings.TrimPrefix(l, "\ufeff"))
-		if strings.HasPrefix(t, "[") && strings.HasSuffix(t, "]") {
-			section = t[1 : len(t)-1]
-			continue
-		}
-		if section == "General" && strings.HasPrefix(t, "Name=") {
-			lines[i] = "Name=" + name
-			done = true
-			break
-		}
-	}
-	if !done {
-		lines = append([]string{"[General]", "Name=" + name}, lines...)
-	}
-	return jsonfile.WriteBytes(file, []byte(strings.Join(lines, "\n")))
 }

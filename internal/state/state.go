@@ -39,6 +39,10 @@ type State struct {
 	// set when a backup without OBS versions was restored.
 	PendingDownloads []string `json:"pending_downloads,omitempty"`
 
+	// NoOBSAdmin starts OBS on Windows without administrator rights. By
+	// default OBS starts with them, so that it can raise its GPU priority.
+	NoOBSAdmin bool `json:"no_obs_admin,omitempty"`
+
 	// NoOBSModule disables the StudioLauncher entry in the Tools menu of
 	// OBS (assets folder).
 	NoOBSModule bool `json:"no_obs_module,omitempty"`

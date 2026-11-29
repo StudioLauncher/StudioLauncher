@@ -91,7 +91,7 @@ func (a *App) showBackupDialog() {
 			req.Launcher = exe
 		}
 		if mode.Selected == modePlain {
-			w := dialog.NewConfirm(T("backup.plain.title", "Back up without encryption?"),
+			w := a.newQuestion(T("backup.plain.title", "Back up without encryption?"),
 				T("backup.plain.msg", "Anyone who gets hold of the file can read its content, including stream keys and passwords stored in the OBS profiles. Continue only if the file stays in a safe place."),
 				func(yes bool) {
 					if yes {
@@ -116,7 +116,7 @@ func (a *App) showBackupDialog() {
 	}
 	d := dialog.NewCustomConfirm(T("backup.title", "Full backup"), T("common.next", "Next"), T("common.cancel", "Cancel"),
 		container.NewVScroll(container.NewVBox(items...)), confirm, a.win)
-	d.Resize(fyne.NewSize(600, 560))
+	a.fit(d, 600, 560)
 	d.Show()
 }
 
@@ -151,7 +151,7 @@ func (a *App) chooseBackupFile(req launch.BackupRequest) {
 		a.runBackup(req)
 	}, a.win)
 	fd.SetFileName(backupFileName(req.Launcher != ""))
-	fd.Resize(fyne.NewSize(760, 520))
+	a.fit(fd, 760, 520)
 	fd.Show()
 }
 
@@ -180,7 +180,7 @@ func (a *App) runBackup(req launch.BackupRequest) {
 				msg += "\n\n" + T("export.missing", "These media files were referenced but not found and are not part of the export:") +
 					"\n" + strings.Join(sum.Missing, "\n")
 			}
-			dialog.ShowInformation(T("backup.title", "Full backup"), msg, a.win)
+			a.showText(T("backup.title", "Full backup"), msg, a.win)
 		})
 	}()
 }
@@ -216,7 +216,7 @@ func (a *App) chooseRestoreFile() {
 		})
 	}, a.win)
 	fd.SetFilter(storage.NewExtensionFileFilter([]string{backup.Extension, ".exe", ".run"}))
-	fd.Resize(fyne.NewSize(760, 520))
+	a.fit(fd, 760, 520)
 	fd.Show()
 }
 
@@ -235,7 +235,7 @@ func (a *App) openBackup(path string, opened func(*backup.Archive)) {
 			fyne.Do(func() {
 				switch {
 				case errors.Is(err, backup.ErrWrongPassword) && retry != nil:
-					dialog.ShowConfirm(T("restore.title", "Restore backup"), T("restore.wrongpassword", "The password is wrong. Try again?"),
+					a.showQuestion(T("restore.title", "Restore backup"), T("restore.wrongpassword", "The password is wrong. Try again?"),
 						func(again bool) {
 							if again {
 								retry()
@@ -259,13 +259,13 @@ func (a *App) openBackup(path string, opened func(*backup.Archive)) {
 		help := widget.NewLabel(T("restore.password.help", "This backup is protected with a password."))
 		help.Wrapping = fyne.TextWrapWord
 		d := dialog.NewCustomConfirm(T("restore.password", "Password"), T("key.enter.ok", "Open"), T("common.cancel", "Cancel"),
-			container.NewVBox(help, entry), func(ok bool) {
+			scrollable(container.NewVBox(help, entry)), func(ok bool) {
 				if ok {
 					open(entry.Text, ask)
 				}
 			}, a.win)
 		entry.OnSubmitted = func(string) { d.Hide(); open(entry.Text, ask) }
-		d.Resize(fyne.NewSize(460, 200))
+		a.fit(d, 460, 200)
 		d.Show()
 		a.win.Canvas().Focus(entry)
 	}
@@ -337,7 +337,7 @@ func (a *App) confirmRestore(arc *backup.Archive, extra []fyne.CanvasObject, con
 			}
 			confirmed(withOBS.Checked, downloads.Selected)
 		}, a.win)
-	d.Resize(fyne.NewSize(600, 480))
+	a.fit(d, 600, 480)
 	d.Show()
 }
 
@@ -385,7 +385,7 @@ func (a *App) runRestore(arc *backup.Archive, includeOBS bool, downloads []strin
 			if res.MovedAside != "" {
 				msg += "\n\n" + Tf("restore.done.aside", "The previous profiles and settings are in\n{{.Dir}}", map[string]any{"Dir": res.MovedAside})
 			}
-			d := dialog.NewInformation(T("restore.title", "Restore backup"), msg, a.win)
+			d := a.newText(T("restore.title", "Restore backup"), msg, a.win)
 			d.SetOnClosed(after)
 			d.Show()
 		})

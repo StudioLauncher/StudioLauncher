@@ -63,8 +63,8 @@ func (a *App) showTransferDialog() {
 		widget.NewLabelWithStyle(T("transfer.full", "Full backup"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
 		backupText, container.NewGridWithColumns(2, backupBtn, restoreBtn),
 	)
-	d = dialog.NewCustom(T("transfer.title", "Import / Export"), T("common.close", "Close"), content, a.win)
-	d.Resize(fyne.NewSize(580, 520))
+	d = dialog.NewCustom(T("transfer.title", "Import / Export"), T("common.close", "Close"), scrollable(content), a.win)
+	a.fit(d, 580, 520)
 	d.Show()
 }
 
@@ -108,7 +108,7 @@ func (a *App) startExport(done func()) {
 		}
 	}
 	content := container.NewVScroll(container.NewVBox(items...))
-	d := dialog.NewCustomConfirm(T("export.title", "Export profile"), T("common.next", "Next"), T("common.cancel", "Cancel"), content,
+	d := dialog.NewCustomConfirm(T("export.title", "Export profile"), T("common.next", "Next"), T("common.cancel", "Cancel"), scrollable(content),
 		func(ok bool) {
 			if !ok {
 				return
@@ -118,7 +118,7 @@ func (a *App) startExport(done func()) {
 				OBSVersion: a.st.SelectedVersion, AppVersion: buildinfo.Version,
 			}
 			if mode.Selected == modePlain {
-				w := dialog.NewConfirm(T("export.plain.title", "Export without encryption?"),
+				w := a.newQuestion(T("export.plain.title", "Export without encryption?"),
 					T("export.plain.msg", "Anyone who gets hold of the file can read its content, including stream keys and passwords stored in the OBS profile. Continue only if the file stays in a safe place."),
 					func(yes bool) {
 						if yes {
@@ -138,7 +138,7 @@ func (a *App) startExport(done func()) {
 			opts.Key = &key
 			a.chooseExportFile(opts, done)
 		}, a.win)
-	d.Resize(fyne.NewSize(560, 460))
+	a.fit(d, 560, 460)
 	d.Show()
 }
 
@@ -170,7 +170,7 @@ func (a *App) chooseExportFile(opts bundle.ExportOptions, done func()) {
 	}, a.win)
 	fd.SetFileName(obsconfig.SanitizeFileName(opts.Profile.Name) + bundle.Extension)
 	fd.SetFilter(storage.NewExtensionFileFilter([]string{bundle.Extension}))
-	fd.Resize(fyne.NewSize(760, 520))
+	a.fit(fd, 760, 520)
 	fd.Show()
 }
 
@@ -207,9 +207,9 @@ func (a *App) showKeyDialog(key bundle.Key, fileName string, cb func(bool)) {
 	cancelBtn := widget.NewButtonWithIcon(T("common.cancel", "Cancel"), theme.CancelIcon(), func() { d.Hide(); cb(false) })
 
 	content := container.NewVBox(container.NewCenter(img), keyText, help, stored)
-	d = dialog.NewCustomWithoutButtons(T("key.title", "Export key"), content, a.win)
+	d = dialog.NewCustomWithoutButtons(T("key.title", "Export key"), scrollable(content), a.win)
 	d.SetButtons([]fyne.CanvasObject{cancelBtn, okBtn})
-	d.Resize(fyne.NewSize(520, 560))
+	a.fit(d, 520, 560)
 	d.Show()
 }
 
@@ -230,7 +230,7 @@ func (a *App) runExport(w fyne.URIWriteCloser, opts bundle.ExportOptions, done f
 				msg += "\n\n" + T("export.missing", "These media files were referenced but not found and are not part of the export:") +
 					"\n" + strings.Join(sum.Missing, "\n")
 			}
-			dialog.ShowInformation(T("export.title", "Export profile"), msg, a.win)
+			a.showText(T("export.title", "Export profile"), msg, a.win)
 			if done != nil {
 				done()
 			}
@@ -258,7 +258,7 @@ func (a *App) chooseImportFile(target space.Space, done func(space.Profile), can
 		a.importFile(flow)
 	}, a.win)
 	fd.SetFilter(storage.NewExtensionFileFilter([]string{bundle.Extension}))
-	fd.Resize(fyne.NewSize(760, 520))
+	a.fit(fd, 760, 520)
 	fd.Show()
 }
 
@@ -324,9 +324,9 @@ func (a *App) askKey(cb func(bundle.Key), cancelled func()) {
 			cancelled()
 		}
 	})
-	d = dialog.NewCustomWithoutButtons(T("key.enter.title", "Enter key"), container.NewVBox(help, entry, status), a.win)
+	d = dialog.NewCustomWithoutButtons(T("key.enter.title", "Enter key"), scrollable(container.NewVBox(help, entry, status)), a.win)
 	d.SetButtons([]fyne.CanvasObject{cancelBtn, okBtn})
-	d.Resize(fyne.NewSize(520, 240))
+	a.fit(d, 520, 240)
 	d.Show()
 	a.win.Canvas().Focus(entry)
 }
@@ -338,7 +338,7 @@ func (a *App) runImport(flow importFlow, key *bundle.Key) {
 		pd.Close()
 		fyne.Do(func() {
 			if errors.Is(err, bundle.ErrWrongKey) {
-				dialog.ShowConfirm(T("import.title", "Import profile"),
+				a.showQuestion(T("import.title", "Import profile"),
 					T("import.wrongkey", "The key does not belong to this file. Try again?"),
 					func(again bool) {
 						if again {

@@ -18,7 +18,6 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/app"
 	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/storage"
 	"fyne.io/fyne/v2/theme"
 
@@ -56,6 +55,9 @@ type App struct {
 
 	view    *mainView
 	welcome *welcomeState
+
+	// fitted are dialogs that follow the window size (see fit).
+	fitted []fittedDialog
 
 	// noSave suppresses writing the settings, after a restore replaced
 	// them on disk.
@@ -261,11 +263,11 @@ func (a *App) showError(err error) {
 		return
 	}
 	slog.Error("operation failed", "err", err)
-	dialog.ShowError(err, a.win)
+	a.messageDialog(T("common.error", "Error"), err.Error()).Show()
 }
 
 func (a *App) showInfo(title, message string) {
-	dialog.ShowInformation(title, message, a.win)
+	a.messageDialog(title, message).Show()
 }
 
 // openPath opens a directory or file with the system's default handler.
@@ -286,9 +288,11 @@ func (a *App) openURL(raw string) {
 	}
 }
 
-// applyOBSModuleSetting tells the service whether to load the StudioLauncher
-// module into OBS and with which menu text.
+// applyOBSModuleSetting passes the OBS start settings to the service:
+// administrator rights (Windows) and the StudioLauncher module with its
+// menu text.
 func (a *App) applyOBSModuleSetting() {
+	a.svc.OBSElevated = !a.st.NoOBSAdmin
 	a.svc.OBSMenuText = ""
 	if !a.st.NoOBSModule {
 		a.svc.OBSMenuText = T("obs.menu", "StudioLauncher: Open assets folder")

@@ -54,6 +54,9 @@ type Service struct {
 	LocalPluginsDir string
 	// Custom holds the plugins provided by the user.
 	Custom plugin.CustomStore
+	// OBSElevated starts OBS with administrator rights on Windows, which
+	// OBS needs to raise the GPU priority of its renderer.
+	OBSElevated bool
 	// OBSMenuText is the translated text of the Tools menu entry that the
 	// StudioLauncher module adds to OBS. Empty disables the module.
 	OBSMenuText string

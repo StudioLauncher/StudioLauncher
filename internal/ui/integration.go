@@ -61,12 +61,12 @@ func (a *App) showIntegrationDialog() {
 		items = append(items, container.NewHBox(remove))
 	}
 	d = dialog.NewCustomConfirm(T("integration.title", "Desktop integration"), T("integration.register", "Register"), T("common.cancel", "Cancel"),
-		container.NewVBox(items...), func(ok bool) {
+		scrollable(container.NewVBox(items...)), func(ok bool) {
 			if ok {
 				a.registerIntegration(exe, desktop.Checked, true)
 			}
 		}, a.win)
-	d.Resize(fyne.NewSize(560, 420))
+	a.fit(d, 560, 420)
 	d.Show()
 }
 
@@ -118,7 +118,7 @@ func (a *App) checkIntegration() {
 			}
 			msg := Tf("integration.outdated", "The start menu entries of StudioLauncher start another program file:\n{{.Path}} (version {{.Old}})\n\nUpdate them to this version ({{.New}})?",
 				map[string]any{"Path": cur.Executable, "Old": cur.Version, "New": buildinfo.Version})
-			dialog.ShowConfirm(T("integration.title", "Desktop integration"), msg, func(ok bool) {
+			a.showQuestion(T("integration.title", "Desktop integration"), msg, func(ok bool) {
 				if ok {
 					a.registerIntegration(exe, cur.Desktop, false)
 					return

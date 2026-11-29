@@ -19,11 +19,13 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/StudioLauncher/StudioLauncher/internal/appdir"
 	"github.com/StudioLauncher/StudioLauncher/internal/backup"
 	"github.com/StudioLauncher/StudioLauncher/internal/buildinfo"
+	"github.com/StudioLauncher/StudioLauncher/internal/elevate"
 	"github.com/StudioLauncher/StudioLauncher/internal/instance"
 	"github.com/StudioLauncher/StudioLauncher/internal/integration"
 	"github.com/StudioLauncher/StudioLauncher/internal/launch"
@@ -44,7 +46,12 @@ func run() int {
 	unregister := flag.Bool("unregister", false, "remove start menu entries and shortcuts, then exit")
 	quiet := flag.Bool("quiet", false, "with --unregister: show no message")
 	skipRestore := flag.Bool("skip-restore", false, "start normally even if this file contains a backup")
+	runElevated := flag.String(strings.TrimPrefix(elevate.Flag, "--"), "", "internal: start OBS with administrator rights (see package elevate)")
 	flag.Parse()
+
+	if *runElevated != "" {
+		return elevate.Run(*runElevated)
+	}
 
 	if *showVersion {
 		fmt.Printf("%s %s %s %s\n", buildinfo.AppName, buildinfo.Version, buildinfo.ShortCommit(), buildinfo.Date)

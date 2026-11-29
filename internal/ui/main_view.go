@@ -40,9 +40,22 @@ type mainView struct {
 	nameEntry  *widget.Entry
 	obsProfile *dropDown
 	collection *dropDown
+	// pinSel pins the profile to an OBS version; pinHint explains a pinned
+	// version that is not installed.
+	pinSel     *dropDown
+	pinMap     map[string]string
+	pinHint    *fyne.Container
 	plugins    *fyne.Container
 	catalogBtn *widget.Button
-	assetsPath *widget.Label
+	// expandBtn switches the plugin section between the compact list of
+	// active plugins and the full list.
+	expandBtn       *widget.Button
+	pluginsExpanded bool
+	// pluginRows maps plugin keys to their rows in the full list, used to
+	// scroll to a plugin chosen in the compact list.
+	pluginRows   map[string]fyne.CanvasObject
+	editorScroll *container.Scroll
+	assetsPath   *widget.Label
 
 	versionSel *dropDown
 	versionMap map[string]versionChoice
@@ -110,6 +123,15 @@ func newMainView(a *App) *mainView {
 			v.updateProfile(func(p *space.Profile) { p.SceneCollection = s })
 		}
 	})
+	v.pinSel = newDropDown(a.win, nil, func(label string) {
+		if v.updating {
+			return
+		}
+		ver := v.pinMap[label]
+		v.updateProfile(func(p *space.Profile) { p.OBSVersion = ver })
+		v.refreshEditor()
+	})
+	v.pinHint = container.NewVBox()
 	newProfileBtn := widget.NewButtonWithIcon("", theme.ContentAddIcon(), func() { v.createOBSItem(false) })
 	newCollectionBtn := widget.NewButtonWithIcon("", theme.ContentAddIcon(), func() { v.createOBSItem(true) })
 
@@ -117,14 +139,20 @@ func newMainView(a *App) *mainView {
 		widget.NewFormItem(T("main.name", "Name"), v.nameEntry),
 		widget.NewFormItem(T("main.obsprofile", "OBS profile"), container.NewBorder(nil, nil, nil, newProfileBtn, v.obsProfile.Object())),
 		widget.NewFormItem(T("main.collection", "Scene collection"), container.NewBorder(nil, nil, nil, newCollectionBtn, v.collection.Object())),
+		widget.NewFormItem(T("main.obsversion", "OBS version"), container.NewVBox(v.pinSel.Object(), v.pinHint)),
 	)
 
 	v.plugins = container.NewVBox()
 	v.catalogBtn = widget.NewButtonWithIcon(T("main.plugins.refresh", "Refresh catalog"), theme.ViewRefreshIcon(), v.refreshCatalog)
 	v.catalogBtn.Importance = widget.LowImportance
+	v.expandBtn = widget.NewButtonWithIcon("", theme.MenuExpandIcon(), func() {
+		v.pluginsExpanded = !v.pluginsExpanded
+		v.refreshPlugins()
+	})
+	v.expandBtn.Importance = widget.LowImportance
 	pluginHeader := container.NewBorder(nil, nil,
 		widget.NewLabelWithStyle(T("main.plugins", "Plugins"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
-		v.catalogBtn)
+		container.NewHBox(v.catalogBtn, v.expandBtn))
 
 	v.assetsPath = widget.NewLabel("")
 	v.assetsPath.Truncation = fyne.TextTruncateEllipsis
@@ -145,7 +173,8 @@ func newMainView(a *App) *mainView {
 
 	v.editor = container.NewVBox(form, widget.NewSeparator(), pluginHeader, v.plugins, widget.NewSeparator(), assetsBox)
 	v.emptyHint = container.NewCenter(widget.NewLabel(T("main.noprofile", "Create a launch profile with the + button.")))
-	right := container.NewStack(container.NewVScroll(container.NewPadded(v.editor)), v.emptyHint)
+	v.editorScroll = container.NewVScroll(container.NewPadded(v.editor))
+	right := container.NewStack(v.editorScroll, v.emptyHint)
 
 	split := container.NewHSplit(left, right)
 	split.Offset = 0.3
@@ -229,7 +258,65 @@ func (v *mainView) refreshEditor() {
 	v.collection.Options = colNames
 	v.collection.SetSelected(p.SceneCollection)
 	v.assetsPath.SetText(a.space.AssetsDir())
+	v.refreshPin(p)
 	v.refreshPluginsLocked(p)
+}
+
+// refreshPin fills the OBS version selector of the profile editor and
+// selects a pinned, installed version for the start.
+func (v *mainView) refreshPin(p space.Profile) {
+	a := v.a
+	anyLabel := T("main.obsversion.any", "Version chosen at the bottom")
+	v.pinMap = map[string]string{anyLabel: ""}
+	opts := []string{anyLabel}
+	selected := anyLabel
+	installed := false
+	for _, inst := range a.installed {
+		ver := inst.Version.String()
+		v.pinMap[ver] = ver
+		opts = append(opts, ver)
+		if ver == p.OBSVersion {
+			selected = ver
+			installed = true
+		}
+	}
+	if p.OBSVersion != "" && !installed {
+		label := Tf("main.obsversion.missing", "{{.Version}} (not installed)", map[string]any{"Version": p.OBSVersion})
+		v.pinMap[label] = p.OBSVersion
+		opts = append(opts, label)
+		selected = label
+	}
+	v.pinSel.Options = opts
+	v.pinSel.SetSelected(selected)
+
+	v.pinHint.Objects = nil
+	switch {
+	case p.OBSVersion == "":
+	case installed:
+		if a.st.SelectedVersion != p.OBSVersion {
+			a.st.SelectedVersion = p.OBSVersion
+			a.saveState()
+			v.refreshVersions()
+		}
+	default:
+		hint := widget.NewLabel(Tf("main.obsversion.notinstalled",
+			"This profile starts OBS {{.Version}}, which is not installed. Download it or choose another version.",
+			map[string]any{"Version": p.OBSVersion}))
+		hint.Wrapping = fyne.TextWrapWord
+		v.pinHint.Add(hint)
+		for i := range a.available {
+			av := a.available[i]
+			if av.Version.String() == p.OBSVersion && !av.Unavailable {
+				v.pinHint.Add(container.NewHBox(widget.NewButtonWithIcon(
+					Tf("main.obsversion.download", "Download OBS {{.Version}}", map[string]any{"Version": p.OBSVersion}),
+					theme.DownloadIcon(), func() {
+						a.installVersion(av, func(obsruntime.Installed) { v.refreshEditor() })
+					})))
+				break
+			}
+		}
+	}
+	v.pinHint.Refresh()
 }
 
 func withValue(list []string, v string) []string {
@@ -270,6 +357,16 @@ func (v *mainView) refreshPluginsLocked(p space.Profile) {
 	for _, id := range p.Plugins {
 		selected[id] = true
 	}
+	if !v.pluginsExpanded {
+		v.expandBtn.SetText(T("main.plugins.expand", "Show all plugins"))
+		v.expandBtn.SetIcon(theme.MenuExpandIcon())
+		v.plugins.Objects = v.compactPlugins(p, selected, platform, obs, haveOBS)
+		v.plugins.Refresh()
+		return
+	}
+	v.expandBtn.SetText(T("main.plugins.collapse", "Show active plugins only"))
+	v.expandBtn.SetIcon(theme.MenuDropUpIcon())
+	v.pluginRows = map[string]fyne.CanvasObject{}
 	cat := a.svc.Catalog()
 	var objs []fyne.CanvasObject
 	known := map[string]bool{}
@@ -282,6 +379,7 @@ func (v *mainView) refreshPluginsLocked(p space.Profile) {
 		if selected[e.ID] && haveOBS && platform != plugin.PlatformFlatpak {
 			row = container.NewVBox(row, v.pluginVersionRow(e, p, platform, obs))
 		}
+		v.pluginRows[e.ID] = row
 		objs = append(objs, row)
 	}
 	// Plugins selected earlier but no longer listed stay visible so that
@@ -296,6 +394,7 @@ func (v *mainView) refreshPluginsLocked(p space.Profile) {
 	for _, id := range orphans {
 		e := plugin.Entry{ID: id, Name: id}
 		row := v.pluginRow(e, true)
+		v.pluginRows[id] = row
 		objs = append(objs, row, widget.NewLabel(T("main.plugins.orphan", "This plugin is no longer listed in the catalog.")))
 	}
 	if len(objs) == 0 {
@@ -310,12 +409,91 @@ func (v *mainView) refreshPluginsLocked(p space.Profile) {
 			widget.NewLabelWithStyle(T("main.plugins.local", "Plugins on this computer"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
 			help)
 		for _, lp := range local {
-			objs = append(objs, v.localPluginRow(lp, p.LocalEnabled(lp.ID)))
+			row := v.localPluginRow(lp, p.LocalEnabled(lp.ID))
+			v.pluginRows[lp.ID] = row
+			objs = append(objs, row)
 		}
 	}
 	objs = append(objs, v.customRows(p, selected)...)
 	v.plugins.Objects = objs
 	v.plugins.Refresh()
+}
+
+// compactPlugins lists the active plugins of p, one line each with the
+// version that will be used. Choosing a line opens the full list at that
+// plugin.
+func (v *mainView) compactPlugins(p space.Profile, selected map[string]bool, platform string, obs obsver.Version, haveOBS bool) []fyne.CanvasObject {
+	a := v.a
+	type item struct{ key, label string }
+	var items []item
+	cat := a.svc.Catalog()
+	for _, id := range p.Plugins {
+		switch {
+		case strings.HasPrefix(id, plugin.CustomIDPrefix):
+			if c, err := a.svc.Custom.Get(strings.TrimPrefix(id, plugin.CustomIDPrefix)); err == nil {
+				items = append(items, item{id, Tf("main.plugins.compact.custom", "{{.Name}} (custom plugin)", map[string]any{"Name": c.Name})})
+			}
+		case strings.HasPrefix(id, plugin.LocalIDPrefix):
+		default:
+			e, ok := cat.Find(id)
+			if !ok {
+				items = append(items, item{id, id})
+				continue
+			}
+			label := e.Name
+			if haveOBS {
+				version := ""
+				if pin := p.PluginVersions[id]; pin != "" && platform != plugin.PlatformFlatpak {
+					version = pin
+				} else if c, ok := e.Best(platform, obs); ok {
+					version = c.Release.Version
+				}
+				if version != "" {
+					label += " " + version
+				} else {
+					label = Tf("main.plugins.compact.none", "{{.Name}} (no version for OBS {{.OBS}})", map[string]any{"Name": e.Name, "OBS": obs.String()})
+				}
+			}
+			items = append(items, item{id, label})
+		}
+	}
+	for _, lp := range a.svc.LocalPlugins() {
+		if p.LocalEnabled(lp.ID) {
+			items = append(items, item{lp.ID, Tf("main.plugins.compact.local", "{{.Name}} (on this computer)", map[string]any{"Name": lp.Name})})
+		}
+	}
+	sort.SliceStable(items, func(i, j int) bool { return strings.ToLower(items[i].label) < strings.ToLower(items[j].label) })
+	if len(items) == 0 {
+		l := widget.NewLabel(T("main.plugins.compact.empty", "No plugins are active. \"Show all plugins\" lists the available ones."))
+		l.Wrapping = fyne.TextWrapWord
+		return []fyne.CanvasObject{l}
+	}
+	objs := make([]fyne.CanvasObject, 0, len(items))
+	for _, it := range items {
+		key := it.key
+		b := widget.NewButtonWithIcon(it.label, theme.ConfirmIcon(), func() { v.expandTo(key) })
+		b.Alignment = widget.ButtonAlignLeading
+		b.Importance = widget.LowImportance
+		objs = append(objs, b)
+	}
+	return objs
+}
+
+// expandTo opens the full plugin list and scrolls to the plugin key.
+func (v *mainView) expandTo(key string) {
+	v.pluginsExpanded = true
+	v.refreshPlugins()
+	v.editorScroll.Refresh()
+	fyne.Do(func() {
+		row, ok := v.pluginRows[key]
+		if !ok {
+			return
+		}
+		d := fyne.CurrentApp().Driver()
+		top := d.AbsolutePositionForObject(v.editorScroll.Content).Y
+		y := d.AbsolutePositionForObject(row).Y - top - theme.Padding()
+		v.editorScroll.ScrollToOffset(fyne.NewPos(0, max(0, y)))
+	})
 }
 
 func (v *mainView) pluginRow(e plugin.Entry, checked bool) fyne.CanvasObject {
@@ -462,8 +640,10 @@ func (v *mainView) localPluginRow(lp plugin.Installed, enabled bool) fyne.Canvas
 // newer versions that can be downloaded.
 func (v *mainView) refreshVersions() {
 	a := v.a
+	// May run inside refreshEditor, which also suppresses callbacks.
+	prev := v.updating
 	v.updating = true
-	defer func() { v.updating = false }()
+	defer func() { v.updating = prev }()
 	v.versionMap = map[string]versionChoice{}
 	var opts []string
 	installed := map[string]bool{}
@@ -520,7 +700,7 @@ func (v *mainView) onVersionSelected(label string) {
 	}
 	av := *c.available
 	v.refreshVersions() // revert the visible selection until installed
-	dialog.ShowConfirm(T("version.install.title", "Download OBS Studio"),
+	a.showQuestion(T("version.install.title", "Download OBS Studio"),
 		Tf("version.install.msg", "OBS Studio {{.Version}} is not installed yet. Download it now?", map[string]any{"Version": av.Version.String()}),
 		func(ok bool) {
 			if ok {
@@ -603,6 +783,14 @@ func (v *mainView) duplicateProfile() {
 	}
 	cp := space.NewProfile(Tf("profile.copy", "{{.Name}} (copy)", map[string]any{"Name": p.Name}), p.OBSProfile, p.SceneCollection)
 	cp.Plugins = append([]string{}, p.Plugins...)
+	if len(p.PluginVersions) > 0 {
+		cp.PluginVersions = make(map[string]string, len(p.PluginVersions))
+		for k, val := range p.PluginVersions {
+			cp.PluginVersions[k] = val
+		}
+	}
+	cp.DisabledLocal = append([]string(nil), p.DisabledLocal...)
+	cp.OBSVersion = p.OBSVersion
 	a.profiles = append(a.profiles, cp)
 	a.selected = cp.ID
 	a.saveProfiles()
@@ -615,7 +803,7 @@ func (v *mainView) deleteProfile() {
 	if !ok {
 		return
 	}
-	d := dialog.NewConfirm(T("profile.delete.title", "Delete launch profile"),
+	d := a.newQuestion(T("profile.delete.title", "Delete launch profile"),
 		Tf("profile.delete.msg", "Delete the launch profile \"{{.Name}}\"? The OBS profile and scene collection it uses are kept.", map[string]any{"Name": p.Name}),
 		func(ok bool) {
 			if !ok {

@@ -14,6 +14,7 @@ import (
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/StudioLauncher/StudioLauncher/internal/buildinfo"
+	"github.com/StudioLauncher/StudioLauncher/internal/elevate"
 	"github.com/StudioLauncher/StudioLauncher/internal/logging"
 	"github.com/StudioLauncher/StudioLauncher/internal/obsplugin"
 	"github.com/StudioLauncher/StudioLauncher/internal/softgl"
@@ -108,6 +109,16 @@ func (a *App) showSettings() {
 	if a.svc.Runtimes != nil && obsplugin.Available(a.svc.Runtimes.Backend.PluginPlatform()) {
 		content.Add(obsModule)
 	}
+	obsAdmin := widget.NewCheck(T("settings.obsadmin", "Start OBS with administrator rights (recommended)"), nil)
+	obsAdmin.SetChecked(!a.st.NoOBSAdmin)
+	if elevate.Supported() {
+		help := widget.NewLabel(T("settings.obsadmin.help",
+			"OBS needs administrator rights to give its rendering priority on the graphics card; otherwise a game or another program using the GPU heavily makes OBS stutter. "+
+				"Windows asks for confirmation at every start. With administrator rights, files cannot be dragged into OBS from Explorer, and network drives mapped to a letter are not visible to OBS (paths like \\\\server\\share work)."))
+		help.Wrapping = fyne.TextWrapWord
+		content.Add(obsAdmin)
+		content.Add(help)
+	}
 	content.Add(widget.NewSeparator())
 	rendering := a.renderingSetting()
 	if rendering != nil {
@@ -123,7 +134,7 @@ func (a *App) showSettings() {
 			widget.NewButtonWithIcon(T("main.assets.open", "Open folder"), theme.FolderOpenIcon(), func() { a.openPath(a.svc.Layout.Root) }),
 			dataDir),
 	))
-	d := dialog.NewCustomConfirm(T("settings.title", "Settings"), T("common.save", "Save"), T("common.cancel", "Cancel"), content,
+	d := dialog.NewCustomConfirm(T("settings.title", "Settings"), T("common.save", "Save"), T("common.cancel", "Cancel"), scrollable(content),
 		func(ok bool) {
 			if !ok {
 				return
@@ -139,6 +150,7 @@ func (a *App) showSettings() {
 			a.st.ExtraCatalogs = urls
 			a.st.OfflineCatalog = !online.Checked
 			a.st.NoOBSModule = !obsModule.Checked
+			a.st.NoOBSAdmin = !obsAdmin.Checked
 			a.applyOBSModuleSetting()
 			if rendering != nil {
 				rendering.apply(&a.st)
@@ -154,7 +166,7 @@ func (a *App) showSettings() {
 				}
 			}()
 		}, a.win)
-	d.Resize(fyne.NewSize(560, 520))
+	a.fit(d, 560, 520)
 	d.Show()
 }
 
@@ -225,8 +237,8 @@ func (a *App) showAbout() {
 		widget.NewButton(T("menu.docs", "Documentation"), func() { a.openURL(docsURL) }),
 		widget.NewButton("GitHub", func() { a.openURL(buildinfo.RepoURL) }),
 	)
-	d := dialog.NewCustom(T("about.title", "About StudioLauncher"), T("common.close", "Close"), container.NewVBox(text, links), a.win)
-	d.Resize(fyne.NewSize(520, 320))
+	d := dialog.NewCustom(T("about.title", "About StudioLauncher"), T("common.close", "Close"), scrollable(container.NewVBox(text, links)), a.win)
+	a.fit(d, 520, 320)
 	d.Show()
 }
 

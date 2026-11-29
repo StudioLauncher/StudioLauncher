@@ -2,6 +2,10 @@
 
 Der Abschnitt **Plugins** eines Startprofils listet die Plugins aus dem [Plugin-Katalog](../reference/catalog.md), die für die aktuelle Plattform verfügbar sind. Angehakte Plugins werden beim Start des Profils geladen, alle anderen nicht. Die Auswahl orientiert sich an den Plugins, die auf Flathub als Erweiterung des OBS-Flatpaks angeboten werden; Plugins, die es nur für Linux gibt, erscheinen unter Windows nicht.
 
+## Kompakte und vollständige Liste
+
+Standardmäßig zeigt der Abschnitt nur die Plugins, die im Startprofil aktiv sind, je eine Zeile mit Name und Version (zum Beispiel *Audio Monitor 0.10.1*). Ein Klick auf eine Zeile oder auf **Alle Plugins anzeigen** neben der Überschrift öffnet die vollständige Liste mit allen verfügbaren Plugins, Beschreibungen und Versionsauswahl; beim Klick auf eine Zeile springt die Ansicht zu diesem Plugin. **Nur aktive Plugins anzeigen** kehrt zur kompakten Liste zurück.
+
 ## Installation
 
 Plugins werden beim ersten Start eines Profils heruntergeladen, das sie nutzt, und danach im Datenordner vorgehalten. Vor jedem Start

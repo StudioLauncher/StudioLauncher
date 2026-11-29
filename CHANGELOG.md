@@ -27,3 +27,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 - Custom plugins with per-OBS-version load results read from the OBS log.
 - StudioLauncher module for OBS: "Tools → StudioLauncher: Open assets folder".
 - Linux release as ZIP archive; build artifacts without an additional ZIP container.
+- Windows: OBS starts with administrator rights by default (GPU priority); the launcher itself stays unelevated.
+- Backup launch profile `<name>-Backup-OBS-<version>` before a profile first starts with a newer OBS version; launch profiles can be fixed to an OBS version.
+- Compact plugin list showing only active plugins; a click opens the full list at that plugin.
+- Dialogs adapt to the window size and scroll.

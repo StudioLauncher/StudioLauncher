@@ -18,13 +18,13 @@ StudioLauncher sucht beim Start und höchstens alle sechs Stunden nach neuen OBS
 - **Jetzt aktualisieren** lädt die neue Version herunter und wählt sie aus. Alle Startprofile funktionieren weiter.
 - **Später** blendet den Hinweis aus, bis die nächste Version erscheint.
 
-Ältere Versionen bleiben installiert; ein Zurückwechseln ist jederzeit möglich. Nach einem Update ist die neue Version vorausgewählt, solange keine andere gewählt wird.
+Ältere Versionen bleiben installiert; ein Zurückwechseln ist jederzeit möglich. Nach einem Update ist die neue Version vorausgewählt, solange keine andere gewählt wird. Beim ersten Start eines Startprofils mit der neuen Version bleiben die bisherigen Einstellungen als Backup-Profil erhalten, das fest auf die alte Version eingestellt ist, siehe [OBS aktualisieren und zurückwechseln](profiles.md#obs-aktualisieren-und-zuruckwechseln).
 
 Vorabversionen (Beta, Release Candidate) werden nur angeboten, wenn sie unter **Einstellungen** (oben rechts) aktiviert sind.
 
 ## Versionen entfernen
 
-**Versionen bereinigen** oben rechts listet die installierten Versionen mit dem Datum der letzten Nutzung und dem belegten Speicherplatz. Zu entfernende Versionen auswählen und zweimal bestätigen; das Löschen ist endgültig. Profile, Szenensammlungen und Assets bleiben unberührt; entfernte Versionen lassen sich später erneut herunterladen.
+**Versionen bereinigen** oben rechts listet die installierten Versionen mit dem Datum der letzten Nutzung und dem belegten Speicherplatz. Zu entfernende Versionen auswählen und zweimal bestätigen; das Löschen ist endgültig. Sind Startprofile fest auf eine der gewählten Versionen eingestellt, nennt die Rückfrage sie. Profile, Szenensammlungen und Assets bleiben unberührt; entfernte Versionen lassen sich später erneut herunterladen.
 
 ## Wie Versionen getrennt werden
 

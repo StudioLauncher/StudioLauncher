@@ -37,8 +37,8 @@ func (a *App) showGuestDialog() {
 		a.startGuest(false)
 	})
 	d = dialog.NewCustom(T("guest.title", "Guest mode"), T("common.cancel", "Cancel"),
-		container.NewVBox(text, importBtn, emptyBtn), a.win)
-	d.Resize(fyne.NewSize(500, 240))
+		scrollable(container.NewVBox(text, importBtn, emptyBtn)), a.win)
+	a.fit(d, 500, 240)
 	d.Show()
 }
 
@@ -106,8 +106,8 @@ func (a *App) offerGuestCleanup(final bool) {
 	if final {
 		title = T("guest.end", "End guest mode")
 	}
-	d = dialog.NewCustomWithoutButtons(title, container.NewVBox(text, exportBtn, removeBtn, keepBtn), a.win)
-	d.Resize(fyne.NewSize(500, 260))
+	d = dialog.NewCustomWithoutButtons(title, scrollable(container.NewVBox(text, exportBtn, removeBtn, keepBtn)), a.win)
+	a.fit(d, 500, 260)
 	d.Show()
 }
 
@@ -141,7 +141,7 @@ func (a *App) offerStaleGuestCleanup() {
 	if err != nil || len(guests) == 0 {
 		return
 	}
-	d := dialog.NewConfirm(T("guest.stale.title", "Guest data found"),
+	d := a.newQuestion(T("guest.stale.title", "Guest data found"),
 		Tf("guest.stale.msg", "Data of {{.Count}} earlier guest session(s) is still stored on this computer. Remove it now?", map[string]any{"Count": len(guests)}),
 		func(ok bool) {
 			if !ok {

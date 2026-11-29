@@ -83,9 +83,15 @@ type Profile struct {
 	// DisabledLocal lists plugins installed system wide by other software
 	// (for example the Stream Deck software) that this profile does not
 	// load. Such plugins are loaded by default.
-	DisabledLocal []string  `json:"disabled_local_plugins,omitempty"`
-	Created       time.Time `json:"created"`
-	LastUsed      time.Time `json:"last_used,omitzero"`
+	DisabledLocal []string `json:"disabled_local_plugins,omitempty"`
+	// OBSVersion pins the profile to an OBS version: selecting the profile
+	// selects this version for the start. Empty means the version chosen
+	// in the main window.
+	OBSVersion string `json:"obs_version,omitempty"`
+	// LastOBSVersion is the OBS version the profile was last started with.
+	LastOBSVersion string    `json:"last_obs_version,omitempty"`
+	Created        time.Time `json:"created"`
+	LastUsed       time.Time `json:"last_used,omitzero"`
 }
 
 // LocalEnabled reports whether the system wide plugin id is loaded.

@@ -138,7 +138,7 @@ func (a *App) showCleanupDialog() {
 	intro.Wrapping = fyne.TextWrapWord
 	content := container.NewBorder(intro, nil, nil, nil, container.NewVScroll(grid))
 
-	d := dialog.NewCustomConfirm(T("cleanup.title", "Remove OBS versions"), T("cleanup.remove", "Remove selected"), T("common.cancel", "Cancel"), content,
+	d := dialog.NewCustomConfirm(T("cleanup.title", "Remove OBS versions"), T("cleanup.remove", "Remove selected"), T("common.cancel", "Cancel"), scrollable(content),
 		func(ok bool) {
 			if !ok {
 				return
@@ -154,9 +154,13 @@ func (a *App) showCleanupDialog() {
 			if len(chosen) == 0 {
 				return
 			}
-			confirm := dialog.NewConfirm(T("cleanup.confirm.title", "Delete permanently?"),
-				Tf("cleanup.confirm.msg", "The following OBS versions will be deleted permanently: {{.List}}. This cannot be undone. Versions can be downloaded again later.",
-					map[string]any{"List": strings.Join(names, ", ")}),
+			msg := Tf("cleanup.confirm.msg", "The following OBS versions will be deleted permanently: {{.List}}. This cannot be undone. Versions can be downloaded again later.",
+				map[string]any{"List": strings.Join(names, ", ")})
+			if pinned := a.profilesPinnedTo(names); len(pinned) > 0 {
+				msg += "\n\n" + Tf("cleanup.confirm.pinned", "These launch profiles start one of these versions: {{.Profiles}}. They can be started again once the version is downloaded again.",
+					map[string]any{"Profiles": strings.Join(pinned, ", ")})
+			}
+			confirm := a.newQuestion(T("cleanup.confirm.title", "Delete permanently?"), msg,
 				func(yes bool) {
 					if yes {
 						a.removeVersions(chosen)
@@ -166,8 +170,23 @@ func (a *App) showCleanupDialog() {
 			confirm.SetConfirmImportance(widget.DangerImportance)
 			confirm.Show()
 		}, a.win)
-	d.Resize(fyne.NewSize(560, 420))
+	a.fit(d, 560, 420)
 	d.Show()
+}
+
+// profilesPinnedTo returns the names of the launch profiles in the current
+// space that are pinned to one of versions.
+func (a *App) profilesPinnedTo(versions []string) []string {
+	var out []string
+	for _, p := range a.profiles {
+		for _, v := range versions {
+			if p.OBSVersion == v {
+				out = append(out, p.Name)
+				break
+			}
+		}
+	}
+	return out
 }
 
 func (a *App) removeVersions(list []obsruntime.Installed) {

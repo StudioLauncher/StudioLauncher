@@ -12,6 +12,7 @@ studiolauncher [--data-dir DIR] [--debug] [--version] [--unregister [--quiet]] [
 | `--unregister` | Remove the start menu entry, desktop shortcut and (Windows) the entry in the list of installed apps, then exit. Used by *Uninstall* in Windows. Program file and data are kept. |
 | `--quiet` | With `--unregister`: show no message |
 | `--skip-restore` | Start normally even if the program file is a self-extracting backup |
+| `--run-elevated DATA` | Internal (Windows): helper that runs OBS with administrator rights, see [security](../security.md#process-isolation). `DATA` is the Base64 encoded OBS command; the exit code is the one of OBS. |
 
 ## Environment
 
@@ -31,12 +32,13 @@ Variables that OBS evaluates for plugins (`OBS_PLUGINS_PATH`, `OBS_PLUGINS_DATA_
 | 1 | Start-up error (data directory not writable, log file not creatable) |
 | 2 | Another instance is using the same data directory |
 | 3 | The window could not be created, neither with OpenGL nor (Windows) with the software renderer; a message box explains the cause |
+| 125, 126 | `--run-elevated`: the request could not be read (125) or OBS could not be started (126) |
 
 ## Arguments passed to OBS
 
 === "Windows"
 
-    `obs64.exe --portable --disable-updater --profile <OBS profile> --collection <scene collection>`, working directory `bin\64bit` of the version.
+    `obs64.exe --portable --disable-updater --profile <OBS profile> --collection <scene collection>`, working directory `bin\64bit` of the version. With administrator rights enabled, the same command is run by `studiolauncher --run-elevated …`.
 
 === "Linux"
 

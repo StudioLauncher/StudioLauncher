@@ -49,4 +49,12 @@ Limits: StudioLauncher cannot remove data written outside its control, such as f
 
 ## Process isolation
 
-StudioLauncher starts OBS with the permissions of the current user. It needs no administrator rights and does not change system settings. Only one instance may use a data directory at a time (operating system file lock).
+StudioLauncher runs with the permissions of the current user. It needs no administrator rights and does not change system settings. Only one instance may use a data directory at a time (operating system file lock).
+
+On Windows, OBS is started with administrator rights by default so that it can raise its GPU priority (**Settings → Start OBS with administrator rights**). The launcher stays unelevated:
+
+1. It asks Windows to start its own program file with administrator rights (`ShellExecuteEx`, verb `runas`); Windows shows the user account control prompt.
+2. The command line of this helper contains the OBS command: program, arguments, working directory and the environment variables that differ from the launcher's environment (JSON, Base64 encoded). It is passed on the command line instead of a file so that no other program can change it between writing and reading.
+3. The helper starts OBS with these settings, waits for it and exits with its exit code. It opens no window, reads no other input and does nothing else.
+
+If the user declines the prompt, OBS starts without administrator rights. If the launcher itself already runs with administrator rights, OBS is started directly. Programs started with administrator rights can change the whole system, so OBS plugins then also run with these rights; only use plugins from trusted sources (the catalog verifies the SHA-256 digest of every download). The setting can be turned off.

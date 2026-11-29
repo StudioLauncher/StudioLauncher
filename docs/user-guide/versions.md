@@ -18,13 +18,13 @@ StudioLauncher checks for new OBS versions at start and at most every six hours 
 - **Update now** downloads the new version and selects it. All launch profiles keep working with it.
 - **Later** hides the notice until the next version is published.
 
-Older versions stay installed, so switching back is always possible. After an update the new version is preselected unless you choose another one.
+Older versions stay installed, so switching back is always possible. After an update the new version is preselected unless you choose another one. The first start of a launch profile with the new version keeps the previous settings as a backup profile fixed to the old version, see [Upgrading OBS and going back](profiles.md#upgrading-obs-and-going-back).
 
 Pre-releases (beta, release candidate) are only offered when enabled in **Settings** (top right).
 
 ## Removing versions
 
-**Remove versions** at the top right lists installed versions with the date of last use and the disk space they occupy. Select the versions to remove and confirm twice; removal is permanent. Profiles, scene collections and assets are not affected, and removed versions can be downloaded again later.
+**Remove versions** at the top right lists installed versions with the date of last use and the disk space they occupy. Select the versions to remove and confirm twice; removal is permanent. If launch profiles are fixed to one of the selected versions, the confirmation names them. Profiles, scene collections and assets are not affected, and removed versions can be downloaded again later.
 
 ## How versions are isolated
 

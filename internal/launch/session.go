@@ -11,7 +11,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/StudioLauncher/StudioLauncher/internal/appdir"
 	"github.com/StudioLauncher/StudioLauncher/internal/download"
+	"github.com/StudioLauncher/StudioLauncher/internal/elevate"
 	"github.com/StudioLauncher/StudioLauncher/internal/fsutil"
 	"github.com/StudioLauncher/StudioLauncher/internal/obsplugin"
 	"github.com/StudioLauncher/StudioLauncher/internal/obsruntime"
@@ -228,6 +230,7 @@ func (s *Service) Start(ctx context.Context, sp *space.Space, prof space.Profile
 	if err := s.SyncAssetsRoot(sp); err != nil {
 		return nil, fmt.Errorf("update media paths: %w", err)
 	}
+	kept := backupProfileBeforeUpgrade(sp, prof, inst.Version)
 	if err := backupBeforeUpgrade(sp, inst.Version); err != nil {
 		return nil, fmt.Errorf("back up OBS configuration: %w", err)
 	}
@@ -236,6 +239,7 @@ func (s *Service) Start(ctx context.Context, sp *space.Space, prof space.Profile
 	if err != nil {
 		return nil, err
 	}
+	warnings = append(kept, warnings...)
 
 	runDir := filepath.Join(s.Layout.Run(), time.Now().Format("20060102-150405")+"-"+space.NewID()[:6])
 	if err := os.MkdirAll(runDir, 0o755); err != nil {
@@ -255,8 +259,11 @@ func (s *Service) Start(ctx context.Context, sp *space.Space, prof space.Profile
 		_ = fsutil.RemoveTree(runDir)
 		return nil, err
 	}
-	slog.Info("starting OBS", "version", inst.Version.String(), "space", sp.ID, "profile", prof.Name, "plugins", len(req.Plugins)+len(req.FlatpakPlugins))
-	if err := prep.Cmd.Start(); err != nil {
+	slog.Info("starting OBS", "version", inst.Version.String(), "space", sp.ID, "profile", prof.Name,
+		"plugins", len(req.Plugins)+len(req.FlatpakPlugins), "elevated", s.elevate())
+	proc, notes, err := s.startProcess(prep)
+	warnings = append(warnings, notes...)
+	if err != nil {
 		_ = prep.Cleanup()
 		_ = fsutil.RemoveTree(runDir)
 		return nil, fmt.Errorf("start OBS: %w", err)
@@ -265,13 +272,13 @@ func (s *Service) Start(ctx context.Context, sp *space.Space, prof space.Profile
 	if err := s.Runtimes.Touch(inst.Version.String()); err != nil {
 		slog.Warn("could not record version usage", "err", err)
 	}
-	s.touchProfile(sp, prof.ID)
+	s.touchProfile(sp, prof.ID, inst.Version)
 
 	sess := &Session{Warnings: warnings, done: make(chan struct{}), runDir: runDir}
 	started := time.Now()
 	go func() {
 		defer close(sess.done)
-		waitErr := prep.Cmd.Wait()
+		waitErr := proc.Wait()
 		sess.NotLoaded = s.recordLoadResults(filepath.Join(string(root), "logs"), started, inst, req.Plugins)
 		cleanErr := prep.Cleanup()
 		rmErr := fsutil.RemoveTree(runDir)
@@ -288,7 +295,9 @@ func (s *Service) Start(ctx context.Context, sp *space.Space, prof space.Profile
 	return sess, nil
 }
 
-func (s *Service) touchProfile(sp *space.Space, id string) {
+// touchProfile records when and with which OBS version the profile id was
+// last started.
+func (s *Service) touchProfile(sp *space.Space, id string, v obsver.Version) {
 	ps, err := sp.LoadProfiles()
 	if err != nil {
 		return
@@ -296,6 +305,7 @@ func (s *Service) touchProfile(sp *space.Space, id string) {
 	for i := range ps {
 		if ps[i].ID == id {
 			ps[i].LastUsed = time.Now()
+			ps[i].LastOBSVersion = v.String()
 		}
 	}
 	_ = sp.SaveProfiles(ps)
@@ -415,4 +425,40 @@ func (s *Service) recordLoadResults(logDir string, started time.Time, inst obsru
 	}
 	sort.Strings(failed)
 	return failed
+}
+
+// elevate reports whether OBS is started with administrator rights: the
+// setting is on, the platform supports it and the launcher does not run
+// elevated itself (then OBS inherits the rights anyway).
+func (s *Service) elevate() bool {
+	return s.OBSElevated && elevate.Supported() && !elevate.IsElevated()
+}
+
+// startProcess starts the prepared OBS command, with administrator rights
+// if configured. If the user declines the UAC prompt, OBS starts with
+// normal rights and a notice says so.
+func (s *Service) startProcess(prep *obsruntime.Prepared) (elevate.Process, []Notice, error) {
+	if s.elevate() {
+		self, err := appdir.ExecutablePath()
+		if err == nil {
+			proc, err := elevate.Start(self, prep.Cmd)
+			switch {
+			case err == nil:
+				return proc, nil, nil
+			case errors.Is(err, elevate.ErrCancelled):
+				slog.Info("administrator rights declined, starting OBS normally")
+				note := notice("notice.admin.declined", "OBS runs without administrator rights because the request was declined. OBS cannot raise its GPU priority then.", nil)
+				if err := prep.Cmd.Start(); err != nil {
+					return nil, nil, err
+				}
+				return prep.Cmd, []Notice{note}, nil
+			default:
+				slog.Warn("starting OBS with administrator rights failed", "err", err)
+			}
+		}
+	}
+	if err := prep.Cmd.Start(); err != nil {
+		return nil, nil, err
+	}
+	return prep.Cmd, nil, nil
 }

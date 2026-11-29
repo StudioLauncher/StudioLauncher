@@ -67,8 +67,14 @@ func (a *App) downloadAndStart(prof space.Profile, version string) {
 	a.showInfo(T("start.title", "Start OBS"), msg)
 }
 
-// startProfile starts OBS version inst with the launch profile prof.
+// startProfile starts OBS version inst with the launch profile prof once
+// the runtime libraries OBS needs are present.
 func (a *App) startProfile(prof space.Profile, inst obsruntime.Installed) {
+	a.ensureRuntime(func() { a.launchProfile(prof, inst) })
+}
+
+// launchProfile starts OBS version inst with the launch profile prof.
+func (a *App) launchProfile(prof space.Profile, inst obsruntime.Installed) {
 	a.st.LastProfile[a.space.ID] = prof.ID
 	a.saveState()
 

@@ -86,22 +86,31 @@ jobs:
           if [ "${{ inputs.type }}" = "prerelease" ]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
           echo "### Release v${version} from ${GITHUB_REF_NAME} (${GITHUB_SHA::12})" >> "$GITHUB_STEP_SUMMARY"
 
+  # Tests run on both platforms in parallel with the build; the release is
+  # only published when both succeeded.
   test:
-    name: Test
-    runs-on: ubuntu-latest
+    name: Test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      CI: "1"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
           go-version: stable
       - name: Test
+        shell: bash
         run: |
           [ -f go.sum ] || go mod tidy
           go test -count=1 $(go list ./... | grep -v '/internal/ui$' | grep -v '/cmd/')
 
   build:
     name: Build
-    needs: [version, test]
+    needs: [version]
     uses: ./.github/workflows/build.yml
     with:
       version: ${{ needs.version.outputs.version }}
@@ -110,7 +119,7 @@ jobs:
 
   publish:
     name: Publish
-    needs: [version, build]
+    needs: [version, test, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write      # create tag and release

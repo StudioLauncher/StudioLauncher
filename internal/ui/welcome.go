@@ -54,11 +54,12 @@ func (a *App) welcomeView() fyne.CanvasObject {
 		widget.NewLabel(T("welcome.version", "Version")), w.sel.Object()}
 	if c := sysobs.Detect(); len(c) > 0 && !a.st.SystemImportOffered {
 		w.importInst = c[0]
-		w.importCheck = widget.NewCheck(Tf("welcome.import.full",
+		check, row := wrappedCheck(Tf("welcome.import.full",
 			"Take over my OBS profiles, scene collections and plugins from {{.Path}}",
 			map[string]any{"Path": string(w.importInst.Config)}), nil)
-		w.importCheck.SetChecked(true)
-		items = append(items, w.importCheck)
+		check.SetChecked(true)
+		w.importCheck = check
+		items = append(items, row)
 	}
 	items = append(items, w.status, container.NewHBox(w.btn))
 

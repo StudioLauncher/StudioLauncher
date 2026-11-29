@@ -37,6 +37,7 @@ Full backups are protected with a password chosen by the user instead of a gener
 | Plugins (ZIP) | HTTPS only; SHA-256 from the catalog is mandatory. The catalog generator downloads each artifact once, records its digest and verifies its layout |
 | Plugins (Flatpak) | Verified by Flatpak |
 | Plugin catalog | embedded in the program; a newer revision is read over HTTPS from the project repository on GitHub. Its artifacts carry the same mandatory checksums |
+| Visual C++ Redistributable (Windows) | HTTPS from Microsoft's permanent link `aka.ms/vc14/vc_redist.x64.exe`; redirects only to `microsoft.com` hosts. Before it runs, the file is locked against changes and must carry a valid Authenticode signature by *Microsoft Corporation*; it is started directly with administrator rights, so the Windows prompt shows Microsoft as verified publisher |
 | Software renderer (Windows) | Mesa from mesa-dist-win is downloaded by the build workflow, verified against a pinned SHA-256 and embedded into the program |
 
 Archives are extracted with protection against path traversal ("zip slip") and size limits; symbolic links in archives are ignored.

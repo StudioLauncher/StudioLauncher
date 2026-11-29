@@ -78,7 +78,7 @@ func (a *App) systemImportDialog(all []found) {
 	pluginBox := container.NewVBox()
 	withPlugins := widget.NewCheck(T("sysimport.plugins", "Take over plugins"), nil)
 	withPlugins.SetChecked(true)
-	withMedia := widget.NewCheck(T("sysimport.media", "Copy media used by the scenes into the assets folder and adjust the paths"), nil)
+	withMedia, withMediaRow := wrappedCheck(T("sysimport.media", "Copy media used by the scenes into the assets folder and adjust the paths"), nil)
 	withMedia.SetChecked(true)
 	download := widget.NewCheck("", nil)
 	versionNote := widget.NewLabel("")
@@ -150,7 +150,7 @@ func (a *App) systemImportDialog(all []found) {
 	keep.Wrapping = fyne.TextWrapWord
 	items = append(items, details,
 		widget.NewLabelWithStyle(T("main.plugins", "Plugins"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), pluginBox,
-		widget.NewSeparator(), withPlugins, withMedia, download, versionNote, keep)
+		widget.NewSeparator(), withPlugins, withMediaRow, download, versionNote, keep)
 	show()
 
 	d := dialog.NewCustomConfirm(T("sysimport.title", "Take over installed OBS"), T("sysimport.start", "Take over"), T("common.cancel", "Cancel"),

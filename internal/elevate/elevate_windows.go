@@ -5,6 +5,7 @@ package elevate
 import (
 	"errors"
 	"os/exec"
+	"strings"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -69,24 +70,35 @@ func Start(self string, cmd *exec.Cmd) (Process, error) {
 	if err != nil {
 		return nil, err
 	}
+	return RunAs(self, []string{Flag + "=" + arg}, cmd.Dir)
+}
+
+// RunAs shows the UAC prompt and starts the program file with args and
+// administrator rights. The prompt names the program and its verified
+// publisher. dir may be empty.
+func RunAs(file string, args []string, dir string) (Process, error) {
 	verb, _ := windows.UTF16PtrFromString("runas")
-	file, err := windows.UTF16PtrFromString(self)
+	filePtr, err := windows.UTF16PtrFromString(file)
 	if err != nil {
 		return nil, err
 	}
-	params, err := windows.UTF16PtrFromString(Flag + "=" + arg)
+	quoted := make([]string, len(args))
+	for i, a := range args {
+		quoted[i] = windows.EscapeArg(a)
+	}
+	params, err := windows.UTF16PtrFromString(strings.Join(quoted, " "))
 	if err != nil {
 		return nil, err
 	}
-	var dir *uint16
-	if cmd.Dir != "" {
-		if dir, err = windows.UTF16PtrFromString(cmd.Dir); err != nil {
+	var dirPtr *uint16
+	if dir != "" {
+		if dirPtr, err = windows.UTF16PtrFromString(dir); err != nil {
 			return nil, err
 		}
 	}
 	info := shellExecuteInfo{
-		fMask: seeMaskNoCloseProcess | seeMaskNoAsync, lpVerb: verb, lpFile: file,
-		lpParameters: params, lpDirectory: dir, nShow: swShowNormal,
+		fMask: seeMaskNoCloseProcess | seeMaskNoAsync, lpVerb: verb, lpFile: filePtr,
+		lpParameters: params, lpDirectory: dirPtr, nShow: swShowNormal,
 	}
 	info.cbSize = uint32(unsafe.Sizeof(info))                                 //nolint:gosec // G103: size of a Windows API structure
 	ok, _, callErr := procShellExecuteEx.Call(uintptr(unsafe.Pointer(&info))) //nolint:gosec // G103: pointer to the structure for the API call
@@ -97,7 +109,7 @@ func Start(self string, cmd *exec.Cmd) (Process, error) {
 		return nil, callErr
 	}
 	if info.hProcess == 0 {
-		return nil, errors.New("no process handle for the elevated helper")
+		return nil, errors.New("no process handle for the elevated program")
 	}
 	return process{h: info.hProcess}, nil
 }

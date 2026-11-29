@@ -25,7 +25,7 @@ OBS Studio itself needs Direct3D 11 and is slow in virtual machines without GPU;
 
 ## OBS does not start (Windows)
 
-- **Missing `VCRUNTIME140.dll` or `MSVCP140.dll`:** install the current *Microsoft Visual C++ Redistributable (x64)* from Microsoft's website.
+- **Missing `VCRUNTIME140.dll` or `MSVCP140.dll`, or OBS closes right after the start:** OBS needs the *Microsoft Visual C++ Redistributable (x64)*, version 14.40 or newer. StudioLauncher checks for it before every start and offers to download it from Microsoft and install it (Windows asks for administrator rights). If that fails, install it manually from <https://aka.ms/vc14/vc_redist.x64.exe>. **Start anyway** skips the check until StudioLauncher is closed.
 - **"OBS … is damaged or incomplete":** an antivirus program may have removed files. Remove the version (**Remove versions**, top right) and install it again.
 - **Folder `config.backup-…` inside a version folder:** this version was started directly, outside the launcher. StudioLauncher moved the configuration OBS created then aside instead of deleting it.
 

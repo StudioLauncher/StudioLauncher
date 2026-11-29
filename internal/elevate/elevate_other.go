@@ -17,3 +17,6 @@ var errUnsupported = errors.New("starting with administrator rights is only avai
 
 // Start is only available on Windows.
 func Start(string, *exec.Cmd) (Process, error) { return nil, errUnsupported }
+
+// RunAs is only available on Windows.
+func RunAs(string, []string, string) (Process, error) { return nil, errUnsupported }

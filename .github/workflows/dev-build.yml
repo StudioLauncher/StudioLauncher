@@ -1,0 +1,38 @@
+# Development build on demand (Actions -> Development build -> Run
+# workflow): tests on Windows and the same binaries as a release, version
+# 0.0.0-dev.<run number>, kept as workflow artifacts for 7 days. Nothing is
+# tagged or published.
+name: Development build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-windows:
+    name: Test (Windows)
+    runs-on: windows-latest
+    env:
+      CI: "1"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+
+      - name: Test
+        shell: bash
+        run: |
+          [ -f go.sum ] || go mod tidy
+          go test -count=1 $(go list ./... | grep -v '/internal/ui$' | grep -v '/cmd/')
+
+  # The build does not wait for the tests; both run in parallel.
+  build:
+    name: Build
+    uses: ./.github/workflows/build.yml
+    with:
+      version: 0.0.0-dev.${{ github.run_number }}
+      retention-days: 7

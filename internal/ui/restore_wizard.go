@@ -72,7 +72,7 @@ func RunRestore(svc *launch.Service, archive string) {
 func (a *App) startWizard(archive string) {
 	target, targetErr := installTarget()
 	a.openBackup(archive, func(arc *backup.Archive) {
-		install := widget.NewCheck(Tf("wizard.install", "Install StudioLauncher to {{.Path}}", map[string]any{"Path": target}), nil)
+		install, installRow := wrappedCheck(Tf("wizard.install", "Install StudioLauncher to {{.Path}}", map[string]any{"Path": target}), nil)
 		menu := widget.NewCheck(T("wizard.menu", "Add to the start menu / application list"), nil)
 		desktop := widget.NewCheck(T("integration.desktop", "Also create a shortcut on the desktop"), nil)
 		install.OnChanged = func(on bool) {
@@ -87,7 +87,7 @@ func (a *App) startWizard(archive string) {
 		var extra []fyne.CanvasObject
 		if targetErr == nil {
 			install.SetChecked(true)
-			extra = append(extra, widget.NewSeparator(), install)
+			extra = append(extra, widget.NewSeparator(), installRow)
 			if integration.Supported() {
 				menu.SetChecked(true)
 				extra = append(extra, menu, desktop)

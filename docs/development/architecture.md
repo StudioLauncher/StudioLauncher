@@ -38,6 +38,7 @@ internal/
   sysobs               detection of regularly installed OBS and its plugins
   obsplugin            embedded StudioLauncher module for OBS (Tools menu entry)
   elevate              start OBS with administrator rights on Windows (UAC helper)
+  vcredist             check for and install the Visual C++ runtime OBS needs (Windows)
   logging, instance, buildinfo
   ui                   Fyne user interface
 tools/

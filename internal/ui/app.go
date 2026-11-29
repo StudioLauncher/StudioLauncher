@@ -64,6 +64,9 @@ type App struct {
 	// noSave suppresses writing the settings, after a restore replaced
 	// them on disk.
 	noSave bool
+	// runtimeSkipped is set when the user chose to start OBS without the
+	// Visual C++ runtime in this session.
+	runtimeSkipped bool
 	// restoreOnly marks the restore wizard of a self-extracting backup.
 	restoreOnly bool
 }

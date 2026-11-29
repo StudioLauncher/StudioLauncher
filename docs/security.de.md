@@ -35,6 +35,7 @@ Vollsicherungen werden mit einem vom Nutzer gewählten Passwort geschützt statt
 | OBS für Windows | HTTPS von GitHub; SHA-256 aus der Asset-Prüfsumme des GitHub-Releases bzw. bei älteren Releases aus der Prüfsummenliste der offiziellen Release-Notes |
 | OBS für Linux | Flatpak prüft die signierten OSTree-Commits von Flathub |
 | Plugins (ZIP) | Nur HTTPS; SHA-256 aus dem Katalog ist Pflicht. Der Katalog-Generator lädt jedes Artefakt einmal, hält die Prüfsumme fest und prüft die Struktur |
+| Plugins (Installationsprogramm, z. B. SE.Live) | wie ZIP-Archive. Das Installationsprogramm wird nie ausgeführt; nur die Dateien für den OBS-Ordner werden ausgelesen, mit Größengrenzen und Pfaden, die den Plugin-Ordner nicht verlassen können |
 | Plugins (Flatpak) | Prüfung durch Flatpak |
 | Plugin-Katalog | im Programm eingebaut; eine neuere Revision wird per HTTPS aus dem Projekt-Repository auf GitHub gelesen. Ihre Artefakte tragen dieselben Pflicht-Prüfsummen |
 | Visual C++ Redistributable (Windows) | HTTPS über Microsofts dauerhaften Link `aka.ms/vc14/vc_redist.x64.exe`; Weiterleitungen nur zu `microsoft.com`-Hosts. Vor dem Ausführen wird die Datei gegen Änderungen gesperrt und muss eine gültige Authenticode-Signatur von *Microsoft Corporation* tragen; sie wird direkt mit Administratorrechten gestartet, sodass die Windows-Abfrage Microsoft als verifizierten Herausgeber zeigt |

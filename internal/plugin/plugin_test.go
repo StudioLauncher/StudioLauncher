@@ -142,3 +142,50 @@ func TestParseDropsInvalidEntries(t *testing.T) {
 		t.Fatalf("plugins = %+v", c.Plugins)
 	}
 }
+
+func TestParseNSIS(t *testing.T) {
+	sum := strings.Repeat("c", 64)
+	data := []byte(`{"schema":1,"plugins":[
+	  {"id":"se","name":"SE","module":"se","releases":[{"version":"26.9.4.994","obs_min":"32.2.0","artifacts":[{"platform":"windows-x64","format":"nsis","url":"https://x/setup.exe","sha256":"` + sum + `"}]}]},
+	  {"id":"nomodule","name":"Bad","releases":[{"version":"1.0.0","artifacts":[{"platform":"windows-x64","format":"nsis","url":"https://x/setup.exe","sha256":"` + sum + `"}]}]},
+	  {"id":"nosha","name":"Bad","module":"bad","releases":[{"version":"1.0.0","artifacts":[{"platform":"windows-x64","format":"nsis","url":"https://x/setup.exe"}]}]}
+	]}`)
+	c, err := Parse(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(c.Plugins) != 1 || c.Plugins[0].ID != "se" {
+		t.Fatalf("plugins = %+v", c.Plugins)
+	}
+	e := c.Plugins[0]
+	if _, ok := e.Best(PlatformWindowsX64, obsver.MustParse("32.1.0")); ok {
+		t.Error("release offered below obs_min")
+	}
+	if got, ok := e.Best(PlatformWindowsX64, obsver.MustParse("32.2.1")); !ok || got.Release.Version != "26.9.4.994" {
+		t.Errorf("best = %+v", got)
+	}
+	if e.Supports(PlatformFlatpak) || e.SystemNames() != "Windows" {
+		t.Errorf("Windows-only plugin: %q", e.SystemNames())
+	}
+}
+
+// TestUnpackNSIS checks a real installer named in NSIS_SAMPLE with the
+// module in NSIS_SAMPLE_MODULE, for example the SE.Live installer.
+func TestUnpackNSIS(t *testing.T) {
+	file, module := os.Getenv("NSIS_SAMPLE"), os.Getenv("NSIS_SAMPLE_MODULE")
+	if file == "" || module == "" {
+		t.Skip("NSIS_SAMPLE and NSIS_SAMPLE_MODULE not set")
+	}
+	dir := t.TempDir()
+	if err := Unpack(FormatNSIS, file, dir); err != nil {
+		t.Fatal(err)
+	}
+	bin, data, err := DetectLayout(dir, module, ".dll")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("bin %s, data %s", bin, data)
+	if matches, _ := filepath.Glob(filepath.Join(bin, "*.pdb")); len(matches) > 0 {
+		t.Errorf("debug symbols extracted: %v", matches)
+	}
+}

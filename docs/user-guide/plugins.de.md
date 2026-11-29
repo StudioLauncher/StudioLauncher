@@ -67,6 +67,34 @@ Weitere Kataloge, etwa ein eigener einer Organisation, lassen sich unter **Einst
 
 Ein Plugin für den eingebauten Katalog lässt sich über eine [Katalog-Anfrage](https://github.com/StudioLauncher/StudioLauncher/issues/new?template=plugin_request.yml) vorschlagen.
 
+## Plugins für nur ein System
+
+Manche Plugins gibt es nur für ein Betriebssystem, SE.Live zum Beispiel nur für Windows. Wird ein Startprofil, das ein solches Plugin nutzt, auf einem anderen System geöffnet – nach einem Import oder mit einer portablen Einrichtung auf einem USB-Stick –, bleibt das Plugin im Profil ausgewählt:
+
+- die kompakte Liste zeigt es als *SE.Live (nur Windows)*, die vollständige Liste mit einem Hinweis,
+- ein Hinweis beim Start meldet, dass es auf diesem System nicht geladen wird,
+- auf dem System, für das es gedacht ist, wird es wie gewohnt geladen.
+
+Wird das Häkchen entfernt, verschwindet es auf allen Systemen aus dem Profil.
+
+## Plugins aus Installationsprogrammen (SE.Live)
+
+Einige Plugins erscheinen nur als Windows-Installationsprogramm, zum Beispiel [SE.Live](https://github.com/StreamElements/obs-streamelements-core) von StreamElements: Aktivitäten-Feed, Chat, Media Requests, Overlays und Alerts als Docks in OBS sowie Streamen auf mehrere Plattformen gleichzeitig (StreamElements-Konto erforderlich). StudioLauncher führt ein solches Installationsprogramm nie aus. Es lädt die offizielle Datei aus den GitHub-Releases des Herstellers, prüft ihre SHA-256-Prüfsumme und entnimmt nur die Dateien, die das Installationsprogramm in den OBS-Ordner legen würde (Plugin, Absturzmelder, Daten und Übersetzungen). Weggelassen werden Debug-Symbole, das Deinstallationsprogramm und alles, was das Installationsprogramm am System ändern würde (Systemordner, Registry-Einträge, eine eigene OBS-Installation).
+
+- SE.Live braucht OBS 32.2.0 oder neuer; für ältere OBS-Versionen wird es nicht angeboten.
+- Die Visual-C++-Laufzeit, die das Installationsprogramm in den Windows-Ordner kopieren würde, prüft StudioLauncher vor jedem Start (siehe [Fehlerbehebung](troubleshooting.md#obs-startet-nicht-windows)).
+- SE.Live sucht selbst nach Updates und bietet unter Umständen an, eines zu installieren. Dieses Update würde in eine normale OBS-Installation auf dem Computer installiert, nicht in StudioLauncher. Stattdessen **Skip version** wählen; neue Versionen erscheinen in StudioLauncher, sobald der Katalog sie aufführt (**Katalog aktualisieren** lädt die aktuelle Liste).
+- StreamElements empfiehlt, OBS mit Administratorrechten zu starten; unter Windows ist das die Voreinstellung (**Einstellungen**).
+
+## Ältere Plugin-Versionen
+
+Heruntergeladene Plugin-Versionen bleiben im Datenordner (`plugins/`), bis der Datenordner gelöscht wird; StudioLauncher entfernt keine von sich aus. Der Katalog führt die neuesten Versionen eines Plugins; eine Version, die aus der Liste fällt, funktioniert weiter:
+
+- eine im Startprofil gewählte Version wird als *nicht mehr gelistet* angezeigt und trotzdem geladen,
+- bei **Automatisch** wird die neueste gelistete Version verwendet; lässt sie sich nicht laden, wird eine installierte passende Version genommen.
+
+Vollsicherungen mit **OBS-Versionen und Plugins einschließen** (Windows) enthalten auch die Plugin-Versionen (siehe [Import und Export](import-export.md)). So lässt sich eine funktionierende Kombination aus OBS- und Plugin-Versionen auch dann auf einem anderen Computer wiederherstellen, wenn der Hersteller den Download nicht mehr anbietet.
+
 ## Plugins mit Zusatzsoftware
 
 Manche Plugins benötigen Software ihres Herstellers, DistroAV etwa die NDI-Laufzeit. Diese muss separat installiert werden; die Plugin-Beschreibung im Katalog weist darauf hin.

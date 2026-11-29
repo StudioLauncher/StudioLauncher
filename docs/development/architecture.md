@@ -39,6 +39,7 @@ internal/
   obsplugin            embedded StudioLauncher module for OBS (Tools menu entry)
   elevate              start OBS with administrator rights on Windows (UAC helper)
   vcredist             check for and install the Visual C++ runtime OBS needs (Windows)
+  nsis                 read the plugin files out of NSIS installers without running them
   logging, instance, buildinfo
   ui                   Fyne user interface
 tools/

@@ -83,6 +83,6 @@ func ExplicitLayout(root string, l Layout, module, binExt string) (binDir, dataD
 }
 
 func isDir(p string) bool {
-	fi, err := os.Stat(p)
+	fi, err := os.Stat(p) //nolint:gosec // G703: only tests whether a path inside an extracted archive is a folder
 	return err == nil && fi.IsDir()
 }

@@ -63,10 +63,19 @@ Together, the OBS ranges of all releases form the compatibility list between plu
 - `id` is unique, contains no `/`, `\`, `.` or spaces and never changes once published, because launch profiles store it.
 - `module` is the file name of the plugin binary without extension (`move-transition.dll`). It is required for `zip` artifacts. Entries that only offer Flatpak extensions may omit it; the launcher then reads the module names from `lib/obs-plugins/*.so` of the installed extension.
 - `obs_min` is inclusive, `obs_max` exclusive. Both are compared without pre-release suffix, so `obs_min: 33.0.0` includes 33.0.0 betas. Artifacts may narrow the range of their release with their own `obs_min`/`obs_max`; a release may contain several artifacts for one platform with different ranges (builds per OBS generation).
-- `zip` artifacts require an `https://` URL and a SHA-256 digest. The launcher refuses downloads without digest.
+- `zip` and `nsis` artifacts require an `https://` URL and a SHA-256 digest. The launcher refuses downloads without digest.
+- `version` follows the plugin's own numbering; besides `x.y.z` with optional pre-release suffix, four numbers (`26.9.4.994`) are accepted and compared numerically.
 - Entries that violate these rules are dropped when the catalog is loaded.
 
 Platforms: `windows-x64`, `windows-arm64`, `flatpak`.
+
+Formats:
+
+| Format | Content |
+|---|---|
+| `zip` | ZIP archive with the plugin, see [archive layout detection](#archive-layout-detection) |
+| `nsis` | Windows installer built with NSIS 3 (non-solid, zlib compression). The launcher never runs it: it reads the install script, takes the files that would be installed below the installation folder (`$INSTDIR`) and treats them like the content of a ZIP archive. Files for other places (system folders, the installer's own helpers) and debug symbols (`.pdb`) are left out. Older launchers do not know this format and skip such entries |
+| `flatpak` | Flathub extension, see `flatpak_ref` |
 
 ### Choosing a release
 
@@ -119,7 +128,7 @@ The generator reads the newest non-pre-release GitHub releases (default 5), sele
 |---|---|
 | `obs_min`, `obs_max` | OBS range of all releases. Without `obs_min` the generator reads `buildspec.json` of the plugin at the release tag (the OBS version it was built against, as used by the official plugin template) and uses its major and minor version. `github.no_buildspec` disables this. |
 | `overrides` | per plugin version: `obs_min`, `obs_max` or `skip`. This is where known incompatibilities are recorded. |
-| `github.assets` | optional asset rules `{ "platform", "pattern" }` with regular expressions. A rule can carry `obs_min`/`obs_max`. With `obs_from_name: true` the first capture group of the pattern is the OBS major version the asset was built for (for example `(?i)-obs(\d+)-windows-x64\.zip$`). Without rules the Windows x64 ZIP archive is detected automatically, see below. |
+| `github.assets` | optional asset rules `{ "platform", "pattern" }` with regular expressions. The format follows from the file name: `.zip` archives, `.exe` NSIS installers. A rule can carry `obs_min`/`obs_max`. With `obs_from_name: true` the first capture group of the pattern is the OBS major version the asset was built for (for example `(?i)-obs(\d+)-windows-x64\.zip$`). Without rules the Windows x64 ZIP archive is detected automatically, see below. |
 | `flatpak.ref` | Flathub extension id |
 
 Plugins without `module` or without `github` are only offered as Flatpak extensions.

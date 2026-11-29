@@ -381,6 +381,19 @@ func (v *mainView) refreshPluginsLocked(p space.Profile) {
 	known := map[string]bool{}
 	for _, e := range cat.Plugins {
 		if !e.Supports(platform) {
+			if selected[e.ID] {
+				// Selected on another system, for example in an imported
+				// profile: it stays in the profile for use there.
+				known[e.ID] = true
+				note := widget.NewLabel(Tf("main.plugins.othersystem",
+					"Only available for {{.Systems}}. The plugin stays in the launch profile and is loaded when the profile is started there.",
+					map[string]any{"Systems": e.SystemNames()}))
+				note.Wrapping = fyne.TextWrapWord
+				note.Importance = widget.WarningImportance
+				row := container.NewVBox(v.pluginRow(e, true), note)
+				v.pluginRows[e.ID] = row
+				objs = append(objs, row)
+			}
 			continue
 		}
 		known[e.ID] = true
@@ -450,6 +463,11 @@ func (v *mainView) compactPlugins(p space.Profile, selected map[string]bool, pla
 				continue
 			}
 			label := e.Name
+			if !e.Supports(platform) {
+				items = append(items, item{id, Tf("main.plugins.compact.othersystem", "{{.Name}} (only {{.Systems}})",
+					map[string]any{"Name": e.Name, "Systems": e.SystemNames()})})
+				continue
+			}
 			if haveOBS {
 				version := ""
 				if pin := p.PluginVersions[id]; pin != "" && platform != plugin.PlatformFlatpak {

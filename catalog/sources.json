@@ -403,6 +403,29 @@
       }
     },
     {
+      "id": "se-live",
+      "name": "SE.Live",
+      "module": "obs-streamelements-core",
+      "author": "StreamElements",
+      "homepage": "https://github.com/StreamElements/obs-streamelements-core",
+      "license": "GPL-2.0",
+      "description": {
+        "en": "StreamElements in OBS: activity feed, chat, media requests, overlays and alerts as docks, plus streaming to several platforms at once. Needs a StreamElements account. Windows only.",
+        "de": "StreamElements in OBS: Aktivitäten-Feed, Chat, Media Requests, Overlays und Alerts als Docks, dazu Streamen auf mehrere Plattformen gleichzeitig. Benötigt ein StreamElements-Konto. Nur für Windows."
+      },
+      "obs_min": "32.2.0",
+      "github": {
+        "repo": "StreamElements/obs-streamelements-core",
+        "no_buildspec": true,
+        "assets": [
+          {
+            "platform": "windows-x64",
+            "pattern": "(?i)^obs-streamelements-setup-\\d+-64bit\\.exe$"
+          }
+        ]
+      }
+    },
+    {
       "id": "shaderfilter",
       "name": "Shader Filter",
       "module": "obs-shaderfilter",

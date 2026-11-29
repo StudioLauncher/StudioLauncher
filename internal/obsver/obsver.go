@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/Masterminds/semver/v3"
@@ -29,7 +30,13 @@ type Version struct {
 	sv  *semver.Version
 	raw string
 	src string // repository of a custom build, "owner/name"
+	// build is the fourth number of versions such as "26.9.4.994", which
+	// some plugins use. It orders versions with equal first three numbers.
+	build uint64
 }
+
+// fourParts matches versions with a fourth number.
+var fourParts = regexp.MustCompile(`^(\d+\.\d+\.\d+)\.(\d+)$`)
 
 // sourcePattern matches a GitHub repository "owner/name".
 var sourcePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+$`)
@@ -66,7 +73,15 @@ func parseCore(raw string) (Version, error) {
 		return Version{}, fmt.Errorf("empty version")
 	}
 	norm := raw
-	if core, pre, ok := strings.Cut(raw, "-"); ok {
+	var build uint64
+	if m := fourParts.FindStringSubmatch(raw); m != nil {
+		b, err := strconv.ParseUint(m[2], 10, 64)
+		if err != nil {
+			return Version{}, err
+		}
+		norm, build = m[1], b
+	}
+	if core, pre, ok := strings.Cut(norm, "-"); ok {
 		parts := strings.Split(pre, ".")
 		for i, p := range parts {
 			if m := preSplit.FindStringSubmatch(p); m != nil {
@@ -84,7 +99,7 @@ func parseCore(raw string) (Version, error) {
 			return Version{}, err
 		}
 	}
-	return Version{sv: sv, raw: raw}, nil
+	return Version{sv: sv, raw: raw, build: build}, nil
 }
 
 // WithSource returns v as a build from the repository src ("owner/name").
@@ -160,7 +175,16 @@ func (v Version) Compare(o Version) int {
 	case o.sv == nil:
 		return 1
 	}
-	return v.sv.Compare(o.sv)
+	if c := v.sv.Compare(o.sv); c != 0 {
+		return c
+	}
+	switch {
+	case v.build < o.build:
+		return -1
+	case v.build > o.build:
+		return 1
+	}
+	return 0
 }
 
 // Equal reports whether both versions denote the same release from the

@@ -46,7 +46,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/StudioLauncher/StudioLauncher/internal/archive"
 	"github.com/StudioLauncher/StudioLauncher/internal/download"
 	"github.com/StudioLauncher/StudioLauncher/internal/ghrelease"
 	"github.com/StudioLauncher/StudioLauncher/internal/jsonfile"
@@ -491,8 +490,9 @@ func obsFloor(v string) string {
 }
 
 func verifyAsset(ctx context.Context, hc *http.Client, s Source, rule AssetRule, asset ghrelease.Asset, workDir string) (plugin.Artifact, error) {
-	if !strings.HasSuffix(strings.ToLower(asset.Name), ".zip") {
-		return plugin.Artifact{}, fmt.Errorf("only ZIP archives are supported")
+	format, err := assetFormat(asset.Name)
+	if err != nil {
+		return plugin.Artifact{}, err
 	}
 	file := filepath.Join(workDir, s.ID+"-"+asset.Name)
 	sum, err := download.File(ctx, asset.URL, file, download.Options{Client: hc, UserAgent: "StudioLauncher-catalog-gen", SHA256: asset.SHA256()})
@@ -502,7 +502,7 @@ func verifyAsset(ctx context.Context, hc *http.Client, s Source, rule AssetRule,
 	defer os.Remove(file)
 	dir := file + ".d"
 	defer os.RemoveAll(dir)
-	if err := archive.ExtractZip(file, dir); err != nil {
+	if err := plugin.Unpack(format, file, dir); err != nil {
 		return plugin.Artifact{}, err
 	}
 	ext := plugin.BinaryExtension(rule.Platform)
@@ -515,9 +515,21 @@ func verifyAsset(ctx context.Context, hc *http.Client, s Source, rule AssetRule,
 		return plugin.Artifact{}, err
 	}
 	return plugin.Artifact{
-		Platform: rule.Platform, Format: plugin.FormatZip, URL: asset.URL,
+		Platform: rule.Platform, Format: format, URL: asset.URL,
 		SHA256: sum, Size: asset.Size, Layout: rule.Layout,
 	}, nil
+}
+
+// assetFormat derives the artifact format from the file name: ZIP archives,
+// and Windows installers (.exe), which must be NSIS installers.
+func assetFormat(name string) (string, error) {
+	switch strings.ToLower(filepath.Ext(name)) {
+	case ".zip":
+		return plugin.FormatZip, nil
+	case ".exe":
+		return plugin.FormatNSIS, nil
+	}
+	return "", fmt.Errorf("only ZIP archives and NSIS installers are supported")
 }
 
 // addFlatpak attaches the Flatpak extension to the newest release, or

@@ -35,6 +35,7 @@ Full backups are protected with a password chosen by the user instead of a gener
 | OBS for Windows | HTTPS from GitHub; SHA-256 from the GitHub release asset digest or, for older releases, from the checksum list in the official release notes |
 | OBS for Linux | Flatpak verifies Flathub's signed OSTree commits |
 | Plugins (ZIP) | HTTPS only; SHA-256 from the catalog is mandatory. The catalog generator downloads each artifact once, records its digest and verifies its layout |
+| Plugins (installer, for example SE.Live) | as ZIP archives. The installer is never executed; only the files for the OBS folder are read out of it, with limits on size and paths that cannot leave the plugin folder |
 | Plugins (Flatpak) | Verified by Flatpak |
 | Plugin catalog | embedded in the program; a newer revision is read over HTTPS from the project repository on GitHub. Its artifacts carry the same mandatory checksums |
 | Visual C++ Redistributable (Windows) | HTTPS from Microsoft's permanent link `aka.ms/vc14/vc_redist.x64.exe`; redirects only to `microsoft.com` hosts. Before it runs, the file is locked against changes and must carry a valid Authenticode signature by *Microsoft Corporation*; it is started directly with administrator rights, so the Windows prompt shows Microsoft as verified publisher |

@@ -99,3 +99,13 @@ func TestSource(t *testing.T) {
 		t.Errorf("round trip: %v %v", back, err)
 	}
 }
+
+func TestFourParts(t *testing.T) {
+	a, b, c := MustParse("26.8.27.949"), MustParse("26.9.4.994"), MustParse("26.9.4.1000")
+	if !a.Less(b) || !b.Less(c) || b.Equal(c) || b.String() != "26.9.4.994" {
+		t.Errorf("order of four-part versions: %v %v %v", a, b, c)
+	}
+	if !MustParse("26.9.4").Less(b) {
+		t.Error("26.9.4 must sort before 26.9.4.994")
+	}
+}

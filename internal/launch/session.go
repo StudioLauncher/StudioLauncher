@@ -73,6 +73,14 @@ func (s *Service) resolvePlugins(ctx context.Context, prof space.Profile, inst o
 		}
 		selected[id] = true
 		entry, inCatalog := cat.Find(id)
+		if inCatalog && !entry.Supports(platform) {
+			// The profile may come from another system; the plugin stays
+			// in it for use there.
+			warnings = append(warnings, notice("notice.plugin.othersystem",
+				"{{.Plugin}} is only available for {{.Systems}} and is not loaded on this system.",
+				map[string]any{"Plugin": entry.Name, "Systems": entry.SystemNames()}))
+			continue
+		}
 
 		if platform == plugin.PlatformFlatpak {
 			if !inCatalog {

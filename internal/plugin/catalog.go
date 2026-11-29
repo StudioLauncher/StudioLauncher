@@ -59,6 +59,10 @@ const (
 const (
 	FormatZip     = "zip"
 	FormatFlatpak = "flatpak"
+	// FormatNSIS is a Windows installer built with NSIS. The launcher
+	// never runs it; it takes the files the installer would put into the
+	// OBS folder out of it (see package nsis).
+	FormatNSIS = "nsis"
 )
 
 // Catalog is the root document.
@@ -278,6 +282,25 @@ func (e Entry) Supports(platform string) bool {
 	return false
 }
 
+// SystemNames returns the operating systems e is available for, as shown
+// to users: "Windows", "Windows (ARM)" and "Linux" (Flatpak), joined with
+// ", ".
+func (e Entry) SystemNames() string {
+	order := []string{PlatformWindowsX64, PlatformWindowsARM64, PlatformFlatpak}
+	names := map[string]string{
+		PlatformWindowsX64:   "Windows",
+		PlatformWindowsARM64: "Windows (ARM)",
+		PlatformFlatpak:      "Linux",
+	}
+	var out []string
+	for _, p := range order {
+		if e.Supports(p) {
+			out = append(out, names[p])
+		}
+	}
+	return strings.Join(out, ", ")
+}
+
 // Validate checks structural rules that the launcher relies on. It is used
 // by the catalog generator and by tests; at runtime invalid entries are
 // skipped instead of rejecting the whole catalog.
@@ -302,8 +325,8 @@ func (e Entry) validate() error {
 		return fmt.Errorf("invalid id")
 	case strings.ContainsAny(e.Module, `/\`):
 		return fmt.Errorf("invalid module name")
-	case e.Module == "" && e.hasFormat(FormatZip):
-		return fmt.Errorf("module name is required for ZIP artifacts")
+	case e.Module == "" && (e.hasFormat(FormatZip) || e.hasFormat(FormatNSIS)):
+		return fmt.Errorf("module name is required for ZIP and NSIS artifacts")
 	case e.Name == "":
 		return fmt.Errorf("missing name")
 	}
@@ -321,7 +344,7 @@ func (e Entry) validate() error {
 		}
 		for _, a := range r.Artifacts {
 			switch a.Format {
-			case FormatZip:
+			case FormatZip, FormatNSIS:
 				if !strings.HasPrefix(a.URL, "https://") {
 					return fmt.Errorf("release %s/%s: artifact URL must use https", r.Version, a.Platform)
 				}

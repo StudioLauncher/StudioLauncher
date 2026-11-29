@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "revision": 1,
-  "generated": "2026-11-28T19:28:39Z",
+  "revision": 2,
+  "generated": "2026-11-29T18:58:50Z",
   "plugins": [
     {
       "id": "advanced-masks",
@@ -1208,6 +1208,34 @@
               "url": "https://github.com/dimtpap/obs-scale-to-sound/releases/download/1.2.1/obs-scale-to-sound-1.2.1-windows.zip",
               "sha256": "60f87a226e799247d18defc838e15bcb4ea340b8e0a49d9312bdbc4009388936",
               "size": 156218
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "se-live",
+      "name": "SE.Live",
+      "module": "obs-streamelements-core",
+      "author": "StreamElements",
+      "homepage": "https://github.com/StreamElements/obs-streamelements-core",
+      "license": "GPL-2.0",
+      "description": {
+        "de": "StreamElements in OBS: Aktivitäten-Feed, Chat, Media Requests, Overlays und Alerts als Docks, dazu Streamen auf mehrere Plattformen gleichzeitig. Benötigt ein StreamElements-Konto. Nur für Windows.",
+        "en": "StreamElements in OBS: activity feed, chat, media requests, overlays and alerts as docks, plus streaming to several platforms at once. Needs a StreamElements account. Windows only."
+      },
+      "releases": [
+        {
+          "version": "26.9.4.994",
+          "published": "2026-09-05T13:41:06Z",
+          "obs_min": "32.2.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "nsis",
+              "url": "https://github.com/StreamElements/obs-streamelements-core/releases/download/26.9.4.994/obs-streamelements-setup-20260904000994-64bit.exe",
+              "sha256": "f314b604555a3e852988f75daf835b2f156aa7ef3a90a9f74c3ad8e9729cd976",
+              "size": 25267800
             }
           ]
         }

@@ -17,6 +17,7 @@ import (
 	"github.com/StudioLauncher/StudioLauncher/internal/download"
 	"github.com/StudioLauncher/StudioLauncher/internal/fsutil"
 	"github.com/StudioLauncher/StudioLauncher/internal/jsonfile"
+	"github.com/StudioLauncher/StudioLauncher/internal/nsis"
 	"github.com/StudioLauncher/StudioLauncher/internal/obsver"
 )
 
@@ -159,7 +160,7 @@ func (s Store) ResolveVersion(id, platform, version string, obs obsver.Version) 
 // already present version is a no-op.
 func (s Store) Install(ctx context.Context, c Candidate, progress download.Progress) (Installed, error) {
 	a := c.Artifact
-	if a.Format != FormatZip {
+	if a.Format != FormatZip && a.Format != FormatNSIS {
 		return Installed{}, fmt.Errorf("plugin %s: format %q cannot be installed into the store", c.Entry.ID, a.Format)
 	}
 	if len(a.SHA256) != 64 {
@@ -192,8 +193,8 @@ func (s Store) Install(ctx context.Context, c Candidate, progress download.Progr
 	}
 	defer func() { _ = fsutil.RemoveTree(tmp) }()
 	extracted := filepath.Join(tmp, "x")
-	if err := archive.ExtractZip(archivePath, extracted); err != nil {
-		return Installed{}, err
+	if err := Unpack(a.Format, archivePath, extracted); err != nil {
+		return Installed{}, fmt.Errorf("plugin %s %s: %w", c.Entry.ID, c.Release.Version, err)
 	}
 
 	ext := BinaryExtension(a.Platform)
@@ -245,6 +246,29 @@ func (s Store) Install(ctx context.Context, c Candidate, progress download.Progr
 	}
 	p.Dir = final
 	return p, nil
+}
+
+// Unpack extracts a downloaded artifact of format into dir: a ZIP archive
+// completely, an NSIS installer with the files it would install into the
+// OBS folder. Debug symbols (.pdb), which are large and not needed to run,
+// are left out of installers.
+func Unpack(format, file, dir string) error {
+	if format != FormatNSIS {
+		return archive.ExtractZip(file, dir)
+	}
+	in, err := nsis.Open(file)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	n, err := in.Extract(dir, func(rel string) bool { return !strings.EqualFold(path.Ext(rel), ".pdb") })
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return errors.New("the installer contains no files for the OBS folder")
+	}
+	return nil
 }
 
 // Remove deletes one installed plugin version.

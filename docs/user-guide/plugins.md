@@ -67,6 +67,34 @@ Further catalogs, for example an organisation's own, can be added in **Settings*
 
 A plugin for the built-in catalog can be suggested with a [catalog request](https://github.com/StudioLauncher/StudioLauncher/issues/new?template=plugin_request.yml).
 
+## Plugins for one system only
+
+Some plugins exist for one operating system only, SE.Live for example only for Windows. When a launch profile that uses such a plugin is opened on another system – after an import, or with a portable setup on a USB stick – the plugin stays selected in the profile:
+
+- the compact list shows it as *SE.Live (only Windows)*, the full list with a note,
+- a notice at the start says that it is not loaded on this system,
+- on the system it was made for it is loaded again as usual.
+
+Unchecking it removes it from the profile on all systems.
+
+## Plugins published as installer (SE.Live)
+
+A few plugins are only published as Windows installer, for example [SE.Live](https://github.com/StreamElements/obs-streamelements-core) by StreamElements: activity feed, chat, media requests, overlays and alerts as docks in OBS, and streaming to several platforms at once (StreamElements account required). StudioLauncher never runs such an installer. It downloads the official file from the vendor's GitHub releases, verifies its SHA-256 digest and only takes out the files the installer would put into the OBS folder (plugin, crash reporter, data and translations). Left out are debug symbols, the uninstaller and everything the installer would change on the system (system folders, registry entries, an OBS installation of its own).
+
+- SE.Live needs OBS 32.2.0 or newer; for older OBS versions it is not offered.
+- The Visual C++ runtime that the installer would copy into the Windows folder is checked by StudioLauncher before every start (see [troubleshooting](troubleshooting.md#obs-does-not-start-windows)).
+- SE.Live checks for updates itself and may offer to install one. That update would install into a regular OBS installation on the computer, not into StudioLauncher. Choose **Skip version** instead; new versions appear in StudioLauncher when the catalog lists them (**Refresh catalog** loads the current list).
+- StreamElements recommends starting OBS with administrator rights; that is the default on Windows (**Settings**).
+
+## Older plugin versions
+
+Downloaded plugin versions stay in the data folder (`plugins/`) until the data folder is deleted; StudioLauncher removes none of them on its own. The catalog lists the newest releases of a plugin; a version that drops out of the list keeps working:
+
+- a version chosen in the launch profile is shown as *no longer listed* and still loaded,
+- with **Automatic**, the newest listed release is used; if it cannot be downloaded, an installed compatible version is used instead.
+
+Full backups with **Include OBS versions and plugins** (Windows) contain the plugin versions as well (see [import and export](import-export.md)), so a working combination of OBS and plugin versions can be restored on another computer even when the vendor no longer offers the download.
+
 ## Plugins that need additional software
 
 Some plugins require software from their vendor, DistroAV for example the NDI runtime. It has to be installed separately; the plugin description in the catalog mentions it.

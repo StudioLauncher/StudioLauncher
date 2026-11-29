@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/StudioLauncher/StudioLauncher/internal/ghrelease"
+	"github.com/StudioLauncher/StudioLauncher/internal/plugin"
 )
 
 func TestOBSFloor(t *testing.T) {
@@ -89,5 +90,19 @@ func TestRemoteInfoVersion(t *testing.T) {
 		if got := remoteInfoVersion(out); got != want {
 			t.Errorf("remoteInfoVersion(%q) = %q, want %q", out, got, want)
 		}
+	}
+}
+
+func TestAssetFormat(t *testing.T) {
+	for name, want := range map[string]string{
+		"plugin-1.0-windows-x64.zip":                        plugin.FormatZip,
+		"obs-streamelements-setup-20260904000994-64bit.exe": plugin.FormatNSIS,
+	} {
+		if got, err := assetFormat(name); err != nil || got != want {
+			t.Errorf("%s: %q, %v", name, got, err)
+		}
+	}
+	if _, err := assetFormat("plugin.pkg"); err == nil {
+		t.Error("macOS package accepted")
 	}
 }

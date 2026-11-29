@@ -15,7 +15,7 @@ Choosing a version that is not installed yet offers to download it. The selectio
 
 StudioLauncher checks for new OBS versions at start and at most every six hours (**Check for updates** at the top right checks immediately). When a version newer than all installed ones exists, a notice appears:
 
-- **Update now** downloads the new version and selects it. All launch profiles keep working with it.
+- **Update now** downloads the new version and selects it. All launch profiles that are not fixed to a version switch to it (*Last start* shows the new version).
 - **Later** hides the notice until the next version is published.
 
 Older versions stay installed, so switching back is always possible. After an update the new version is preselected unless you choose another one. The first start of a launch profile with the new version keeps the previous settings as a backup profile fixed to the old version, see [Upgrading OBS and going back](profiles.md#upgrading-obs-and-going-back).

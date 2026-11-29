@@ -42,9 +42,14 @@ type mainView struct {
 	collection *dropDown
 	// pinSel pins the profile to an OBS version; pinHint explains a pinned
 	// version that is not installed.
-	pinSel     *dropDown
-	pinMap     map[string]string
-	pinHint    *fyne.Container
+	pinSel  *dropDown
+	pinMap  map[string]string
+	pinHint *fyne.Container
+	// syncedFor is the profile whose OBS version was last applied to the
+	// version selector at the bottom. The version is applied once when a
+	// profile is selected, so that a version chosen at the bottom
+	// afterwards is not reset by later refreshes.
+	syncedFor  string
 	plugins    *fyne.Container
 	catalogBtn *widget.Button
 	// expandBtn switches the plugin section between the compact list of
@@ -129,6 +134,7 @@ func newMainView(a *App) *mainView {
 		}
 		ver := v.pinMap[label]
 		v.updateProfile(func(p *space.Profile) { p.OBSVersion = ver })
+		v.syncedFor = ""
 		v.refreshEditor()
 	})
 	v.pinHint = container.NewVBox()
@@ -262,15 +268,25 @@ func (v *mainView) refreshEditor() {
 	v.refreshPluginsLocked(p)
 }
 
-// refreshPin fills the OBS version selector of the profile editor and
-// selects a pinned, installed version for the start.
+// refreshPin fills the OBS version selector of the profile editor. When
+// the profile has just been selected, its version (pinned, or that of its
+// last start) is selected at the bottom if it is installed.
 func (v *mainView) refreshPin(p space.Profile) {
 	a := v.a
-	anyLabel := T("main.obsversion.any", "Version chosen at the bottom")
-	v.pinMap = map[string]string{anyLabel: ""}
-	opts := []string{anyLabel}
-	selected := anyLabel
+	followLabel := T("main.obsversion.last.none", "Last start")
+	last := p.StartOBSVersion
+	if last == "" {
+		last = p.LastOBSVersion
+	}
+	if last != "" {
+		followLabel = Tf("main.obsversion.last", "Last start ({{.Version}})", map[string]any{"Version": last})
+	}
+	v.pinMap = map[string]string{followLabel: ""}
+	opts := []string{followLabel}
+	selected := followLabel
 	installed := false
+	want := p.StartVersion()
+	wantInstalled := false
 	for _, inst := range a.installed {
 		ver := inst.Version.String()
 		v.pinMap[ver] = ver
@@ -278,6 +294,9 @@ func (v *mainView) refreshPin(p space.Profile) {
 		if ver == p.OBSVersion {
 			selected = ver
 			installed = true
+		}
+		if ver == want {
+			wantInstalled = true
 		}
 	}
 	if p.OBSVersion != "" && !installed {
@@ -289,15 +308,18 @@ func (v *mainView) refreshPin(p space.Profile) {
 	v.pinSel.Options = opts
 	v.pinSel.SetSelected(selected)
 
-	v.pinHint.Objects = nil
-	switch {
-	case p.OBSVersion == "":
-	case installed:
-		if a.st.SelectedVersion != p.OBSVersion {
-			a.st.SelectedVersion = p.OBSVersion
+	if v.syncedFor != p.ID {
+		v.syncedFor = p.ID
+		if wantInstalled && a.st.SelectedVersion != want {
+			a.st.SelectedVersion = want
 			a.saveState()
 			v.refreshVersions()
 		}
+	}
+
+	v.pinHint.Objects = nil
+	switch {
+	case p.OBSVersion == "", installed:
 	default:
 		hint := widget.NewLabel(Tf("main.obsversion.notinstalled",
 			"This profile starts OBS {{.Version}}, which is not installed. Download it or choose another version.",

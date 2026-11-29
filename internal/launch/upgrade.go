@@ -86,6 +86,7 @@ func backupProfileBeforeUpgrade(sp *space.Space, prof space.Profile, v obsver.Ve
 	cp.DisabledLocal = append([]string(nil), prof.DisabledLocal...)
 	cp.OBSVersion = last.String()
 	cp.LastOBSVersion = last.String()
+	cp.StartOBSVersion = last.String()
 	cp.Created = time.Now()
 	if err := sp.SaveProfiles(append(ps, cp)); err != nil {
 		return fail(err)

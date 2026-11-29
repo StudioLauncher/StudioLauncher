@@ -308,6 +308,7 @@ func (s *Service) touchProfile(sp *space.Space, id string, v obsver.Version) {
 		if ps[i].ID == id {
 			ps[i].LastUsed = time.Now()
 			ps[i].LastOBSVersion = v.String()
+			ps[i].StartOBSVersion = v.String()
 		}
 	}
 	_ = sp.SaveProfiles(ps)

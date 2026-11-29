@@ -89,9 +89,26 @@ type Profile struct {
 	// in the main window.
 	OBSVersion string `json:"obs_version,omitempty"`
 	// LastOBSVersion is the OBS version the profile was last started with.
-	LastOBSVersion string    `json:"last_obs_version,omitempty"`
-	Created        time.Time `json:"created"`
-	LastUsed       time.Time `json:"last_used,omitzero"`
+	LastOBSVersion string `json:"last_obs_version,omitempty"`
+	// StartOBSVersion is the version a profile that is not pinned starts
+	// with: the version of its last start, or a newer one installed as an
+	// update since then. Selecting the profile selects this version.
+	StartOBSVersion string    `json:"start_obs_version,omitempty"`
+	Created         time.Time `json:"created"`
+	LastUsed        time.Time `json:"last_used,omitzero"`
+}
+
+// StartVersion returns the OBS version selecting the profile selects: the
+// pinned version, otherwise the remembered one. It is empty for profiles
+// that were never started.
+func (p Profile) StartVersion() string {
+	switch {
+	case p.OBSVersion != "":
+		return p.OBSVersion
+	case p.StartOBSVersion != "":
+		return p.StartOBSVersion
+	}
+	return p.LastOBSVersion
 }
 
 // LocalEnabled reports whether the system wide plugin id is loaded.

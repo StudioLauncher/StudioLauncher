@@ -38,4 +38,4 @@ When a newer OBS version is available, a notice with **Update now** appears abov
 
 **Start OBS** launches the selected OBS version with the selected launch profile. While OBS is running the launcher window is hidden; it reappears when OBS is closed. The tray icon (where the desktop supports one) brings the window back earlier.
 
-StudioLauncher remembers the last used launch profile and OBS version.
+StudioLauncher remembers the last used launch profile and, for every launch profile, the OBS version it was last started with; selecting a profile selects that version (see [launch profiles](profiles.md)).

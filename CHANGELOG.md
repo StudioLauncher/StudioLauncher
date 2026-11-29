@@ -28,7 +28,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 - StudioLauncher module for OBS: "Tools → StudioLauncher: Open assets folder".
 - Linux release as ZIP archive; build artifacts without an additional ZIP container.
 - Windows: OBS starts with administrator rights by default (GPU priority); the launcher itself stays unelevated.
-- Backup launch profile `<name>-Backup-OBS-<version>` before a profile first starts with a newer OBS version; launch profiles can be fixed to an OBS version.
+- Backup launch profile `<name>-Backup-OBS-<version>` before a profile first starts with a newer OBS version; launch profiles can be fixed to an OBS version or follow the version of their last start (moved on by updates).
 - Compact plugin list showing only active plugins; a click opens the full list at that plugin.
 - Dialogs adapt to the window size and scroll.
 - Choice between data on this PC and a portable data folder next to the program file on the first start; label with the location next to the name, a click switches between both. Works on FAT32/exFAT sticks on Windows.

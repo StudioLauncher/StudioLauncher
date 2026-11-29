@@ -66,9 +66,18 @@ func (a *App) installVersion(av obsruntime.Available, then func(obsruntime.Insta
 				a.showError(fmt.Errorf("%s: %w", T("install.failed", "Installation failed"), err))
 				return
 			}
+			newest := true
+			for _, have := range a.installed {
+				if !have.Version.Less(inst.Version) {
+					newest = false
+				}
+			}
 			a.st.SelectedVersion = inst.Version.String()
 			a.saveState()
 			a.reloadInstalled()
+			if newest {
+				a.followUpdate(inst.Version.String())
+			}
 			if a.view != nil {
 				a.view.refreshVersions()
 				a.view.refreshBanners()
@@ -172,6 +181,25 @@ func (a *App) showCleanupDialog() {
 		}, a.win)
 	a.fit(d, 560, 420)
 	d.Show()
+}
+
+// followUpdate makes the launch profiles that are not pinned to an OBS
+// version start the newly installed version v, which is newer than all
+// versions installed before.
+func (a *App) followUpdate(v string) {
+	changed := false
+	for i := range a.profiles {
+		if a.profiles[i].OBSVersion == "" && a.profiles[i].StartOBSVersion != v {
+			a.profiles[i].StartOBSVersion = v
+			changed = true
+		}
+	}
+	if changed {
+		a.saveProfiles()
+	}
+	if a.view != nil {
+		a.view.syncedFor = ""
+	}
 }
 
 // profilesPinnedTo returns the names of the launch profiles in the current

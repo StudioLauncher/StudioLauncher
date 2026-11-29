@@ -7,7 +7,7 @@ A launch profile describes *what* is started:
 | Name | Display name in the launcher |
 | OBS profile | Encoder, output, audio, video and stream settings (OBS menu *Profile*) |
 | Scene collection | Scenes and sources OBS opens on start (OBS menu *Scene Collection*) |
-| OBS version | *Version chosen at the bottom* (default) or a fixed OBS version; selecting the profile then selects this version for the start |
+| OBS version | *Last start (x.y.z)* (default): the version the profile was last started with, or a newer version installed as an update since then. Or a fixed OBS version. Selecting the profile selects this version at the bottom; a version chosen there afterwards applies to the next start and is then remembered |
 | Plugins | Third-party plugins that are loaded for this profile |
 
 Several launch profiles can share an OBS profile or a scene collection. Deleting a launch profile keeps the OBS profile and scene collection.

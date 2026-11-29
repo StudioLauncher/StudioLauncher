@@ -15,7 +15,7 @@ Wird eine noch nicht installierte Version gewählt, bietet StudioLauncher den Do
 
 StudioLauncher sucht beim Start und höchstens alle sechs Stunden nach neuen OBS-Versionen (**Nach Updates suchen** oben rechts prüft sofort). Gibt es eine Version, die neuer ist als alle installierten, erscheint ein Hinweis:
 
-- **Jetzt aktualisieren** lädt die neue Version herunter und wählt sie aus. Alle Startprofile funktionieren weiter.
+- **Jetzt aktualisieren** lädt die neue Version herunter und wählt sie aus. Alle Startprofile, die nicht fest auf eine Version eingestellt sind, wechseln auf sie (*Letzter Start* zeigt die neue Version).
 - **Später** blendet den Hinweis aus, bis die nächste Version erscheint.
 
 Ältere Versionen bleiben installiert; ein Zurückwechseln ist jederzeit möglich. Nach einem Update ist die neue Version vorausgewählt, solange keine andere gewählt wird. Beim ersten Start eines Startprofils mit der neuen Version bleiben die bisherigen Einstellungen als Backup-Profil erhalten, das fest auf die alte Version eingestellt ist, siehe [OBS aktualisieren und zurückwechseln](profiles.md#obs-aktualisieren-und-zuruckwechseln).

@@ -7,7 +7,7 @@ Ein Startprofil beschreibt, *was* gestartet wird:
 | Name | Anzeigename im Launcher |
 | OBS-Profil | Encoder-, Ausgabe-, Audio-, Video- und Stream-Einstellungen (OBS-Menü *Profil*) |
 | Szenensammlung | Szenen und Quellen, die OBS beim Start öffnet (OBS-Menü *Szenensammlung*) |
-| OBS-Version | *Unten gewählte Version* (Standard) oder eine feste OBS-Version; beim Auswählen des Profils wird diese Version für den Start gewählt |
+| OBS-Version | *Letzter Start (x.y.z)* (Standard): die Version, mit der das Profil zuletzt gestartet wurde, oder eine seitdem als Update installierte neuere Version. Oder eine feste OBS-Version. Beim Auswählen des Profils wird diese Version unten gewählt; eine danach unten gewählte Version gilt für den nächsten Start und wird dann gemerkt |
 | Plugins | Drittanbieter-Plugins, die für dieses Profil geladen werden |
 
 Mehrere Startprofile können dasselbe OBS-Profil oder dieselbe Szenensammlung nutzen. Beim Löschen eines Startprofils bleiben OBS-Profil und Szenensammlung erhalten.

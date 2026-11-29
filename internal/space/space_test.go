@@ -55,3 +55,19 @@ func TestOpenRejectsTraversal(t *testing.T) {
 		}
 	}
 }
+
+func TestStartVersion(t *testing.T) {
+	for _, c := range []struct {
+		p    Profile
+		want string
+	}{
+		{Profile{}, ""},
+		{Profile{LastOBSVersion: "31.0.2"}, "31.0.2"},
+		{Profile{LastOBSVersion: "31.0.2", StartOBSVersion: "32.0.1"}, "32.0.1"},
+		{Profile{LastOBSVersion: "31.0.2", StartOBSVersion: "32.0.1", OBSVersion: "30.2.3"}, "30.2.3"},
+	} {
+		if got := c.p.StartVersion(); got != c.want {
+			t.Errorf("%+v: got %q, want %q", c.p, got, c.want)
+		}
+	}
+}

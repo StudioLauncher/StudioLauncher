@@ -38,4 +38,4 @@ Ist eine neuere OBS-Version verfügbar, erscheint über den Spalten ein Hinweis 
 
 **OBS starten** startet die gewählte OBS-Version mit dem gewählten Startprofil. Solange OBS läuft, ist das Launcher-Fenster ausgeblendet; es erscheint wieder, sobald OBS geschlossen wird. Über das Symbol im Infobereich (sofern die Desktop-Umgebung eines anbietet) lässt es sich auch vorher anzeigen.
 
-StudioLauncher merkt sich das zuletzt genutzte Startprofil und die zuletzt genutzte OBS-Version.
+StudioLauncher merkt sich das zuletzt genutzte Startprofil und für jedes Startprofil die OBS-Version, mit der es zuletzt gestartet wurde; beim Auswählen eines Profils wird diese Version gewählt (siehe [Startprofile](profiles.md)).

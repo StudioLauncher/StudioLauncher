@@ -97,7 +97,7 @@ func TestStartRunsAndCleansUp(t *testing.T) {
 		t.Error("last used time not recorded")
 	}
 	ps, _ := sp.LoadProfiles()
-	if ps[0].LastUsed.IsZero() || ps[0].LastOBSVersion != "33.0.1" {
+	if ps[0].LastUsed.IsZero() || ps[0].LastOBSVersion != "33.0.1" || ps[0].StartVersion() != "33.0.1" {
 		t.Error("profile last used time or version not recorded")
 	}
 	if sp.Meta.AssetsRoot != sp.AssetsDir() {

@@ -401,9 +401,18 @@ func setPendingDownloads(stateFile string, versions []string) error {
 	return state.Save(stateFile, st)
 }
 
-// restartWith starts exe as a new launcher instance and quits this one.
-// The new instance waits until this one has released the instance lock.
+// restartWith starts exe as a new launcher instance with the data
+// directory of this one and quits this one. The new instance waits until
+// this one has released the instance lock.
 func (a *App) restartWith(exe string, args ...string) error {
+	return a.restartWithRoot(exe, a.svc.Layout.Root, args...)
+}
+
+// restartWithRoot is restartWith with the data directory root. The
+// directory is passed explicitly, because the new instance would otherwise
+// prefer a portable data folder next to exe.
+func (a *App) restartWithRoot(exe, root string, args ...string) error {
+	args = append(append([]string{}, args...), "--data-dir", root)
 	cmd := exec.Command(exe, args...)
 	cmd.Dir = filepath.Dir(exe)
 	cmd.Env = append(os.Environ(), appdir.EnvRestart+"=1")

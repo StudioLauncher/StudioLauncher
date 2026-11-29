@@ -239,9 +239,9 @@ func (a *App) runExport(w fyne.URIWriteCloser, opts bundle.ExportOptions, done f
 }
 
 // chooseImportFile lets the user pick a bundle and imports it into target.
-// done receives the created launch profile; cancelled is called when the
+// done receives the result with the created launch profile; cancelled is called when the
 // user aborts or the import fails. Both callbacks are optional.
-func (a *App) chooseImportFile(target space.Space, done func(space.Profile), cancelled func()) {
+func (a *App) chooseImportFile(target space.Space, done func(bundle.ImportResult), cancelled func()) {
 	flow := importFlow{target: target, done: done, cancelled: cancelled}
 	fd := dialog.NewFileOpen(func(r fyne.URIReadCloser, err error) {
 		if err != nil {
@@ -266,7 +266,7 @@ func (a *App) chooseImportFile(target space.Space, done func(space.Profile), can
 type importFlow struct {
 	path      string
 	target    space.Space
-	done      func(space.Profile)
+	done      func(bundle.ImportResult)
 	cancelled func()
 }
 
@@ -363,7 +363,7 @@ func (a *App) runImport(flow importFlow, key *bundle.Key) {
 				a.showInfo(T("import.title", "Import profile"), T("import.renamed", "Some names already existed. The imported OBS profile or scene collection was renamed with the suffix \"(Import)\"."))
 			}
 			if flow.done != nil {
-				flow.done(res.Profile)
+				flow.done(res)
 			}
 		})
 	}()

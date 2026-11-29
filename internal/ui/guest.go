@@ -10,6 +10,7 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
+	"github.com/StudioLauncher/StudioLauncher/internal/bundle"
 	"github.com/StudioLauncher/StudioLauncher/internal/space"
 )
 
@@ -59,9 +60,9 @@ func (a *App) startGuest(withImport bool) {
 		enter()
 		return
 	}
-	a.chooseImportFile(g, func(p space.Profile) {
+	a.chooseImportFile(g, func(res bundle.ImportResult) {
 		enter()
-		a.selected = p.ID
+		a.selected = res.Profile.ID
 		a.view.refreshAll()
 	}, func() {
 		// Nothing was imported; do not leave an empty guest space behind.

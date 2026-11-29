@@ -279,8 +279,10 @@ func (s *Service) Start(ctx context.Context, sp *space.Space, prof space.Profile
 	go func() {
 		defer close(sess.done)
 		waitErr := proc.Wait()
-		sess.NotLoaded = s.recordLoadResults(filepath.Join(string(root), "logs"), started, inst, req.Plugins)
+		// Cleanup comes first: it may move the configuration, which holds
+		// the OBS log, back into the space.
 		cleanErr := prep.Cleanup()
+		sess.NotLoaded = s.recordLoadResults(filepath.Join(string(root), "logs"), started, inst, req.Plugins)
 		rmErr := fsutil.RemoveTree(runDir)
 		var exitErr interface{ ExitCode() int }
 		if errors.As(waitErr, &exitErr) {

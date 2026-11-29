@@ -5,7 +5,8 @@
 //	studiolauncher [--data-dir DIR] [--debug] [--version] [--unregister [--quiet]] [--skip-restore]
 //
 // Without flags the data directory is resolved as described in package
-// appdir. When the executable is a self-extracting backup (see package
+// appdir; when none exists yet, the user chooses between this computer and
+// a portable folder next to the program file. When the executable is a self-extracting backup (see package
 // backup), the restore wizard is shown instead of the main window unless
 // --skip-restore is given. Exit codes: 0 on normal exit, 1 on startup errors, 2 when another
 // instance is already running, 3 when neither OpenGL nor the software
@@ -16,6 +17,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -66,53 +68,53 @@ func run() int {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
+	sfxPath, sfx := selfExtracting()
+	sfx = sfx && !*skipRestore
+	if sfx {
+		// The restore wizard installs StudioLauncher on this computer and
+		// restores into its per-user data folder, unless a folder was
+		// given explicitly.
+		if *dataDir == "" && os.Getenv(appdir.EnvHome) == "" {
+			if local, err := appdir.LocalLayout(); err == nil {
+				layout = local
+			}
+		}
+		layout.FirstStart = false
+	}
+	s := &session{layout: layout, debug: *debug}
+	defer s.close()
+	logging.OnGraphicsFailure(s.graphicsFailure)
+
+	if layout.FirstStart {
+		// Nothing is written to a data folder before the user has chosen
+		// one; the log goes to the temporary folder until then.
+		closer, err := logging.Setup(setupDir(), *debug)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 1
+		}
+		s.logCloser = closer
+		slog.Info("starting for the first time", "version", buildinfo.Version, "commit", buildinfo.ShortCommit(),
+			"software_rendering", softgl.Active())
+		ui.RunFirstStart(s.open)
+		slog.Info("exiting")
+		return 0
+	}
+
 	if err := layout.Ensure(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
-	// The instance lock is released before a relaunch with software
-	// rendering so that the relocated copy can acquire it.
-	var unlock func()
-	release := func() {
-		if unlock != nil {
-			unlock()
-			unlock = nil
-		}
-	}
-	logging.OnGraphicsFailure(func(cause string) {
-		slog.Error("graphics initialisation failed", "cause", cause, "software", softgl.Active())
-		if softgl.Supported() && !softgl.Active() {
-			st, err := state.Load(layout.StateFile())
-			if err == nil && st.Rendering != state.RenderingHardware {
-				st.SoftwareFallback = true
-				if err := state.Save(layout.StateFile(), st); err != nil {
-					slog.Warn("saving rendering fallback failed", "err", err)
-				}
-				release()
-				err := relaunchSoftware(layout)
-				if err == nil {
-					os.Exit(0)
-				}
-				slog.Error("switching to software rendering failed", "err", err)
-			}
-		}
-		showAlert("StudioLauncher", graphicsHelp(cause, logging.Path(layout.Logs())))
-		os.Exit(3)
-	})
-	closer, err := logging.Setup(layout.Logs(), *debug)
-	if err != nil {
+	if err := s.setupLogging(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
-	defer closer.Close()
-	slog.Info("starting", "version", buildinfo.Version, "commit", buildinfo.ShortCommit(), "data", layout.Root,
-		"portable", layout.Portable, "software_rendering", softgl.Active())
 
 	// A system known to lack OpenGL switches to software rendering before
 	// the window is created, which avoids a failed attempt on every start.
 	if softgl.Supported() && !softgl.Active() {
 		if st, err := state.Load(layout.StateFile()); err == nil && st.WantsSoftwareRendering() {
-			err := relaunchSoftware(layout)
+			err := relaunchSoftware(layout.Root)
 			if err == nil {
 				return 0
 			}
@@ -120,31 +122,146 @@ func run() int {
 		}
 	}
 
-	unlock, err = lockInstance(layout.LockFile())
+	svc, backendErr, err := s.lockAndLoad()
 	if errors.Is(err, instance.ErrLocked) {
-		slog.Warn("another instance is running")
 		fmt.Fprintln(os.Stderr, err)
 		return 2
 	}
 	if err != nil {
-		slog.Error("acquiring instance lock failed", "err", err)
 		return 1
 	}
-	defer release()
-
-	svc, backendErr := launch.New(layout)
-	if backendErr != nil {
-		slog.Error("no OBS backend available", "err", backendErr)
-	}
-	if exe, ok := selfExtracting(); ok && !*skipRestore {
-		slog.Info("self-extracting backup, starting restore wizard", "file", exe)
-		ui.RunRestore(svc, exe)
+	if sfx {
+		slog.Info("self-extracting backup, starting restore wizard", "file", sfxPath)
+		ui.RunRestore(svc, sfxPath)
 		return 0
 	}
 	ui.Run(svc, backendErr)
 	slog.Info("exiting")
 	return 0
 }
+
+// session holds the data directory of this process together with its log
+// file and instance lock. On the first start the directory is only opened
+// after the user has chosen it.
+type session struct {
+	layout    appdir.Layout
+	debug     bool
+	logCloser io.Closer
+	unlock    func()
+}
+
+// open makes l the data directory of this process. It is the ui.Opener of
+// the first start.
+func (s *session) open(l appdir.Layout) (*launch.Service, error, error) {
+	l.FirstStart = false
+	if err := l.Ensure(); err != nil {
+		return nil, nil, err
+	}
+	s.layout = l
+	if err := s.setupLogging(); err != nil {
+		return nil, nil, err
+	}
+	// The log of the choice is no longer needed. The folder itself may
+	// hold the running software rendering copy and is left to the system.
+	if old, err := filepath.Glob(logging.Path(setupDir()) + "*"); err == nil {
+		for _, f := range old {
+			_ = os.Remove(f)
+		}
+	}
+	return s.lockAndLoad()
+}
+
+// setupLogging moves logging into the data directory.
+func (s *session) setupLogging() error {
+	closer, err := logging.Setup(s.layout.Logs(), s.debug)
+	if err != nil {
+		return err
+	}
+	if s.logCloser != nil {
+		_ = s.logCloser.Close()
+	}
+	s.logCloser = closer
+	slog.Info("starting", "version", buildinfo.Version, "commit", buildinfo.ShortCommit(), "data", s.layout.Root,
+		"portable", s.layout.Portable, "software_rendering", softgl.Active())
+	return nil
+}
+
+// lockAndLoad takes the instance lock of the data directory and creates
+// the service. A non-nil backendErr means that OBS cannot be managed on
+// this system; the service is usable for everything else.
+func (s *session) lockAndLoad() (*launch.Service, error, error) {
+	unlock, err := lockInstance(s.layout.LockFile())
+	if errors.Is(err, instance.ErrLocked) {
+		slog.Warn("another instance is running")
+		return nil, nil, err
+	}
+	if err != nil {
+		slog.Error("acquiring instance lock failed", "err", err)
+		return nil, nil, err
+	}
+	s.unlock = unlock
+	svc, backendErr := launch.New(s.layout)
+	if backendErr != nil {
+		slog.Error("no OBS backend available", "err", backendErr)
+	}
+	return svc, backendErr, nil
+}
+
+// release gives up the instance lock, before a relaunch with software
+// rendering, so that the relocated copy can acquire it.
+func (s *session) release() {
+	if s.unlock != nil {
+		s.unlock()
+		s.unlock = nil
+	}
+}
+
+func (s *session) close() {
+	s.release()
+	if s.logCloser != nil {
+		_ = s.logCloser.Close()
+	}
+}
+
+// graphicsFailure switches to software rendering where possible and
+// explains the problem otherwise. On the first start the decision is not
+// recorded and the copy is placed in the temporary folder, because no data
+// folder has been chosen yet.
+func (s *session) graphicsFailure(cause string) {
+	slog.Error("graphics initialisation failed", "cause", cause, "software", softgl.Active())
+	logDir := s.layout.Logs()
+	if s.layout.FirstStart {
+		logDir = setupDir()
+	}
+	if softgl.Supported() && !softgl.Active() {
+		root := setupDir()
+		st := state.State{}
+		if !s.layout.FirstStart {
+			root = s.layout.Root
+			st, _ = state.Load(s.layout.StateFile())
+		}
+		if st.Rendering != state.RenderingHardware {
+			if !s.layout.FirstStart {
+				st.SoftwareFallback = true
+				if err := state.Save(s.layout.StateFile(), st); err != nil {
+					slog.Warn("saving rendering fallback failed", "err", err)
+				}
+			}
+			s.release()
+			err := relaunchSoftware(root)
+			if err == nil {
+				os.Exit(0)
+			}
+			slog.Error("switching to software rendering failed", "err", err)
+		}
+	}
+	showAlert("StudioLauncher", graphicsHelp(cause, logging.Path(logDir)))
+	os.Exit(3)
+}
+
+// setupDir holds the log file and, if needed, the software rendering copy
+// on the first start, before a data folder has been chosen.
+func setupDir() string { return filepath.Join(os.TempDir(), "StudioLauncher-setup") }
 
 // runUnregister removes the desktop integration. It is what "Uninstall" in
 // the Windows list of installed apps runs; the executable and the data
@@ -179,8 +296,9 @@ func selfExtracting() (string, bool) {
 	return exe, err == nil && info.SelfExtracting()
 }
 
-// relaunchSoftware starts a copy of the launcher that renders with Mesa.
-func relaunchSoftware(layout appdir.Layout) error {
+// relaunchSoftware starts a copy of the launcher, placed below root, that
+// renders with Mesa.
+func relaunchSoftware(root string) error {
 	exe, err := appdir.ExecutablePath()
 	if err != nil {
 		return err
@@ -190,12 +308,15 @@ func relaunchSoftware(layout appdir.Layout) error {
 		// A self-extracting backup can be gigabytes large; only the
 		// program part is copied. The copy still learns the original file
 		// and opens the restore wizard for it.
-		src = filepath.Join(layout.Cache(), "launcher-from-backup.exe")
+		src = filepath.Join(root, "cache", "launcher-from-backup.exe")
+		if err := os.MkdirAll(filepath.Dir(src), 0o755); err != nil {
+			return err
+		}
 		if err := backup.ExtractLauncher(exe, src); err != nil {
 			return err
 		}
 	}
-	copyPath, err := softgl.Prepare(layout.Root, src)
+	copyPath, err := softgl.Prepare(root, src)
 	if err != nil {
 		return err
 	}

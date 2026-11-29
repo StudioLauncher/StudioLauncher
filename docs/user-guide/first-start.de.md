@@ -1,10 +1,22 @@
 # Erster Start
 
-Beim ersten Start ist noch keine OBS-Version installiert. StudioLauncher zeigt einen Willkommensbildschirm mit der Liste der verfügbaren Versionen; die neueste stabile Version ist vorausgewählt.
+Beim ersten Start fragt StudioLauncher zuerst, wo die Daten liegen sollen:
+
+| Option | Datenordner |
+|---|---|
+| **StudioLauncher auf diesem PC benutzen (empfohlen)** | der Anwendungsdatenordner des Benutzerkontos (siehe [Datenverzeichnis](../reference/data-directory.md)) |
+| **StudioLauncher portabel benutzen** | `StudioLauncherData` neben der Programmdatei, zum Beispiel auf einem USB-Stick (siehe [Portable Nutzung](installation.md#portable-nutzung-usb-stick)) |
+
+Vor dieser Wahl wird nichts geschrieben. Danach ist noch keine OBS-Version installiert. StudioLauncher zeigt einen Willkommensbildschirm mit der Liste der verfügbaren Versionen; die neueste stabile Version ist vorausgewählt.
 
 1. Version wählen und **OBS Studio herunterladen** anklicken.
 2. Ist auf dem Computer bereits OBS eingerichtet, wird **Meine OBS-Profile, Szenensammlungen und Plugins übernehmen** angeboten und ist aktiviert. Die vorhandene Einrichtung wird kopiert, nicht verschoben; das regulär installierte OBS funktioniert unverändert weiter. Was dabei geschieht, beschreibt [Installiertes OBS übernehmen](import-export.md#installiertes-obs-ubernehmen); dort lässt sich die Übernahme auch später auslösen.
 3. Nach dem Download öffnet sich das Hauptfenster mit einem ersten Startprofil.
+
+Statt zuerst eine Version herunterzuladen, lässt sich eine vorhandene Einrichtung auch gleich übernehmen:
+
+- **Profil importieren...** importiert ein [exportiertes Startprofil](import-export.md) und lädt die OBS-Version herunter, mit der es exportiert wurde.
+- **Sicherung wiederherstellen...** stellt eine [Vollsicherung](import-export.md) samt Startprofilen und Einstellungen wieder her und lädt die im Wiederherstellungsdialog gewählten OBS-Versionen herunter.
 
 Unter Linux lädt die erste Installation das OBS-Flatpak samt Laufzeitumgebung. Je nach Verbindung dauert das einige Minuten.
 
@@ -12,6 +24,7 @@ Unter Linux lädt die erste Installation das OBS-Flatpak samt Laufzeitumgebung. 
 
 | Bereich | Zweck |
 |---|---|
+| Oben links | Name und Speicherort: **portabel** oder der Name des Computers; ein Klick wechselt den Speicherort (siehe [Portable Nutzung](installation.md#portable-nutzung-usb-stick)) |
 | Linke Spalte | Liste der [Startprofile](profiles.md) mit Schaltflächen zum Anlegen, Duplizieren und Löschen |
 | Rechte Spalte | Einstellungen des gewählten Startprofils: Name, OBS-Profil, Szenensammlung, [Plugins](plugins.md), [Assets-Ordner](assets.md) |
 | Unten links | **Beenden** |

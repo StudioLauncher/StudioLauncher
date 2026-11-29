@@ -174,9 +174,11 @@ func (b *ZipBackend) Install(ctx context.Context, a Available, p Progress) (Inst
 }
 
 // removeDir deletes an installation directory after removing a possibly
-// remaining config junction. fsutil.RemoveTree never follows links, the
-// explicit unlink only makes the intent obvious.
+// remaining config junction and moving a configuration that was moved in
+// for a session back to its space. fsutil.RemoveTree never follows links,
+// the explicit unlink only makes the intent obvious.
 func (b *ZipBackend) removeDir(dir string) error {
+	var recoverErr error
 	_ = filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return nil
@@ -184,11 +186,18 @@ func (b *ZipBackend) removeDir(dir string) error {
 		if d.Name() == "config" {
 			if fi, err := os.Lstat(p); err == nil && fsutil.IsLink(fi) {
 				_ = fsutil.UnlinkDir(p)
+			} else if err := RecoverConfig(p); err != nil {
+				// A configuration moved here for a session must never be
+				// deleted together with the installation.
+				recoverErr = err
 			}
 			return filepath.SkipDir
 		}
 		return nil
 	})
+	if recoverErr != nil {
+		return recoverErr
+	}
 	return fsutil.RemoveTree(dir)
 }
 
@@ -218,13 +227,14 @@ func (b *ZipBackend) Prepare(_ context.Context, inst Installed, req LaunchReques
 	}
 
 	link := filepath.Join(inst.Path, "config")
-	if err := replaceWithLink(link, req.ConfigDir); err != nil {
+	detach, err := attachConfig(link, req.ConfigDir)
+	if err != nil {
 		return nil, err
 	}
 
 	pluginEnv, err := plugin.Assemble(req.RunDir, inst.Version, req.Plugins)
 	if err != nil {
-		_ = fsutil.UnlinkDir(link)
+		_ = detach()
 		return nil, err
 	}
 
@@ -243,9 +253,11 @@ func (b *ZipBackend) Prepare(_ context.Context, inst Installed, req LaunchReques
 
 	return &Prepared{
 		Cmd:     cmd,
-		Cleanup: func() error { return fsutil.UnlinkDir(link) },
+		Cleanup: detach,
 	}, nil
 }
+
+func timestamp() string { return time.Now().Format("20060102-150405") }
 
 // replaceWithLink makes link point to target. A real directory found at
 // link (created when the version was started outside the launcher) is kept
@@ -264,7 +276,7 @@ func replaceWithLink(link, target string) error {
 			return err
 		}
 	default:
-		backup := link + ".backup-" + time.Now().Format("20060102-150405")
+		backup := link + ".backup-" + timestamp()
 		slog.Warn("moving unmanaged OBS config directory aside", "from", link, "to", backup)
 		if err := os.Rename(link, backup); err != nil {
 			return err

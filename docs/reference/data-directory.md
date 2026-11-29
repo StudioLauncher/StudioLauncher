@@ -8,8 +8,8 @@ The root is determined in this order:
 
 1. `--data-dir <path>` on the command line,
 2. the environment variable `STUDIOLAUNCHER_HOME`,
-3. `StudioLauncherData` next to the executable, if a file `studiolauncher.portable` exists there,
-4. the per-user default:
+3. `StudioLauncherData` next to the executable, if it contains launcher data (`state.json` or `versions.json`) or a file `studiolauncher.portable` exists next to the executable,
+4. the per-user default, if it contains launcher data:
 
 | Platform | Default |
 |---|---|
@@ -17,6 +17,12 @@ The root is determined in this order:
 | Linux | `$XDG_DATA_HOME/StudioLauncher`, i.e. `~/.local/share/StudioLauncher` |
 
 The local, non-roaming application data folder is used on Windows because OBS installations are several hundred megabytes large.
+
+If neither 3 nor 4 contains data, StudioLauncher starts for the first time and asks which of the two to use. Until then nothing is written to either location; the log of this step goes to `StudioLauncher-setup` in the temporary folder. The chosen folder is created with a `state.json` right away, so the next start finds it.
+
+The folder in use is shown next to the name at the top left of the main window. Switching restarts StudioLauncher with `--data-dir` pointing to the other folder; restarts after restoring a backup also pass the folder in use. A folder passed this way counts as portable when it is the `StudioLauncherData` folder next to the executable.
+
+On drives without directory links (FAT32, exFAT), the Windows version moves `spaces/<space>/obs-config` into `obs/…/<version>/config` for the duration of an OBS session instead of creating a junction. A file `.studiolauncher-moved` in the moved folder records its home relative to the version folder; the next start or the removal of the version moves it back.
 
 ## Layout
 

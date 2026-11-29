@@ -54,7 +54,7 @@ func (a *App) headerBar(full bool) fyne.CanvasObject {
 	actions = append(actions, settings, help)
 
 	return container.NewVBox(
-		container.NewBorder(nil, nil, container.NewPadded(title), container.NewHBox(actions...)),
+		container.NewBorder(nil, nil, container.NewHBox(container.NewPadded(title), a.locationPill()), container.NewHBox(actions...)),
 		widget.NewSeparator(),
 	)
 }

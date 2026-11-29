@@ -31,3 +31,5 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 - Backup launch profile `<name>-Backup-OBS-<version>` before a profile first starts with a newer OBS version; launch profiles can be fixed to an OBS version.
 - Compact plugin list showing only active plugins; a click opens the full list at that plugin.
 - Dialogs adapt to the window size and scroll.
+- Choice between data on this PC and a portable data folder next to the program file on the first start; label with the location next to the name, a click switches between both. Works on FAT32/exFAT sticks on Windows.
+- Importing a profile or restoring a backup right from the welcome screen; the OBS version of the profile is downloaded automatically.

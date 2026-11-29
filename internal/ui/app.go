@@ -21,10 +21,12 @@ import (
 	"fyne.io/fyne/v2/storage"
 	"fyne.io/fyne/v2/theme"
 
+	"github.com/StudioLauncher/StudioLauncher/internal/appdir"
 	"github.com/StudioLauncher/StudioLauncher/internal/buildinfo"
 	"github.com/StudioLauncher/StudioLauncher/internal/launch"
 	"github.com/StudioLauncher/StudioLauncher/internal/obsruntime"
 	"github.com/StudioLauncher/StudioLauncher/internal/obsver"
+	"github.com/StudioLauncher/StudioLauncher/internal/softgl"
 	"github.com/StudioLauncher/StudioLauncher/internal/space"
 	"github.com/StudioLauncher/StudioLauncher/internal/state"
 )
@@ -68,38 +70,80 @@ type App struct {
 
 // Run starts the event loop and returns when the application quits.
 func Run(svc *launch.Service, backendErr error) {
+	a := newApp()
+	a.start(svc, backendErr, false)
+	a.win.Show()
+	a.fa.Run()
+}
+
+// Opener prepares the data directory l for use: it creates it, moves
+// logging there, takes the instance lock and returns the service. A
+// non-nil backendErr means OBS cannot be managed on this system; err means
+// the directory cannot be used at all.
+type Opener func(l appdir.Layout) (svc *launch.Service, backendErr, err error)
+
+// RunFirstStart asks where StudioLauncher keeps its data when no data
+// directory exists yet, opens the chosen one with open and continues with
+// the regular start in the same window.
+func RunFirstStart(open Opener) {
+	a := newApp()
+	a.win.SetContent(a.firstStartView(open))
+	a.win.Show()
+	a.fa.Run()
+}
+
+// newApp creates the application and its main window.
+func newApp() *App {
 	initI18n()
 	fa := app.NewWithID(buildinfo.AppID)
 	fa.Settings().SetTheme(launcherTheme{})
 	fa.SetIcon(theme.MediaVideoIcon())
+	a := &App{fa: fa, st: state.State{LastProfile: map[string]string{}}}
+	a.win = fa.NewWindow(buildinfo.AppName)
+	a.win.SetMaster()
+	a.win.Resize(fyne.NewSize(defaultWidth, defaultHeight))
+	a.win.CenterOnScreen()
+	a.win.SetCloseIntercept(a.onCloseRequested)
+	return a
+}
 
+// start shows the launcher for svc. fresh is set right after the data
+// directory was created on the first start.
+func (a *App) start(svc *launch.Service, backendErr error, fresh bool) {
+	a.svc = svc
 	st, err := state.Load(svc.Layout.StateFile())
 	if err != nil {
 		slog.Warn("state file unreadable, starting with defaults", "err", err)
-		st = state.State{LastProfile: map[string]string{}}
+		st = state.State{}
 	}
-	a := &App{fa: fa, svc: svc, st: st}
+	if st.LastProfile == nil {
+		st.LastProfile = map[string]string{}
+	}
+	if fresh && softgl.Active() && st.Rendering == state.RenderingAuto {
+		// The first start already needed software rendering; later starts
+		// use it right away instead of failing first.
+		st.SoftwareFallback = true
+	}
+	a.st = st
 	a.applyOBSModuleSetting()
-	a.win = fa.NewWindow(buildinfo.AppName)
-	a.win.SetMaster()
-	w, h := float32(defaultWidth), float32(defaultHeight)
-	if st.WindowWidth > 400 && st.WindowHeight > 300 {
-		w, h = st.WindowWidth, st.WindowHeight
+	if !fresh && st.WindowWidth > 400 && st.WindowHeight > 300 {
+		a.win.Resize(fyne.NewSize(st.WindowWidth, st.WindowHeight))
+		a.win.CenterOnScreen()
 	}
-	a.win.Resize(fyne.NewSize(w, h))
-	a.win.CenterOnScreen()
-	a.win.SetCloseIntercept(a.onCloseRequested)
+	if !svc.Layout.HasData() {
+		// The settings file marks the directory as used, so that the next
+		// start finds it even if this session ends abnormally.
+		a.saveState()
+	}
 
 	if backendErr != nil || svc.Runtimes == nil {
 		a.win.SetContent(unsupportedView(backendErr))
-		a.win.ShowAndRun()
 		return
 	}
 
 	sp, err := svc.Spaces.Default()
 	if err != nil {
 		a.win.SetContent(unsupportedView(err))
-		a.win.ShowAndRun()
 		return
 	}
 	a.space = sp
@@ -111,11 +155,16 @@ func Run(svc *launch.Service, backendErr error) {
 	a.reloadProfiles()
 	a.showAppropriateView()
 
-	a.win.Show()
 	go a.backgroundRefresh()
-	go a.checkIntegration()
+	if !svc.Layout.Portable {
+		// A launcher started from a USB stick does not offer to change
+		// the start menu entries of this computer.
+		go a.checkIntegration()
+	}
+	if fresh {
+		return
+	}
 	fyne.CurrentApp().Lifecycle().SetOnStarted(func() { a.offerStaleGuestCleanup() })
-	fa.Run()
 }
 
 // showAppropriateView shows the welcome screen until OBS is installed.
@@ -129,7 +178,7 @@ func (a *App) showAppropriateView() {
 }
 
 func (a *App) saveState() {
-	if a.noSave {
+	if a.noSave || a.svc == nil {
 		return
 	}
 	if a.win != nil {

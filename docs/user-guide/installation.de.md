@@ -37,7 +37,18 @@ Die Einträge verweisen auf die Programmdatei, aus der StudioLauncher gestartet 
 
 ## Portable Nutzung (USB-Stick)
 
-Neben der ausführbaren Datei eine leere Datei `studiolauncher.portable` anlegen. StudioLauncher speichert dann alle Daten im Ordner `StudioLauncherData` neben dem Programm statt im Benutzerprofil. Medienpfade werden automatisch angepasst, wenn sich der Laufwerksbuchstabe ändert.
+Beim ersten Start fragt StudioLauncher, wo die Daten liegen sollen (siehe [Erster Start](first-start.md)). Mit **StudioLauncher portabel benutzen** landen alle Daten – OBS-Versionen, Profile, Plugins, Assets und Einstellungen – im Ordner `StudioLauncherData` neben der Programmdatei. Die Programmdatei dazu zuerst auf einen USB-Stick oder ein externes Laufwerk kopieren und von dort starten; der Ordner entsteht daneben.
+
+- Bei jedem Start hat ein Ordner `StudioLauncherData` mit Daten neben der Programmdatei Vorrang vor dem Datenordner des Computers.
+- Medienpfade werden automatisch angepasst, wenn sich der Laufwerksbuchstabe ändert.
+- Jede OBS-Version belegt mehrere hundert Megabyte; ein schneller USB-3-Stick oder eine SSD ist empfehlenswert.
+- Vor dem Abziehen des Sticks OBS und StudioLauncher schließen.
+- **Windows:** Mit FAT32 oder exFAT formatierte Sticks kennen keine Ordnerverknüpfungen. StudioLauncher verschiebt die OBS-Konfiguration dann für die Dauer der Sitzung in die OBS-Version und danach zurück; endet eine Sitzung unerwartet, wird das beim nächsten Start bereinigt.
+- **Linux:** OBS-Versionen sind Flatpak-Installationen und brauchen ein Linux-Dateisystem. Für die portable Nutzung den Stick mit ext4 (oder einem anderen Linux-Dateisystem) formatieren; auf FAT32, exFAT oder NTFS schlägt die Installation fehl, und StudioLauncher warnt bei der Auswahl.
+
+Die Markierung neben dem Namen oben links zeigt den verwendeten Speicherort: **portabel** oder den Namen des Computers. Ein Klick darauf zeigt beide Speicherorte und wechselt zwischen ihnen (StudioLauncher startet neu). So lässt sich auch auf einem Computer, auf dem StudioLauncher schon eingerichtet ist, eine portable Einrichtung anlegen, und beide lassen sich abwechselnd nutzen. Daten zwischen beiden überträgt [Export und Import](import-export.md) oder eine Vollsicherung.
+
+Statt der Auswahl legt eine leere Datei `studiolauncher.portable` neben der Programmdatei den portablen Ordner direkt fest.
 
 ## StudioLauncher entfernen
 

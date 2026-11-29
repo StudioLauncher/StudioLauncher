@@ -37,7 +37,18 @@ The entries point to the program file StudioLauncher was started from; no admini
 
 ## Portable use (USB stick)
 
-Create an empty file named `studiolauncher.portable` next to the executable. StudioLauncher then stores all data in a folder `StudioLauncherData` next to the executable instead of the user profile. Media paths are adjusted automatically when the drive letter changes.
+On the first start StudioLauncher asks where to keep its data (see [first start](first-start.md)). With **Use StudioLauncher portably** all data – OBS versions, profiles, plugins, assets and settings – goes into a folder `StudioLauncherData` next to the program file. Copy the program file to a USB stick or external drive first and start it from there; the folder is created next to it.
+
+- At every start, a `StudioLauncherData` folder with data next to the program file takes precedence over the data folder of the computer.
+- Media paths are adjusted automatically when the drive letter changes.
+- Every OBS version needs several hundred megabytes; a fast USB 3 stick or SSD is recommended.
+- Close OBS and StudioLauncher before removing the stick.
+- **Windows:** sticks formatted with FAT32 or exFAT have no directory links. StudioLauncher then moves the OBS configuration into the OBS version for the duration of the session and back afterwards; if the session ends abnormally, this is repaired at the next start.
+- **Linux:** OBS versions are Flatpak installations, which need a Linux file system. Format the stick with ext4 (or another Linux file system) for portable use; on FAT32, exFAT or NTFS the installation fails, and StudioLauncher warns when this location is chosen.
+
+The label next to the name at the top left shows the location in use: **portable** or the name of the computer. Clicking it shows both locations and switches between them (StudioLauncher restarts). This way a portable setup can also be created on a computer that already uses StudioLauncher, and both can be used alternately. To move data between them, use [export and import](import-export.md) or a full backup.
+
+Instead of choosing, an empty file named `studiolauncher.portable` next to the program file selects the portable folder directly.
 
 ## Removing StudioLauncher
 

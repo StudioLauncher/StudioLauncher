@@ -202,6 +202,11 @@ func (s *Service) CleanupStale() {
 	list, _ := s.Runtimes.List()
 	for _, inst := range list {
 		link := filepath.Join(inst.Path, "config")
+		// A configuration moved into the installation on a drive without
+		// links (see obsruntime) goes back to its space first.
+		if err := obsruntime.RecoverConfig(link); err != nil {
+			slog.Warn("could not move OBS configuration back", "path", link, "err", err)
+		}
 		if fi, err := os.Lstat(link); err == nil && fsutil.IsLink(fi) {
 			if err := fsutil.UnlinkDir(link); err != nil {
 				slog.Warn("could not remove stale config link", "path", link, "err", err)

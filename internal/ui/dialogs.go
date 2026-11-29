@@ -113,6 +113,14 @@ func (a *App) confirmDialog(title, text string, cb func(bool)) *dialog.ConfirmDi
 	return d
 }
 
+// customDialog shows content in a dialog with a close button. The content
+// scrolls when the window is too small for it.
+func (a *App) customDialog(title, dismiss string, content fyne.CanvasObject, w, h float32) dialog.Dialog {
+	d := dialog.NewCustom(title, dismiss, scrollable(content), a.win)
+	a.fit(d, w, h)
+	return d
+}
+
 // scrollable wraps content in a vertical scroll container unless it already
 // is one.
 func scrollable(content fyne.CanvasObject) fyne.CanvasObject {

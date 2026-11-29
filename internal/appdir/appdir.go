@@ -6,12 +6,17 @@
 //
 //  1. an explicit path passed on the command line (--data-dir),
 //  2. the STUDIOLAUNCHER_HOME environment variable,
-//  3. a directory named "StudioLauncherData" next to the executable when a
-//     marker file named "studiolauncher.portable" exists there (USB stick use),
-//  4. the per-user data directory of the operating system:
-//     %LOCALAPPDATA%\StudioLauncher on Windows and
+//  3. the portable data directory "StudioLauncherData" next to the
+//     executable, when it holds launcher data or a marker file named
+//     "studiolauncher.portable" exists next to the executable (USB stick
+//     use),
+//  4. the per-user data directory of the operating system, when it holds
+//     launcher data: %LOCALAPPDATA%\StudioLauncher on Windows and
 //     $XDG_DATA_HOME/StudioLauncher (default ~/.local/share/StudioLauncher)
 //     on Linux.
+//
+// When neither location holds data, the launcher starts for the first time
+// and the user chooses between the two (see Choice).
 //
 // The local (non-roaming) location is used on Windows on purpose: OBS
 // installations are several hundred megabytes large and must not be synced
@@ -24,6 +29,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 )
 
 const (
@@ -40,39 +46,112 @@ const (
 // Layout describes the directory structure below the data root. All paths
 // are absolute.
 type Layout struct {
-	Root     string
+	Root string
+	// Portable is set for the data directory next to the executable.
 	Portable bool
+	// FirstStart is set when no data directory exists yet; Root is then
+	// the per-user location and nothing has been created.
+	FirstStart bool
 }
 
 // Resolve determines the data root according to the precedence documented in
 // the package comment. It does not create any directories; call Ensure for
 // that.
 func Resolve(override string) (Layout, error) {
-	if override != "" {
-		abs, err := filepath.Abs(override)
+	explicit := override
+	if explicit == "" {
+		explicit = os.Getenv(EnvHome)
+	}
+	if explicit != "" {
+		abs, err := filepath.Abs(explicit)
 		if err != nil {
-			return Layout{}, fmt.Errorf("resolve data dir %q: %w", override, err)
+			return Layout{}, fmt.Errorf("resolve data dir %q: %w", explicit, err)
 		}
-		return Layout{Root: abs}, nil
-	}
-	if env := os.Getenv(EnvHome); env != "" {
-		abs, err := filepath.Abs(env)
-		if err != nil {
-			return Layout{}, fmt.Errorf("resolve %s: %w", EnvHome, err)
+		l := Layout{Root: abs}
+		if p, err := PortableLayout(); err == nil && SamePath(p.Root, abs) {
+			l.Portable = true
 		}
-		return Layout{Root: abs}, nil
+		return l, nil
 	}
-	if exe, err := ExecutablePath(); err == nil {
-		dir := filepath.Dir(exe)
-		if _, err := os.Stat(filepath.Join(dir, PortableMarker)); err == nil {
-			return Layout{Root: filepath.Join(dir, PortableDirName), Portable: true}, nil
+	if p, err := PortableLayout(); err == nil {
+		if p.HasData() || fileExists(filepath.Join(filepath.Dir(p.Root), PortableMarker)) {
+			return p, nil
 		}
 	}
+	l, err := LocalLayout()
+	if err != nil {
+		return Layout{}, err
+	}
+	l.FirstStart = !l.HasData()
+	return l, nil
+}
+
+// LocalLayout is the per-user data directory of this computer.
+func LocalLayout() (Layout, error) {
 	base, err := defaultBase()
 	if err != nil {
 		return Layout{}, err
 	}
 	return Layout{Root: filepath.Join(base, DirName)}, nil
+}
+
+// PortableLayout is the data directory next to the executable.
+func PortableLayout() (Layout, error) {
+	exe, err := ExecutablePath()
+	if err != nil {
+		return Layout{}, err
+	}
+	return Layout{Root: filepath.Join(filepath.Dir(exe), PortableDirName), Portable: true}, nil
+}
+
+// HasData reports whether the root holds launcher data: the settings or the
+// list of installed OBS versions. An empty or foreign directory does not
+// count.
+func (l Layout) HasData() bool {
+	return fileExists(l.StateFile()) || fileExists(l.VersionsFile())
+}
+
+// Writable reports whether the data directory can be written, or created
+// if it does not exist yet. Nothing is left behind: the test file is
+// written into the directory or, if it does not exist yet, into its
+// nearest existing parent.
+func (l Layout) Writable() error {
+	dir := l.Root
+	for {
+		fi, err := os.Stat(dir)
+		if err == nil {
+			if !fi.IsDir() {
+				return fmt.Errorf("%s is not a folder", dir)
+			}
+			break
+		}
+		parent := filepath.Dir(dir)
+		if !errors.Is(err, os.ErrNotExist) || parent == dir {
+			return err
+		}
+		dir = parent
+	}
+	f, err := os.CreateTemp(dir, ".studiolauncher-write-test-*")
+	if err != nil {
+		return err
+	}
+	name := f.Name()
+	_ = f.Close()
+	return os.Remove(name)
+}
+
+func fileExists(p string) bool {
+	fi, err := os.Stat(p)
+	return err == nil && !fi.IsDir()
+}
+
+// SamePath compares two absolute paths, ignoring case on Windows.
+func SamePath(a, b string) bool {
+	a, b = filepath.Clean(a), filepath.Clean(b)
+	if runtime.GOOS == "windows" {
+		return strings.EqualFold(a, b)
+	}
+	return a == b
 }
 
 func defaultBase() (string, error) {

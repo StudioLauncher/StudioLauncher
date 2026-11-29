@@ -37,6 +37,13 @@ OBS erhöht seinen Vorrang auf der Grafikkarte nur, wenn es mit Administratorrec
 - **Ziehen aus dem Explorer funktioniert nicht:** Windows verhindert Drag & Drop aus Programmen ohne Administratorrechte in Programme mit Administratorrechten. Dateien stattdessen über die Eigenschaften der Quelle hinzufügen oder die Einstellung abschalten.
 - **Netzlaufwerksbuchstaben fehlen in OBS:** Vom Benutzer verbundene Laufwerksbuchstaben sind für Programme mit Administratorrechten nicht sichtbar. Stattdessen den Netzwerkpfad (`\\server\freigabe\…`) verwenden.
 
+## „Virtuelle Kamera starten“ fehlt
+
+Mit der virtuellen Kamera können Videoprogramme (Zoom, Discord, Videokonferenzen im Browser) das Bild von OBS als Kamera verwenden. **Einstellungen → Virtuelle Kamera** zeigt ihren Zustand.
+
+- **Windows:** OBS bietet die Schaltfläche nur an, wenn die Kamera in Windows registriert ist. Das erledigt das OBS-Installationsprogramm, die von StudioLauncher genutzten Archive nicht. StudioLauncher registriert die Kamera der neuesten installierten OBS-Version einmal für alle Versionen; es kopiert sie dazu nach `StudioLauncher\VirtualCam` im Programme-Ordner, weil eine registrierte Datei nicht verschwinden darf, wenn eine OBS-Version entfernt wird. Das braucht Administratorrechte und geschieht beim nächsten Start von OBS mit Administratorrechten oder über **Jetzt einrichten** in den Einstellungen. Eine von einer normalen OBS-Installation registrierte Kamera wird so verwendet, wie sie ist. Eine Kamera, die gerade ein Videoprogramm nutzt, lässt sich nicht ersetzen; das Programm schließen und OBS erneut starten. Nach dem Einrichten OBS neu starten.
+- **Linux:** OBS braucht das Kernelmodul *v4l2loopback*: das Paket `v4l2loopback` der Distribution (je nach Distribution auch `v4l2loopback-dkms` oder `akmod-v4l2loopback`). Bei aktivem Secure Boot muss das Modul signiert sein (DKMS-Pakete fragen meist nach dem Registrieren eines Schlüssels). OBS lädt das Modul beim Start der virtuellen Kamera selbst und fragt dafür nach dem Passwort; das funktioniert auch aus dem Flatpak heraus. Fehlt das Modul, zeigt StudioLauncher einmal pro Sitzung einen Hinweis; wer die Kamera nicht braucht, schaltet **Virtuelle Kamera von OBS bereitstellen** in den Einstellungen ab.
+
 ## Dialoge passen nicht auf den Bildschirm
 
 Dialoge passen sich der Größe des Launcher-Fensters an; ist das Fenster kleiner als der Dialog, lässt sich der Inhalt scrollen. Ein größeres Fenster zeigt mehr auf einmal.

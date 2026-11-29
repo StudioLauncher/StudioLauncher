@@ -40,6 +40,7 @@ internal/
   elevate              start OBS with administrator rights on Windows (UAC helper)
   vcredist             check for and install the Visual C++ runtime OBS needs (Windows)
   nsis                 read the plugin files out of NSIS installers without running them
+  virtualcam           virtual camera: register the filter on Windows, check v4l2loopback on Linux
   logging, instance, buildinfo
   ui                   Fyne user interface
 tools/

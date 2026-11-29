@@ -57,6 +57,10 @@ type Service struct {
 	// OBSElevated starts OBS with administrator rights on Windows, which
 	// OBS needs to raise the GPU priority of its renderer.
 	OBSElevated bool
+	// VirtualCam provides the virtual camera of OBS: it is set up on
+	// Windows and checked on Linux before OBS starts (see virtualCam).
+	VirtualCam       bool
+	virtualCamHinted bool
 	// OBSMenuText is the translated text of the Tools menu entry that the
 	// StudioLauncher module adds to OBS. Empty disables the module.
 	OBSMenuText string

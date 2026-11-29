@@ -12,7 +12,7 @@ studiolauncher [--data-dir DIR] [--debug] [--version] [--unregister [--quiet]] [
 | `--unregister` | Remove the start menu entry, desktop shortcut and (Windows) the entry in the list of installed apps, then exit. Used by *Uninstall* in Windows. Program file and data are kept. |
 | `--quiet` | With `--unregister`: show no message |
 | `--skip-restore` | Start normally even if the program file is a self-extracting backup |
-| `--run-elevated DATA` | Internal (Windows): helper that runs OBS with administrator rights, see [security](../security.md#process-isolation). `DATA` is the Base64 encoded OBS command; the exit code is the one of OBS. |
+| `--run-elevated DATA` | Internal (Windows): helper that runs OBS with administrator rights and sets up or removes the virtual camera, see [security](../security.md#process-isolation). `DATA` is the Base64 encoded OBS command and tasks; the exit code is the one of OBS, or 0/1 for tasks without OBS. |
 
 ## Environment
 

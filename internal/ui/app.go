@@ -353,6 +353,7 @@ func (a *App) openURL(raw string) {
 // menu text.
 func (a *App) applyOBSModuleSetting() {
 	a.svc.OBSElevated = !a.st.NoOBSAdmin
+	a.svc.VirtualCam = !a.st.NoVirtualCam
 	a.svc.OBSMenuText = ""
 	if !a.st.NoOBSModule {
 		a.svc.OBSMenuText = T("obs.menu", "StudioLauncher: Open assets folder")

@@ -15,6 +15,11 @@
 // The description is passed on the command line, not in a file: the UAC
 // prompt approves exactly this command line, and no other process can
 // change it afterwards.
+//
+// The same helper sets up the virtual camera of OBS (package virtualcam),
+// which needs administrator rights as well, so that a start of OBS that
+// asks for them anyway does not ask a second time. Started without a
+// command, the helper only sets up or removes the virtual camera.
 package elevate
 
 import (
@@ -25,6 +30,8 @@ import (
 	"os/exec"
 	"strconv"
 	"strings"
+
+	"github.com/StudioLauncher/StudioLauncher/internal/virtualcam"
 )
 
 // Flag is the command line flag of the elevated helper.
@@ -37,11 +44,36 @@ var ErrCancelled = errors.New("the request for administrator rights was declined
 // variables that differ from the launcher's own environment; Unset lists
 // variables the command must not see.
 type request struct {
-	Path  string   `json:"path"`
+	Path  string   `json:"path,omitempty"`
 	Args  []string `json:"args,omitempty"`
 	Dir   string   `json:"dir,omitempty"`
 	Env   []string `json:"env,omitempty"`
 	Unset []string `json:"unset,omitempty"`
+	Tasks Tasks    `json:"tasks,omitzero"`
+}
+
+// Tasks are done by the helper before it runs the command.
+type Tasks struct {
+	// VirtualCam64 and VirtualCam32 are the virtual camera modules to set
+	// up (virtualcam.Install); VirtualCam32 may be empty.
+	VirtualCam64 string `json:"virtualcam64,omitempty"`
+	VirtualCam32 string `json:"virtualcam32,omitempty"`
+	// RemoveVirtualCam removes the virtual camera (virtualcam.Remove).
+	RemoveVirtualCam bool `json:"remove_virtualcam,omitempty"`
+}
+
+// Empty reports whether there is nothing to do.
+func (t Tasks) Empty() bool { return t == Tasks{} }
+
+// run does the tasks.
+func (t Tasks) run() error {
+	switch {
+	case t.RemoveVirtualCam:
+		return virtualcam.Remove()
+	case t.VirtualCam64 != "":
+		return virtualcam.Install(t.VirtualCam64, t.VirtualCam32)
+	}
+	return nil
 }
 
 // Process is a started elevated process.
@@ -59,13 +91,17 @@ func (e *ExitError) Error() string { return "exit status " + strconv.Itoa(e.Code
 // ExitCode returns the exit code.
 func (e *ExitError) ExitCode() int { return e.Code }
 
-// encode turns cmd into the argument of the helper.
-func encode(cmd *exec.Cmd) (string, error) {
-	req := request{Path: cmd.Path, Dir: cmd.Dir}
-	if len(cmd.Args) > 1 {
-		req.Args = cmd.Args[1:]
+// encode turns cmd and tasks into the argument of the helper. cmd may be
+// nil when only tasks are to be done.
+func encode(cmd *exec.Cmd, tasks Tasks) (string, error) {
+	req := request{Tasks: tasks}
+	if cmd != nil {
+		req.Path, req.Dir = cmd.Path, cmd.Dir
+		if len(cmd.Args) > 1 {
+			req.Args = cmd.Args[1:]
+		}
 	}
-	if cmd.Env != nil {
+	if cmd != nil && cmd.Env != nil {
 		own := envMap(os.Environ())
 		want := envMap(cmd.Env)
 		for k, v := range want {
@@ -95,7 +131,7 @@ func decode(arg string) (request, error) {
 	if err := json.Unmarshal(data, &req); err != nil {
 		return req, err
 	}
-	if req.Path == "" {
+	if req.Path == "" && req.Tasks.Empty() {
 		return req, errors.New("no command")
 	}
 	return req, nil
@@ -135,12 +171,21 @@ func (r request) environment() []string {
 	return out
 }
 
-// Run is the elevated helper: it runs the command described by arg and
-// returns its exit code.
+// Run is the elevated helper: it does the tasks and runs the command
+// described by arg and returns its exit code. Without a command it returns
+// 0 when the tasks succeeded and 1 otherwise; with a command, a failed task
+// does not prevent the start, and the launcher notices the result itself.
 func Run(arg string) int {
 	req, err := decode(arg)
 	if err != nil {
 		return 125
+	}
+	taskErr := req.Tasks.run()
+	if req.Path == "" {
+		if taskErr != nil {
+			return 1
+		}
+		return 0
 	}
 	cmd := exec.Command(req.Path, req.Args...) //nolint:gosec // G204: the command line was approved in the UAC prompt
 	cmd.Dir = req.Dir

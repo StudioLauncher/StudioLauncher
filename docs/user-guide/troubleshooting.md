@@ -37,6 +37,13 @@ OBS raises its priority on the graphics card only when it runs with administrato
 - **Drag and drop from Explorer does not work:** Windows blocks drag and drop from programs without administrator rights into programs with them. Add files through the source properties instead, or turn the setting off.
 - **Network drive letters are missing in OBS:** drive letters mapped by the user are not visible to programs with administrator rights. Use the network path (`\\server\share\…`) instead.
 
+## "Start Virtual Camera" is missing
+
+The virtual camera lets video applications (Zoom, Discord, video calls in the browser) use the picture of OBS as a camera. **Settings → Virtual camera** shows its state.
+
+- **Windows:** OBS only offers the button when the camera is registered in Windows, which the OBS installer does and the archives StudioLauncher uses do not. StudioLauncher registers the camera of the newest installed OBS version once for all versions; it copies it to `StudioLauncher\VirtualCam` in the program files folder, because a registered file must not disappear when an OBS version is removed. This needs administrator rights and happens at the next start of OBS with administrator rights, or with **Set up now** in the settings. A camera registered by a regular OBS installation is used as it is. A camera that a video application is currently using cannot be replaced; close the application and start OBS again. Restart OBS after setting up the camera.
+- **Linux:** OBS needs the kernel module *v4l2loopback*: the package `v4l2loopback` of the distribution (on some distributions `v4l2loopback-dkms` or `akmod-v4l2loopback`). With Secure Boot, the module must be signed (DKMS packages usually ask to enrol a key). OBS loads the module itself when the virtual camera starts and asks for the password for that; this also works from the Flatpak. Without the module, StudioLauncher shows a notice once per session; switch off **Provide the virtual camera** in the settings if you do not need it.
+
 ## Dialogs do not fit on the screen
 
 Dialogs adapt to the size of the launcher window; their content scrolls when the window is smaller than the dialog. Enlarge the window to see more at once.

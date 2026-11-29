@@ -83,7 +83,7 @@ A few plugins are only published as Windows installer, for example [SE.Live](htt
 
 - SE.Live needs OBS 32.2.0 or newer; for older OBS versions it is not offered.
 - The Visual C++ runtime that the installer would copy into the Windows folder is checked by StudioLauncher before every start (see [troubleshooting](troubleshooting.md#obs-does-not-start-windows)).
-- SE.Live checks for updates itself and may offer to install one. That update would install into a regular OBS installation on the computer, not into StudioLauncher. Choose **Skip version** instead; new versions appear in StudioLauncher when the catalog lists them (**Refresh catalog** loads the current list).
+- SE.Live checks for updates itself and may offer to install one; it has no start option to switch this off (only a machine-wide registry entry of StreamElements, which StudioLauncher does not change). That update would install into a regular OBS installation on the computer, not into StudioLauncher. Choose **Skip version** instead; new versions appear in StudioLauncher when the catalog lists them (**Refresh catalog** loads the current list).
 - StreamElements recommends starting OBS with administrator rights; that is the default on Windows (**Settings**).
 
 ## Older plugin versions

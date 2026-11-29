@@ -53,4 +53,5 @@ Instead of choosing, an empty file named `studiolauncher.portable` next to the p
 ## Removing StudioLauncher
 
 1. If StudioLauncher was registered with the system: on Windows *Settings → Apps → Installed apps → StudioLauncher → Uninstall*, on Linux **Help → Add to start menu / desktop... → Remove entries**.
-2. Delete the program file and the data folder (see [data directory](../reference/data-directory.md)). StudioLauncher writes nothing else to the system.
+2. Windows: if StudioLauncher set up the virtual camera, remove it with **Settings → Virtual camera → Remove** (step 1 offers this as well).
+3. Delete the program file and the data folder (see [data directory](../reference/data-directory.md)). StudioLauncher writes nothing else to the system.

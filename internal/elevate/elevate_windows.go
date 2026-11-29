@@ -66,11 +66,21 @@ func (p process) Wait() error {
 // Start shows the UAC prompt and starts cmd with administrator rights
 // through the helper mode of the launcher executable self.
 func Start(self string, cmd *exec.Cmd) (Process, error) {
-	arg, err := encode(cmd)
+	return StartWith(self, cmd, Tasks{})
+}
+
+// StartWith is Start with tasks the helper does before it starts cmd. cmd
+// may be nil to do only the tasks.
+func StartWith(self string, cmd *exec.Cmd, tasks Tasks) (Process, error) {
+	arg, err := encode(cmd, tasks)
 	if err != nil {
 		return nil, err
 	}
-	return RunAs(self, []string{Flag + "=" + arg}, cmd.Dir)
+	dir := ""
+	if cmd != nil {
+		dir = cmd.Dir
+	}
+	return RunAs(self, []string{Flag + "=" + arg}, dir)
 }
 
 // RunAs shows the UAC prompt and starts the program file with args and

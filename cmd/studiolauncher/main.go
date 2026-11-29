@@ -21,6 +21,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -35,6 +36,7 @@ import (
 	"github.com/StudioLauncher/StudioLauncher/internal/softgl"
 	"github.com/StudioLauncher/StudioLauncher/internal/state"
 	"github.com/StudioLauncher/StudioLauncher/internal/ui"
+	"github.com/StudioLauncher/StudioLauncher/internal/virtualcam"
 )
 
 func main() {
@@ -281,9 +283,34 @@ func runUnregister(quiet bool) int {
 			"The shortcuts could not be removed completely.\n\n"+err.Error())
 		return 1
 	}
+	removeVirtualCam()
 	showInfo(buildinfo.AppName, "StudioLauncher wurde aus Startmenü und Apps-Liste entfernt. Programmdatei und Daten bleiben erhalten:\n"+
 		"StudioLauncher was removed from the start menu and the list of apps. The program file and data are kept:\n\n"+exe)
 	return 0
+}
+
+// removeVirtualCam removes the virtual camera that StudioLauncher set up
+// (Windows) when StudioLauncher is removed from the list of apps, because
+// it lives outside the data folder. Windows asks for administrator rights.
+func removeVirtualCam() {
+	if runtime.GOOS != "windows" {
+		return
+	}
+	if st := virtualcam.Check("", ""); st != virtualcam.Ready && st != virtualcam.Outdated {
+		return
+	}
+	self, err := appdir.ExecutablePath()
+	if err != nil {
+		return
+	}
+	proc, err := elevate.StartWith(self, nil, elevate.Tasks{RemoveVirtualCam: true})
+	if err == nil {
+		err = proc.Wait()
+	}
+	if err != nil {
+		showAlert(buildinfo.AppName, "Die virtuelle Kamera konnte nicht entfernt werden.\n"+
+			"The virtual camera could not be removed.\n\n"+err.Error())
+	}
 }
 
 // selfExtracting reports whether the started executable carries a backup.

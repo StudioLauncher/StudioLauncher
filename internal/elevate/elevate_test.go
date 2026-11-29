@@ -1,6 +1,8 @@
 package elevate
 
 import (
+	"encoding/base64"
+	"encoding/json"
 	"os"
 	"os/exec"
 	"strings"
@@ -19,7 +21,7 @@ func TestEncodeDecode(t *testing.T) {
 		}
 	}
 	cmd.Env = append(env, "OBS_PLUGINS_PATH=/run/plugins", "SL_KEEP=same")
-	arg, err := encode(cmd)
+	arg, err := encode(cmd, Tasks{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,4 +55,27 @@ func TestExitError(t *testing.T) {
 	if e.ExitCode() != -1073741819 || e.Error() != "exit status -1073741819" {
 		t.Errorf("%v", e)
 	}
+}
+
+func TestTasksOnly(t *testing.T) {
+	arg, err := encode(nil, Tasks{RemoveVirtualCam: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	req, err := decode(arg)
+	if err != nil || req.Path != "" || !req.Tasks.RemoveVirtualCam {
+		t.Fatalf("got %+v, %v", req, err)
+	}
+	if _, err := decode(mustEncode(t, request{})); err == nil {
+		t.Error("request without command and tasks accepted")
+	}
+}
+
+func mustEncode(t *testing.T, r request) string {
+	t.Helper()
+	data, err := json.Marshal(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return base64.RawURLEncoding.EncodeToString(data)
 }

@@ -42,6 +42,10 @@ type State struct {
 	// NoOBSAdmin starts OBS on Windows without administrator rights. By
 	// default OBS starts with them, so that it can raise its GPU priority.
 	NoOBSAdmin bool `json:"no_obs_admin,omitempty"`
+	// NoVirtualCam stops StudioLauncher from setting up the virtual camera
+	// of OBS (Windows) and from pointing to a missing kernel module
+	// (Linux). By default it does both.
+	NoVirtualCam bool `json:"no_virtual_cam,omitempty"`
 	// OBSSources are GitHub repositories ("owner/name") of custom OBS
 	// builds offered besides the official releases.
 	OBSSources []string `json:"obs_sources,omitempty"`

@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"time"
@@ -20,6 +21,7 @@ import (
 	"github.com/StudioLauncher/StudioLauncher/internal/obsver"
 	"github.com/StudioLauncher/StudioLauncher/internal/plugin"
 	"github.com/StudioLauncher/StudioLauncher/internal/space"
+	"github.com/StudioLauncher/StudioLauncher/internal/virtualcam"
 )
 
 // Session is a running OBS process started from a launch profile.
@@ -449,13 +451,14 @@ func (s *Service) elevate() bool {
 // if configured. If the user declines the UAC prompt, OBS starts with
 // normal rights and a notice says so.
 func (s *Service) startProcess(prep *obsruntime.Prepared) (elevate.Process, []Notice, error) {
+	tasks, notes := s.virtualCam()
 	if s.elevate() {
 		self, err := appdir.ExecutablePath()
 		if err == nil {
-			proc, err := elevate.Start(self, prep.Cmd)
+			proc, err := elevate.StartWith(self, prep.Cmd, tasks)
 			switch {
 			case err == nil:
-				return proc, nil, nil
+				return proc, notes, nil
 			case errors.Is(err, elevate.ErrCancelled):
 				slog.Info("administrator rights declined, starting OBS normally")
 				note := notice("notice.admin.declined", "OBS runs without administrator rights because the request was declined. OBS cannot raise its GPU priority then.", nil)
@@ -468,8 +471,68 @@ func (s *Service) startProcess(prep *obsruntime.Prepared) (elevate.Process, []No
 			}
 		}
 	}
+	if !tasks.Empty() {
+		notes = append(notes, virtualCamSetupNotice())
+	}
 	if err := prep.Cmd.Start(); err != nil {
 		return nil, nil, err
 	}
-	return prep.Cmd, nil, nil
+	return prep.Cmd, notes, nil
+}
+
+// virtualCam decides what to do for the virtual camera before a start of
+// OBS (see package virtualcam). On Windows the filter of the newest
+// installed OBS version is set up when it is missing or outdated: by the
+// elevated helper together with the start, directly when the launcher has
+// administrator rights, otherwise a notice points to the settings. On Linux
+// a missing kernel module is reported once per launcher session.
+func (s *Service) virtualCam() (elevate.Tasks, []Notice) {
+	if !s.VirtualCam || !virtualcam.Supported() {
+		return elevate.Tasks{}, nil
+	}
+	if runtime.GOOS != "windows" {
+		if s.virtualCamHinted || virtualcam.Check("", "") != virtualcam.Missing {
+			return elevate.Tasks{}, nil
+		}
+		s.virtualCamHinted = true
+		return elevate.Tasks{}, []Notice{notice("notice.virtualcam.linux",
+			"The virtual camera of OBS needs the kernel module v4l2loopback, which is not installed. Install the v4l2loopback package of your distribution (with Secure Boot, the module must be signed); OBS loads it when the virtual camera starts.", nil)}
+	}
+	m64, m32, ok := s.VirtualCamModules()
+	if !ok {
+		return elevate.Tasks{}, nil
+	}
+	switch virtualcam.Check(m64, m32) {
+	case virtualcam.Ready, virtualcam.Foreign, virtualcam.Unsupported:
+		return elevate.Tasks{}, nil
+	}
+	if elevate.IsElevated() {
+		if err := virtualcam.Install(m64, m32); err != nil {
+			slog.Warn("setting up the virtual camera failed", "err", err)
+			return elevate.Tasks{}, []Notice{notice("notice.virtualcam.failed", "The virtual camera could not be set up: {{.Error}}", map[string]any{"Error": err.Error()})}
+		}
+		return elevate.Tasks{}, nil
+	}
+	slog.Info("virtual camera will be set up", "module", m64)
+	return elevate.Tasks{VirtualCam64: m64, VirtualCam32: m32}, nil
+}
+
+// virtualCamSetupNotice explains how to set up the virtual camera when OBS
+// is started without administrator rights.
+func virtualCamSetupNotice() Notice {
+	return notice("notice.virtualcam.setup",
+		"The virtual camera of OBS is not set up on this computer yet. Set it up in the settings; Windows asks for administrator rights once.", nil)
+}
+
+// VirtualCamModules returns the virtual camera modules of the newest
+// installed OBS version (Windows).
+func (s *Service) VirtualCamModules() (m64, m32 string, ok bool) {
+	if s.Runtimes == nil {
+		return "", "", false
+	}
+	newest, ok := s.Runtimes.Latest(true)
+	if !ok {
+		return "", "", false
+	}
+	return virtualcam.FindModules(newest.Path)
 }

@@ -121,6 +121,11 @@ func (a *App) showSettings() {
 		content.Add(help)
 	}
 	content.Add(widget.NewSeparator())
+	vcam := a.virtualCamSettings()
+	if vcam != nil {
+		content.Add(vcam.box)
+		content.Add(widget.NewSeparator())
+	}
 	rendering := a.renderingSetting()
 	if rendering != nil {
 		content.Add(rendering.box)
@@ -182,10 +187,13 @@ func (a *App) showSettings() {
 			a.st.OfflineCatalog = !online.Checked
 			a.st.NoOBSModule = !obsModule.Checked
 			a.st.NoOBSAdmin = !obsAdmin.Checked
-			a.applyOBSModuleSetting()
 			if rendering != nil {
 				rendering.apply(&a.st)
 			}
+			if vcam != nil {
+				vcam.apply(&a.st)
+			}
+			a.applyOBSModuleSetting()
 			a.saveState()
 			go func() {
 				ctx, cancel := context.WithTimeout(context.Background(), time.Minute)

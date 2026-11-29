@@ -35,6 +35,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 - Importing a profile or restoring a backup right from the welcome screen; the OBS version of the profile is downloaded automatically.
 - Windows: check for the Microsoft Visual C++ Redistributable before starting OBS, with download and installation from Microsoft.
 - Long texts with paths in check boxes wrap instead of widening the window.
+- Virtual camera for every OBS version: on Windows registered once (copy in Program Files) with the next elevated start or from the settings; on Linux a notice when the kernel module v4l2loopback is missing.
 - SE.Live (StreamElements) in the plugin catalog (Windows, OBS 32.2.0 or newer): the plugin files are taken out of the official NSIS installer without running it.
 - Plugins for another operating system stay in imported launch profiles and are marked as such instead of "no longer listed".
 - Custom OBS builds from additional GitHub repositories (Settings, advanced), shown with the repository after the version; repository format documented in the reference.

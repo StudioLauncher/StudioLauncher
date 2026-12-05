@@ -242,6 +242,23 @@ func (m *Manager) Install(ctx context.Context, a Available, p Progress) (Install
 	return inst, m.save(r)
 }
 
+// extensionInstaller is implemented by backends that install plugins into
+// the OBS installation (FlatpakBackend: Flatpak extensions).
+type extensionInstaller interface {
+	installExtension(ctx context.Context, inst Installed, ref string) error
+}
+
+// InstallExtension installs the plugin p into the installation of inst
+// ahead of a start, for backends that keep plugins there (Flatpak
+// extensions on Linux). Other backends need nothing; the start installs
+// missing extensions as well.
+func (m *Manager) InstallExtension(ctx context.Context, inst Installed, p FlatpakPlugin) error {
+	if ei, ok := m.Backend.(extensionInstaller); ok {
+		return ei.installExtension(ctx, inst, p.Ref)
+	}
+	return nil
+}
+
 // Remove uninstalls version v and deletes its registry entry.
 func (m *Manager) Remove(ctx context.Context, v string) error {
 	inst, ok := m.Get(v)

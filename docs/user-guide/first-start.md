@@ -7,7 +7,7 @@ On the first start StudioLauncher first asks where to keep its data:
 | **Use StudioLauncher on this PC (recommended)** | the application data folder of the user account (see [data directory](../reference/data-directory.md)) |
 | **Use StudioLauncher portably** | `StudioLauncherData` next to the program file, for example on a USB stick (see [portable use](installation.md#portable-use-usb-stick)) |
 
-Nothing is written before this choice. Afterwards no OBS version is installed yet. StudioLauncher shows a welcome screen with the list of available versions; the newest stable version is preselected.
+Nothing is written before this choice. On the command line, `--local` or `--portable` makes the choice in advance, see [automation](automation.md). Afterwards no OBS version is installed yet. StudioLauncher shows a welcome screen with the list of available versions; the newest stable version is preselected.
 
 1. Choose a version and click **Download OBS Studio**.
 2. If an OBS installation exists on the computer, the option **Take over my OBS profiles, scene collections and plugins** is offered and enabled. The existing configuration is copied, not moved; the regular OBS installation keeps working unchanged. [Taking over an installed OBS](import-export.md#taking-over-an-installed-obs) describes the details; the take-over can also be started later from there.

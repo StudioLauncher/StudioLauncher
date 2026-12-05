@@ -3,6 +3,7 @@ package ui
 import (
 	"embed"
 	"log/slog"
+	"sync"
 
 	"fyne.io/fyne/v2/lang"
 )
@@ -15,10 +16,15 @@ import (
 //go:embed translations/*.json
 var translations embed.FS
 
+var i18nOnce sync.Once
+
+// initI18n loads the translations; later calls do nothing.
 func initI18n() {
-	if err := lang.AddTranslationsFS(translations, "translations"); err != nil {
-		slog.Warn("loading translations failed", "err", err)
-	}
+	i18nOnce.Do(func() {
+		if err := lang.AddTranslationsFS(translations, "translations"); err != nil {
+			slog.Warn("loading translations failed", "err", err)
+		}
+	})
 }
 
 // T returns the translation of key or the English fallback.

@@ -13,6 +13,7 @@ import (
 
 	"github.com/StudioLauncher/StudioLauncher/internal/fsutil"
 	"github.com/StudioLauncher/StudioLauncher/internal/obsruntime"
+	"github.com/StudioLauncher/StudioLauncher/internal/space"
 )
 
 // updateCandidate returns the newest downloadable version if it is newer
@@ -191,14 +192,7 @@ func (a *App) showCleanupDialog() {
 // version start the newly installed version v, which is newer than all
 // versions installed before.
 func (a *App) followUpdate(v string) {
-	changed := false
-	for i := range a.profiles {
-		if a.profiles[i].OBSVersion == "" && a.profiles[i].StartOBSVersion != v {
-			a.profiles[i].StartOBSVersion = v
-			changed = true
-		}
-	}
-	if changed {
+	if space.FollowUpdate(a.profiles, v) {
 		a.saveProfiles()
 	}
 	if a.view != nil {

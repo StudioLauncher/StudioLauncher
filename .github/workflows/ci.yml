@@ -128,5 +128,6 @@ jobs:
           [ -f go.sum ] || go mod tidy
           x86_64-w64-mingw32-gcc -O2 -std=c11 -Wall -Wextra -shared -static-libgcc \
             -o internal/obsplugin/payload/studiolauncher.dll obs-plugin/studiolauncher.c -lshell32
+          GOOS= GOARCH= CGO_ENABLED=0 go run ./tools/winres -version 0.0.0-ci
           go build -trimpath -tags obsplugin -ldflags "-H=windowsgui" -o "$RUNNER_TEMP/studiolauncher.exe" ./cmd/studiolauncher
           ls -l "$RUNNER_TEMP/studiolauncher.exe"

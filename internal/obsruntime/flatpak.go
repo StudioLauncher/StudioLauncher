@@ -577,6 +577,18 @@ func (b *FlatpakBackend) extensionModules(ctx context.Context, installDir, ref s
 }
 
 // Prepare implements Backend.
+// installExtension installs the plugin extension ref from Flathub into
+// the installation of inst unless it is installed already.
+func (b *FlatpakBackend) installExtension(ctx context.Context, inst Installed, ref string) error {
+	if _, err := b.run(ctx, inst.Path, "--user", "info", ref); err == nil {
+		return nil
+	}
+	if _, err := b.run(ctx, inst.Path, "--user", "install", "--noninteractive", "-y", flathubRemote, ref); err != nil {
+		return fmt.Errorf("install plugin %s: %w", ref, err)
+	}
+	return nil
+}
+
 func (b *FlatpakBackend) Prepare(ctx context.Context, inst Installed, req LaunchRequest) (*Prepared, error) {
 	branch := inst.Branch
 	if branch == "" {
@@ -595,10 +607,8 @@ func (b *FlatpakBackend) Prepare(ctx context.Context, inst Installed, req Launch
 	wanted := map[string]bool{}
 	for _, fp := range req.FlatpakPlugins {
 		wanted[fp.Ref] = true
-		if _, err := b.run(ctx, inst.Path, "--user", "info", fp.Ref); err != nil {
-			if _, err := b.run(ctx, inst.Path, "--user", "install", "--noninteractive", "-y", flathubRemote, fp.Ref); err != nil {
-				return nil, fmt.Errorf("install plugin %s: %w", fp.Ref, err)
-			}
+		if err := b.installExtension(ctx, inst, fp.Ref); err != nil {
+			return nil, err
 		}
 		if fp.Module != "" {
 			modules[fp.Module] = true

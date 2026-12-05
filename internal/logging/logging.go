@@ -27,9 +27,9 @@ const (
 func Path(dir string) string { return filepath.Join(dir, fileName) }
 
 // Setup rotates old logs and installs a default slog logger that writes to
-// the log file and, if available, to stderr. The returned closer flushes
-// and closes the file.
-func Setup(dir string, debug bool) (io.Closer, error) {
+// the log file and, with console set and a terminal on stderr, to stderr.
+// The returned closer flushes and closes the file.
+func Setup(dir string, debug, console bool) (io.Closer, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
 	}
@@ -52,7 +52,7 @@ func Setup(dir string, debug bool) (io.Closer, error) {
 	var w io.Writer = f
 	// GUI builds on Windows have no console; writing to an invalid stderr
 	// handle would fail, so stderr is only added when it is usable.
-	if fi, err := os.Stderr.Stat(); err == nil && fi.Mode()&os.ModeCharDevice != 0 {
+	if fi, err := os.Stderr.Stat(); console && err == nil && fi.Mode()&os.ModeCharDevice != 0 {
 		w = io.MultiWriter(f, os.Stderr)
 	}
 	// slog.SetDefault also redirects package log into the slog handler;

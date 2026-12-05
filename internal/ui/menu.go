@@ -87,7 +87,7 @@ func (a *App) setupTray() {
 		a.win.RequestFocus()
 	})
 	desk.SetSystemTrayMenu(fyne.NewMenu(buildinfo.AppName, show))
-	desk.SetSystemTrayIcon(theme.MediaVideoIcon())
+	desk.SetSystemTrayIcon(trayIcon)
 }
 
 func (a *App) showSettings() {

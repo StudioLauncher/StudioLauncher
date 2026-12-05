@@ -2,32 +2,37 @@
 //
 // Usage:
 //
-//	studiolauncher [--data-dir DIR] [--debug] [--version] [--unregister [--quiet]] [--skip-restore]
+//	studiolauncher [options]
 //
-// Without flags the data directory is resolved as described in package
-// appdir; when none exists yet, the user chooses between this computer and
-// a portable folder next to the program file. When the executable is a self-extracting backup (see package
-// backup), the restore wizard is shown instead of the main window unless
-// --skip-restore is given. Exit codes: 0 on normal exit, 1 on startup errors, 2 when another
-// instance is already running, 3 when neither OpenGL nor the software
-// renderer (Windows) can open a window.
+// Without options the launcher window opens. The data directory is
+// resolved as described in package appdir; when none exists yet, the user
+// chooses between this computer and a portable folder next to the program
+// file, unless --local, --portable or --data-dir is given. When the
+// executable is a self-extracting backup (see package backup), the restore
+// wizard is shown instead of the main window unless --skip-restore or an
+// option that prepares or starts a launch profile is given.
+//
+// The options, the work without window (--headless) and the exit codes
+// are implemented in package cli; "studiolauncher --help" lists them.
 package main
 
 import (
+	"context"
 	"errors"
-	"flag"
 	"fmt"
 	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/StudioLauncher/StudioLauncher/internal/appdir"
 	"github.com/StudioLauncher/StudioLauncher/internal/backup"
 	"github.com/StudioLauncher/StudioLauncher/internal/buildinfo"
+	"github.com/StudioLauncher/StudioLauncher/internal/cli"
 	"github.com/StudioLauncher/StudioLauncher/internal/elevate"
 	"github.com/StudioLauncher/StudioLauncher/internal/instance"
 	"github.com/StudioLauncher/StudioLauncher/internal/integration"
@@ -44,81 +49,107 @@ func main() {
 }
 
 func run() int {
-	dataDir := flag.String("data-dir", "", "directory for all launcher data (overrides "+appdir.EnvHome+")")
-	debug := flag.Bool("debug", false, "write debug messages to the log file")
-	showVersion := flag.Bool("version", false, "print the version and exit")
-	unregister := flag.Bool("unregister", false, "remove start menu entries and shortcuts, then exit")
-	quiet := flag.Bool("quiet", false, "with --unregister: show no message")
-	skipRestore := flag.Bool("skip-restore", false, "start normally even if this file contains a backup")
-	runElevated := flag.String(strings.TrimPrefix(elevate.Flag, "--"), "", "internal: start OBS with administrator rights (see package elevate)")
-	flag.Parse()
-
-	if *runElevated != "" {
-		return elevate.Run(*runElevated)
+	o, err := cli.Parse(os.Args[1:])
+	// Windows builds are GUI programs without console; output is only
+	// possible after attaching to the console they were started from.
+	console := true
+	if err != nil || o.Console() {
+		console = attachConsole()
 	}
-
-	if *showVersion {
-		fmt.Printf("%s %s %s %s\n", buildinfo.AppName, buildinfo.Version, buildinfo.ShortCommit(), buildinfo.Date)
-		return 0
-	}
-	if *unregister {
-		return runUnregister(*quiet)
-	}
-
-	layout, err := appdir.Resolve(*dataDir)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		return 1
+		report(fmt.Errorf("%w\nRun studiolauncher --help for the list of options", err), console)
+		return cli.ExitUsage
 	}
+
+	if o.RunElevated != "" {
+		return elevate.Run(o.RunElevated)
+	}
+	if o.Help {
+		cli.Usage(os.Stdout)
+		return cli.ExitOK
+	}
+	if o.Version {
+		fmt.Println(strings.Join(slices.DeleteFunc([]string{buildinfo.AppName, buildinfo.Version, buildinfo.ShortCommit(), buildinfo.Date},
+			func(s string) bool { return s == "" }), " "))
+		return cli.ExitOK
+	}
+	if o.Unregister {
+		return runUnregister(o.Quiet)
+	}
+
+	fail := func(err error) int {
+		report(err, console && o.Console())
+		return cli.ExitStartup
+	}
+	layout, err := o.Layout()
+	if err != nil {
+		return fail(err)
+	}
+	if o.List != "" {
+		return runList(layout, o)
+	}
+	if o.Location != "" {
+		if err := layout.Writable(); err != nil {
+			return fail(fmt.Errorf("the data folder %s cannot be used: %w", layout.Root, err))
+		}
+	}
+	// A data folder chosen on the command line that holds no data yet is
+	// created by this start, like a folder chosen in the first start dialog.
+	fresh := !layout.FirstStart && !layout.HasData()
+
 	sfxPath, sfx := selfExtracting()
-	sfx = sfx && !*skipRestore
+	sfx = sfx && !o.SkipRestore && !o.Automation()
 	if sfx {
 		// The restore wizard installs StudioLauncher on this computer and
 		// restores into its per-user data folder, unless a folder was
 		// given explicitly.
-		if *dataDir == "" && os.Getenv(appdir.EnvHome) == "" {
+		if o.DataDir == "" && o.Location == "" && os.Getenv(appdir.EnvHome) == "" {
 			if local, err := appdir.LocalLayout(); err == nil {
 				layout = local
 			}
 		}
 		layout.FirstStart = false
 	}
-	s := &session{layout: layout, debug: *debug}
+	s := &session{layout: layout, debug: o.Debug, console: !o.Headless || o.Debug}
 	defer s.close()
-	logging.OnGraphicsFailure(s.graphicsFailure)
+
+	if layout.FirstStart && o.Headless {
+		report(errors.New("StudioLauncher has no data folder yet; choose one with --local, --portable or --data-dir"), console)
+		return cli.ExitUsage
+	}
+	if !o.Headless {
+		logging.OnGraphicsFailure(s.graphicsFailure)
+	}
 
 	if layout.FirstStart {
 		// Nothing is written to a data folder before the user has chosen
 		// one; the log goes to the temporary folder until then.
-		closer, err := logging.Setup(setupDir(), *debug)
+		closer, err := logging.Setup(setupDir(), o.Debug, true)
 		if err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			return 1
+			return fail(err)
 		}
 		s.logCloser = closer
 		slog.Info("starting for the first time", "version", buildinfo.Version, "commit", buildinfo.ShortCommit(),
 			"software_rendering", softgl.Active())
-		ui.RunFirstStart(s.open)
+		ui.RunFirstStart(s.open, startup(o))
 		slog.Info("exiting")
-		return 0
+		return cli.ExitOK
 	}
 
 	if err := layout.Ensure(); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		return 1
+		return fail(err)
 	}
 	if err := s.setupLogging(); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		return 1
+		return fail(err)
 	}
 
 	// A system known to lack OpenGL switches to software rendering before
 	// the window is created, which avoids a failed attempt on every start.
-	if softgl.Supported() && !softgl.Active() {
+	if !o.Headless && softgl.Supported() && !softgl.Active() {
 		if st, err := state.Load(layout.StateFile()); err == nil && st.WantsSoftwareRendering() {
 			err := relaunchSoftware(layout.Root)
 			if err == nil {
-				return 0
+				return cli.ExitOK
 			}
 			slog.Error("switching to software rendering failed", "err", err)
 		}
@@ -126,28 +157,102 @@ func run() int {
 
 	svc, backendErr, err := s.lockAndLoad()
 	if errors.Is(err, instance.ErrLocked) {
-		fmt.Fprintln(os.Stderr, err)
-		return 2
+		// A second start from the desktop ends silently, the window of
+		// the running launcher is already there. Options of the command
+		// line could not be carried out, which is reported.
+		err := fmt.Errorf("another StudioLauncher uses the data folder %s; the options were not carried out", layout.Root)
+		if o.Automation() {
+			report(err, console && o.Console())
+		} else {
+			fmt.Fprintln(os.Stderr, err)
+		}
+		return cli.ExitLocked
 	}
 	if err != nil {
-		return 1
+		return fail(err)
+	}
+	if o.Headless {
+		return cli.Headless(svc, backendErr, o, cli.Env{
+			Out: os.Stdout, Err: os.Stderr,
+			ApplySettings:  ui.ApplySettings,
+			DefaultProfile: ui.DefaultProfileName(),
+		})
 	}
 	if sfx {
 		slog.Info("self-extracting backup, starting restore wizard", "file", sfxPath)
 		ui.RunRestore(svc, sfxPath)
-		return 0
+		return cli.ExitOK
 	}
-	ui.Run(svc, backendErr)
+	ui.Run(svc, backendErr, fresh, startup(o))
 	slog.Info("exiting")
-	return 0
+	return cli.ExitOK
+}
+
+// report shows an error where the user sees it: on the terminal, or in a
+// message box when the program has no console (Windows, started from the
+// desktop or a shortcut).
+func report(err error, console bool) {
+	if console || runtime.GOOS != "windows" {
+		fmt.Fprintln(os.Stderr, "Error: "+err.Error())
+		return
+	}
+	showAlert(buildinfo.AppName, err.Error())
+}
+
+// startup converts the options into what the window does after it opened.
+func startup(o cli.Options) ui.Startup {
+	var st ui.Startup
+	if len(o.Settings) > 0 || o.OBSVersion != "" {
+		st.Settings = func(s *state.State) {
+			for _, repo := range o.ApplySettings(s) {
+				slog.Info("custom OBS source added from the command line", "source", repo)
+			}
+		}
+	}
+	if o.ChangesProfile() {
+		req := o.SetupRequest()
+		st.Setup = &req
+		st.Start = o.Start
+	}
+	return st
+}
+
+// runList prints a list of --list. On the first start, when no data
+// folder exists yet, the lists are read from a temporary folder, so that
+// nothing is written to the locations the user chooses between.
+func runList(layout appdir.Layout, o cli.Options) int {
+	if layout.FirstStart {
+		layout = appdir.Layout{Root: setupDir()}
+	}
+	// Log messages are only of interest when debugging.
+	level := slog.LevelError
+	if o.Debug {
+		level = slog.LevelDebug
+	}
+	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: level})))
+	svc, backendErr := launch.New(layout)
+	if svc.Runtimes != nil {
+		if st, err := state.Load(layout.StateFile()); err == nil {
+			ui.ApplySettings(svc, st)
+		}
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	if err := cli.List(ctx, os.Stdout, svc, backendErr, o); err != nil {
+		fmt.Fprintln(os.Stderr, "Error: "+err.Error())
+		return cli.ExitFailed
+	}
+	return cli.ExitOK
 }
 
 // session holds the data directory of this process together with its log
 // file and instance lock. On the first start the directory is only opened
 // after the user has chosen it.
 type session struct {
-	layout    appdir.Layout
-	debug     bool
+	layout appdir.Layout
+	debug  bool
+	// console also writes the log to the terminal.
+	console   bool
 	logCloser io.Closer
 	unlock    func()
 }
@@ -175,7 +280,7 @@ func (s *session) open(l appdir.Layout) (*launch.Service, error, error) {
 
 // setupLogging moves logging into the data directory.
 func (s *session) setupLogging() error {
-	closer, err := logging.Setup(s.layout.Logs(), s.debug)
+	closer, err := logging.Setup(s.layout.Logs(), s.debug, s.console)
 	if err != nil {
 		return err
 	}

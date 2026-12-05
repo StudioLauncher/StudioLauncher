@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/assets/logo.png" width="96" height="96" alt=""></p>
+
 # StudioLauncher
 
 [![CI](https://github.com/StudioLauncher/StudioLauncher/actions/workflows/ci.yml/badge.svg)](https://github.com/StudioLauncher/StudioLauncher/actions/workflows/ci.yml)
@@ -13,6 +15,7 @@ Launcher and version manager for [OBS Studio](https://obsproject.com) on Windows
 - **Import/export** – one file per profile, optionally encrypted with a key that is stored on the phone via QR code.
 - **Full backup** – everything in one password-protected, self-extracting file, for example to move to a new computer.
 - **Guest mode** – visitors use their own profiles and remove all of their data afterwards.
+- **Automation** – set up and start from the command line from the first start on: data folder, launch profile, OBS version, plugins and settings, also without window for streaming servers (`studiolauncher --help`).
 - **Single executable** – no installation, no administrator rights, all data in one folder. Optionally added to the start menu and desktop. Runs in virtual machines without OpenGL thanks to a built-in software renderer (Windows).
 
 > StudioLauncher is an independent project and is not affiliated with or endorsed by the OBS Project. OBS and OBS Studio are registered trademarks of Wizards of OBS LLC. OBS Studio is downloaded unmodified from its official sources.
@@ -33,6 +36,7 @@ Every release contains `SHA256SUMS` and build provenance attestations (`gh attes
 The documentation is available at **https://studiolauncher.github.io/StudioLauncher/** in English and German:
 
 - [User guide](https://studiolauncher.github.io/StudioLauncher/user-guide/installation/)
+- [Automation](https://studiolauncher.github.io/StudioLauncher/user-guide/automation/) and [command line](https://studiolauncher.github.io/StudioLauncher/reference/command-line/)
 - [Data directory and file formats](https://studiolauncher.github.io/StudioLauncher/reference/data-directory/)
 - [Security design of encrypted exports](https://studiolauncher.github.io/StudioLauncher/security/)
 - [Architecture](https://studiolauncher.github.io/StudioLauncher/development/architecture/) and [building from source](https://studiolauncher.github.io/StudioLauncher/development/building/)

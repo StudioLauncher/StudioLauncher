@@ -14,7 +14,7 @@ Downloads, archives, JSON and processes use the standard library.
 ## Packages
 
 ```text
-cmd/studiolauncher     entry point: flags, data directory, logging, instance lock
+cmd/studiolauncher     entry point: data directory, logging, instance lock, window or command line
 catalog                embedded plugin catalog (plugins.json) and its URL
 internal/
   appdir               resolution of the data root and its layout
@@ -31,7 +31,7 @@ internal/
   space                user and guest spaces, launch profiles
   bundle               export/import of profiles, export key, age encryption
   backup               full backups, self-extracting container, restore
-  launch               application service used by the UI (start, catalog, maintenance)
+  launch               application service used by the UI and the command line (setup, start, catalog, maintenance)
   state                launcher settings and selections
   softgl               Windows software OpenGL fallback (embedded Mesa, relaunch)
   integration          start menu, desktop shortcut, Windows app list entry
@@ -41,15 +41,19 @@ internal/
   vcredist             check for and install the Visual C++ runtime OBS needs (Windows)
   nsis                 read the plugin files out of NSIS installers without running them
   virtualcam           virtual camera: register the filter on Windows, check v4l2loopback on Linux
+  branding             logo for windows, tray and desktop entry (icon files from tools/icongen)
+  cli                  command line: options, --set, --list, work without window (--headless)
   logging, instance, buildinfo
   ui                   Fyne user interface
 tools/
   nextversion          next release version from Git tags (release workflow)
   catalog-gen          generates catalog/plugins.json from catalog/sources.json
   softgl-pack          compresses the Mesa DLLs for internal/softgl (build workflow)
+  icongen              derives the icon files from internal/branding/icon.png
+  winres               Windows resources (program icon, version) as .syso (build workflow)
 ```
 
-Dependencies point downwards only: `ui` → `launch` → domain packages → helpers. No package below `ui` imports Fyne, so the whole core is tested without a display or C compiler.
+Dependencies point downwards only: `ui` and `cli` → `launch` → domain packages → helpers. No package besides `ui` imports Fyne, so the whole core, including the command line, is tested without a display or C compiler. `cmd/studiolauncher` connects both front ends; it passes the few things the command line needs from the user interface (translated texts) to `cli`.
 
 ## Start sequence
 
@@ -75,6 +79,8 @@ UI "Start OBS"
 ## Design decisions
 
 **Portable mode plus junction (Windows).** OBS supports a portable configuration next to its binaries but no configurable configuration directory. A directory junction redirects that location into the active space for the duration of one session. Junctions, unlike symbolic links, do not require administrator rights or Developer Mode. `fsutil.RemoveTree` never descends into links, so deleting an OBS version cannot delete user data; a test covers this. FAT32 and exFAT, the usual formats of USB sticks, support no junctions; there the configuration directory is renamed into the OBS installation for the session and back afterwards (`obsruntime.attachConfig`, `RecoverConfig`). Removing a version first moves such a directory back.
+
+**One setup path for window and command line.** Preparing a launch profile from the command line (`launch.Service.Setup`) selects or creates the profile, applies OBS version and plugins and installs what is missing. The window runs it in a progress dialog after it has opened (`ui.Startup`), the command line without window in `cli.Headless`; both then start OBS through `launch.Service.Start`, so the behaviour cannot drift apart. Everything is checked before the profile is saved, so a mistyped plugin id changes nothing. Without window the launcher stays until OBS exits, as it must undo the session changes (junction, plugin tree), and forwards the exit code of OBS for service managers. Release builds for Windows are GUI programs; `cmd/studiolauncher` attaches to the console of the starting process only for output of the command line, because a window attached to a console would close with it.
 
 **Choosing the data folder before opening it.** On the first start no data folder exists, and the user chooses between the per-user folder and a portable folder next to the program file. `main` keeps logging in a temporary folder and holds no lock until then; `ui.RunFirstStart` receives an opener that creates the folder, moves logging, takes the instance lock and returns the service, and continues in the same window.
 

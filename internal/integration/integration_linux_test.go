@@ -39,8 +39,12 @@ func TestRegisterAndCurrent(t *testing.T) {
 		t.Fatalf("status = %+v", st)
 	}
 	data, _ := os.ReadFile(filepath.Join(home, "share", "applications", "io.github.studiolauncher.desktop"))
-	if !strings.Contains(string(data), `Exec="`+exe+`"`) {
+	if !strings.Contains(string(data), `Exec="`+exe+`"`) || !strings.Contains(string(data), "Icon=io.github.studiolauncher\n") {
 		t.Errorf("desktop entry:\n%s", data)
+	}
+	icon := filepath.Join(home, "share", "icons", "hicolor", "256x256", "apps", "io.github.studiolauncher.png")
+	if fi, err := os.Stat(icon); err != nil || fi.Size() == 0 {
+		t.Errorf("icon not installed: %v", err)
 	}
 	fi, err := os.Stat(filepath.Join(home, "Desktop", "io.github.studiolauncher.desktop"))
 	if err != nil || fi.Mode().Perm()&0o100 == 0 {
@@ -59,6 +63,9 @@ func TestRegisterAndCurrent(t *testing.T) {
 	}
 	if Current().Registered {
 		t.Error("still registered")
+	}
+	if _, err := os.Stat(icon); !os.IsNotExist(err) {
+		t.Errorf("icon not removed: %v", err)
 	}
 }
 

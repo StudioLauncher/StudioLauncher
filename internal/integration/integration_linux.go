@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/StudioLauncher/StudioLauncher/internal/branding"
 	"github.com/StudioLauncher/StudioLauncher/internal/buildinfo"
 )
 
@@ -29,14 +30,33 @@ func desktopFileName() string { return buildinfo.AppID + ".desktop" }
 
 // applicationsDir is $XDG_DATA_HOME/applications.
 func applicationsDir() (string, error) {
+	d, err := dataHome()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(d, "applications"), nil
+}
+
+// iconPath is the logo in the user's hicolor icon theme, the fallback theme
+// every desktop searches.
+func iconPath() (string, error) {
+	d, err := dataHome()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(d, "icons", "hicolor", "256x256", "apps", buildinfo.AppID+".png"), nil
+}
+
+// dataHome is $XDG_DATA_HOME, by default ~/.local/share.
+func dataHome() (string, error) {
 	if d := os.Getenv("XDG_DATA_HOME"); filepath.IsAbs(d) {
-		return filepath.Join(d, "applications"), nil
+		return d, nil
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(home, ".local", "share", "applications"), nil
+	return filepath.Join(home, ".local", "share"), nil
 }
 
 // desktopDir returns the user's desktop folder as configured with
@@ -78,12 +98,17 @@ func desktopEntry(o Options) []byte {
 	b.WriteString("Comment[de]=Versionen, Startprofile und Plugins für OBS Studio\n")
 	b.WriteString("Exec=" + execQuote(o.Executable) + "\n")
 	b.WriteString("TryExec=" + escapeValue(o.Executable) + "\n")
-	// A generic icon of the icon theme: the project uses system icons only.
-	b.WriteString("Icon=camera-video\n")
+	// The logo is installed into the user's icon theme under the
+	// application id (see iconPath).
+	b.WriteString("Icon=" + buildinfo.AppID + "\n")
 	b.WriteString("Terminal=false\n")
 	b.WriteString("Categories=AudioVideo;Video;\n")
 	b.WriteString("Keywords=OBS;stream;recording;\n")
 	b.WriteString("StartupNotify=true\n")
+	// Window managers on X11 match windows by their WM_CLASS, which the
+	// GUI toolkit (GLFW) sets to the window title. On Wayland the
+	// application id matches the name of the desktop entry.
+	b.WriteString("StartupWMClass=" + buildinfo.AppName + "\n")
 	b.WriteString(keyExecutable + "=" + escapeValue(o.Executable) + "\n")
 	b.WriteString(keyVersion + "=" + escapeValue(o.Version) + "\n")
 	return b.Bytes()
@@ -108,7 +133,8 @@ func unescapeValue(s string) string {
 	return strings.NewReplacer(`\\`, `\`, `\n`, "\n", `\t`, "\t", `\r`, "\r").Replace(s)
 }
 
-func writeEntry(path string, data []byte, mode fs.FileMode) error {
+// writeFile replaces path atomically with data, creating its folder.
+func writeFile(path string, data []byte, mode fs.FileMode) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
@@ -139,9 +165,16 @@ func register(o Options) error {
 	if err != nil {
 		return err
 	}
+	icon, err := iconPath()
+	if err != nil {
+		return err
+	}
+	if err := writeFile(icon, branding.Icon, 0o644); err != nil {
+		return err
+	}
 	data := desktopEntry(o)
 	menu := filepath.Join(apps, desktopFileName())
-	if err := writeEntry(menu, data, 0o644); err != nil {
+	if err := writeFile(menu, data, 0o644); err != nil {
 		return err
 	}
 	bestEffort("update-desktop-database", apps)
@@ -162,7 +195,7 @@ func register(o Options) error {
 	}
 	// Desktop shortcuts must be executable; GNOME additionally asks the
 	// user to trust them unless they are marked as trusted.
-	if err := writeEntry(shortcut, data, 0o755); err != nil {
+	if err := writeFile(shortcut, data, 0o755); err != nil {
 		return err
 	}
 	bestEffort("gio", "set", shortcut, "metadata::trusted", "true")
@@ -171,6 +204,11 @@ func register(o Options) error {
 
 func unregister() error {
 	var errs []error
+	if icon, err := iconPath(); err == nil {
+		if err := os.Remove(icon); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			errs = append(errs, err)
+		}
+	}
 	if apps, err := applicationsDir(); err == nil {
 		if err := os.Remove(filepath.Join(apps, desktopFileName())); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			errs = append(errs, err)

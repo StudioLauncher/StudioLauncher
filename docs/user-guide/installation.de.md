@@ -29,7 +29,7 @@ Das Archiv lässt sich auch mit dem Dateimanager entpacken; die Programmdatei bl
 
 | | Windows | Linux |
 |---|---|---|
-| Startmenü bzw. Anwendungsliste | Verknüpfung im Startmenü des Benutzers | `~/.local/share/applications/io.github.studiolauncher.desktop` |
+| Startmenü bzw. Anwendungsliste | Verknüpfung im Startmenü des Benutzers | `~/.local/share/applications/io.github.studiolauncher.desktop`, Symbol in `~/.local/share/icons/hicolor/256x256/apps` |
 | Liste der installierten Apps | Eintrag unter *Einstellungen → Apps*; **Deinstallieren** entfernt nur die Einträge | – |
 | Desktop (optional) | Verknüpfung auf dem Desktop | Starter im Desktop-Ordner |
 
@@ -48,7 +48,7 @@ Beim ersten Start fragt StudioLauncher, wo die Daten liegen sollen (siehe [Erste
 
 Die Markierung neben dem Namen oben links zeigt den verwendeten Speicherort: **portabel** oder den Namen des Computers. Ein Klick darauf zeigt beide Speicherorte und wechselt zwischen ihnen (StudioLauncher startet neu). So lässt sich auch auf einem Computer, auf dem StudioLauncher schon eingerichtet ist, eine portable Einrichtung anlegen, und beide lassen sich abwechselnd nutzen. Daten zwischen beiden überträgt [Export und Import](import-export.md) oder eine Vollsicherung.
 
-Statt der Auswahl legt eine leere Datei `studiolauncher.portable` neben der Programmdatei den portablen Ordner direkt fest.
+Statt der Auswahl legt eine leere Datei `studiolauncher.portable` neben der Programmdatei den portablen Ordner direkt fest, ebenso die Kommandozeilenoption `--portable` (siehe [Automatisierung](automation.md)).
 
 ## StudioLauncher entfernen
 

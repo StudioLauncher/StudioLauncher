@@ -32,6 +32,9 @@ type Session struct {
 	// NotLoaded lists the names of custom plugins that OBS did not load in
 	// this session. It is valid after the session has ended.
 	NotLoaded []string
+	// ExitCode is the exit code of OBS. It is valid after the session has
+	// ended; OBS reports crashes with a code other than 0.
+	ExitCode int
 
 	done   chan struct{}
 	err    error
@@ -296,7 +299,8 @@ func (s *Service) Start(ctx context.Context, sp *space.Space, prof space.Profile
 		rmErr := fsutil.RemoveTree(runDir)
 		var exitErr interface{ ExitCode() int }
 		if errors.As(waitErr, &exitErr) {
-			slog.Info("OBS exited", "code", exitErr.ExitCode())
+			sess.ExitCode = exitErr.ExitCode()
+			slog.Info("OBS exited", "code", sess.ExitCode)
 			waitErr = nil // OBS reports crashes itself; a non-zero code is not a launcher error
 		}
 		sess.err = errors.Join(waitErr, cleanErr, rmErr)

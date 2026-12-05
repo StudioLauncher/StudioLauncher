@@ -6,7 +6,7 @@ All persistent data is stored below one root directory.
 
 The root is determined in this order:
 
-1. `--data-dir <path>` on the command line,
+1. the [command line](command-line.md#data-folder): `--data-dir <path>`, `--portable` (the folder of step 3, whether it holds data or not) or `--local` (the folder of step 4, likewise),
 2. the environment variable `STUDIOLAUNCHER_HOME`,
 3. `StudioLauncherData` next to the executable, if it contains launcher data (`state.json` or `versions.json`) or a file `studiolauncher.portable` exists next to the executable,
 4. the per-user default, if it contains launcher data:
@@ -18,7 +18,7 @@ The root is determined in this order:
 
 The local, non-roaming application data folder is used on Windows because OBS installations are several hundred megabytes large.
 
-If neither 3 nor 4 contains data, StudioLauncher starts for the first time and asks which of the two to use. Until then nothing is written to either location; the log of this step goes to `StudioLauncher-setup` in the temporary folder. The chosen folder is created with a `state.json` right away, so the next start finds it.
+If neither 3 nor 4 contains data and none of the options is given, StudioLauncher starts for the first time and asks which of the two to use. Until then nothing is written to either location; the log of this step goes to `StudioLauncher-setup` in the temporary folder. The chosen folder is created with a `state.json` right away, so the next start finds it.
 
 The folder in use is shown next to the name at the top left of the main window. Switching restarts StudioLauncher with `--data-dir` pointing to the other folder; restarts after restoring a backup also pass the folder in use. A folder passed this way counts as portable when it is the `StudioLauncherData` folder next to the executable.
 

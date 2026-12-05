@@ -45,7 +45,7 @@ func RunRestore(svc *launch.Service, archive string) {
 	initI18n()
 	fa := app.NewWithID(buildinfo.AppID)
 	fa.Settings().SetTheme(launcherTheme{})
-	fa.SetIcon(theme.MediaVideoIcon())
+	fa.SetIcon(appIcon)
 	a := &App{fa: fa, svc: svc, st: state.State{LastProfile: map[string]string{}}, restoreOnly: true, noSave: true}
 	a.win = fa.NewWindow(buildinfo.AppName + " - " + T("restore.title", "Restore backup"))
 	a.win.SetMaster()

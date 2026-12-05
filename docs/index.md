@@ -14,6 +14,7 @@ StudioLauncher is a launcher and version manager for [OBS Studio](https://obspro
 - **Import and export** – a profile, its scene collections and media are packed into one file, optionally encrypted with a key that is stored on the user's phone as QR code.
 - **Guest mode** – visitors use their own profiles on a shared computer and remove all of their data afterwards.
 - **Portable** – a single executable for Windows and Linux. All data lives in one folder.
+- **Automation** – set up and start from the command line from the first start on, also without window, for example on streaming servers.
 
 ## Platform support
 

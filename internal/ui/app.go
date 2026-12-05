@@ -19,7 +19,6 @@ import (
 	"fyne.io/fyne/v2/app"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/storage"
-	"fyne.io/fyne/v2/theme"
 
 	"github.com/StudioLauncher/StudioLauncher/internal/appdir"
 	"github.com/StudioLauncher/StudioLauncher/internal/buildinfo"
@@ -69,12 +68,31 @@ type App struct {
 	runtimeSkipped bool
 	// restoreOnly marks the restore wizard of a self-extracting backup.
 	restoreOnly bool
+	// startup is what the command line asks for (see Startup).
+	startup Startup
+	// looping is set when the event loop runs before start is called: on
+	// the first start, start follows the choice of the data folder.
+	looping bool
 }
 
-// Run starts the event loop and returns when the application quits.
-func Run(svc *launch.Service, backendErr error) {
+// Startup is what the command line asks the launcher to do besides opening
+// its window (see package cli).
+type Startup struct {
+	// Settings changes the saved settings before they take effect.
+	Settings func(*state.State)
+	// Setup prepares a launch profile once the window is open; nil leaves
+	// the profiles as they are.
+	Setup *launch.SetupRequest
+	// Start starts OBS with the prepared launch profile.
+	Start bool
+}
+
+// Run starts the event loop and returns when the application quits. fresh
+// is set when the data directory was created by this start.
+func Run(svc *launch.Service, backendErr error, fresh bool, startup Startup) {
 	a := newApp()
-	a.start(svc, backendErr, false)
+	a.startup = startup
+	a.start(svc, backendErr, fresh)
 	a.win.Show()
 	a.fa.Run()
 }
@@ -88,8 +106,10 @@ type Opener func(l appdir.Layout) (svc *launch.Service, backendErr, err error)
 // RunFirstStart asks where StudioLauncher keeps its data when no data
 // directory exists yet, opens the chosen one with open and continues with
 // the regular start in the same window.
-func RunFirstStart(open Opener) {
+func RunFirstStart(open Opener, startup Startup) {
 	a := newApp()
+	a.startup = startup
+	a.looping = true
 	a.win.SetContent(a.firstStartView(open))
 	a.win.Show()
 	a.fa.Run()
@@ -100,7 +120,7 @@ func newApp() *App {
 	initI18n()
 	fa := app.NewWithID(buildinfo.AppID)
 	fa.Settings().SetTheme(launcherTheme{})
-	fa.SetIcon(theme.MediaVideoIcon())
+	fa.SetIcon(appIcon)
 	a := &App{fa: fa, st: state.State{LastProfile: map[string]string{}}}
 	a.win = fa.NewWindow(buildinfo.AppName)
 	a.win.SetMaster()
@@ -127,11 +147,15 @@ func (a *App) start(svc *launch.Service, backendErr error, fresh bool) {
 		// use it right away instead of failing first.
 		st.SoftwareFallback = true
 	}
+	if a.startup.Settings != nil {
+		a.startup.Settings(&st)
+		a.startup.Settings = nil
+		if err := state.Save(svc.Layout.StateFile(), st); err != nil {
+			slog.Warn("saving settings of the command line failed", "err", err)
+		}
+	}
 	a.st = st
 	a.applyOBSModuleSetting()
-	if svc.Runtimes != nil {
-		svc.Runtimes.SetSources(st.OBSSources)
-	}
 	if !fresh && st.WindowWidth > 400 && st.WindowHeight > 300 {
 		a.win.Resize(fyne.NewSize(st.WindowWidth, st.WindowHeight))
 		a.win.CenterOnScreen()
@@ -167,10 +191,22 @@ func (a *App) start(svc *launch.Service, backendErr error, fresh bool) {
 		// the start menu entries of this computer.
 		go a.checkIntegration()
 	}
-	if fresh {
+	// The launch profile of the command line is prepared once the window
+	// is open, so that its progress is visible. A new data folder has no
+	// guest spaces to clean up.
+	if a.looping {
+		a.runStartup()
 		return
 	}
-	fyne.CurrentApp().Lifecycle().SetOnStarted(func() { a.offerStaleGuestCleanup() })
+	fyne.CurrentApp().Lifecycle().SetOnStarted(func() {
+		if a.startup.Setup != nil {
+			a.runStartup()
+			return
+		}
+		if !fresh {
+			a.offerStaleGuestCleanup()
+		}
+	})
 }
 
 // showAppropriateView shows the welcome screen until OBS is installed.
@@ -348,14 +384,28 @@ func (a *App) openURL(raw string) {
 	}
 }
 
-// applyOBSModuleSetting passes the OBS start settings to the service:
-// administrator rights (Windows) and the StudioLauncher module with its
-// menu text.
-func (a *App) applyOBSModuleSetting() {
-	a.svc.OBSElevated = !a.st.NoOBSAdmin
-	a.svc.VirtualCam = !a.st.NoVirtualCam
-	a.svc.OBSMenuText = ""
-	if !a.st.NoOBSModule {
-		a.svc.OBSMenuText = T("obs.menu", "StudioLauncher: Open assets folder")
+// applyOBSModuleSetting passes the OBS start settings to the service.
+func (a *App) applyOBSModuleSetting() { ApplySettings(a.svc, a.st) }
+
+// ApplySettings passes the OBS start settings of st to svc: administrator
+// rights (Windows), virtual camera, the StudioLauncher module with its
+// translated menu text and the repositories of custom OBS builds. The
+// command line uses it when it works without window.
+func ApplySettings(svc *launch.Service, st state.State) {
+	initI18n()
+	svc.OBSElevated = !st.NoOBSAdmin
+	svc.VirtualCam = !st.NoVirtualCam
+	svc.OBSMenuText = ""
+	if !st.NoOBSModule {
+		svc.OBSMenuText = T("obs.menu", "StudioLauncher: Open assets folder")
 	}
+	if svc.Runtimes != nil {
+		svc.Runtimes.SetSources(st.OBSSources)
+	}
+}
+
+// DefaultProfileName is the translated name of the first launch profile.
+func DefaultProfileName() string {
+	initI18n()
+	return T("profile.default", "Default")
 }

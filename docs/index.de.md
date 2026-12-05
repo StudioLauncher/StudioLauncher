@@ -14,6 +14,7 @@ StudioLauncher ist ein Launcher und eine Versionsverwaltung für [OBS Studio](ht
 - **Import und Export** – Profil, Szenensammlungen und Medien werden in eine Datei gepackt, auf Wunsch verschlüsselt mit einem Schlüssel, der als QR-Code auf dem Handy gespeichert wird.
 - **Gastmodus** – Besucher nutzen ihre eigenen Profile an einem fremden Computer und entfernen anschließend alle ihre Daten.
 - **Portabel** – eine einzige ausführbare Datei für Windows und Linux. Alle Daten liegen in einem Ordner.
+- **Automatisierung** – Einrichtung und Start über die Kommandozeile vom ersten Start an, auch ohne Fenster, zum Beispiel auf Streaming-Servern.
 
 ## Plattformen
 

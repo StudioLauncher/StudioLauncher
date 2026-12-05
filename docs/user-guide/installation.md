@@ -29,7 +29,7 @@ The archive can also be extracted with the file manager; the program stays execu
 
 | | Windows | Linux |
 |---|---|---|
-| Start menu or application list | shortcut in the user's start menu | `~/.local/share/applications/io.github.studiolauncher.desktop` |
+| Start menu or application list | shortcut in the user's start menu | `~/.local/share/applications/io.github.studiolauncher.desktop`, icon in `~/.local/share/icons/hicolor/256x256/apps` |
 | List of installed apps | entry under *Settings → Apps*; **Uninstall** only removes the entries | – |
 | Desktop (optional) | shortcut on the desktop | launcher in the desktop folder |
 
@@ -48,7 +48,7 @@ On the first start StudioLauncher asks where to keep its data (see [first start]
 
 The label next to the name at the top left shows the location in use: **portable** or the name of the computer. Clicking it shows both locations and switches between them (StudioLauncher restarts). This way a portable setup can also be created on a computer that already uses StudioLauncher, and both can be used alternately. To move data between them, use [export and import](import-export.md) or a full backup.
 
-Instead of choosing, an empty file named `studiolauncher.portable` next to the program file selects the portable folder directly.
+Instead of choosing, an empty file named `studiolauncher.portable` next to the program file selects the portable folder directly; so does the command line option `--portable` (see [automation](automation.md)).
 
 ## Removing StudioLauncher
 

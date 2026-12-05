@@ -111,6 +111,20 @@ func (p Profile) StartVersion() string {
 	return p.LastOBSVersion
 }
 
+// FollowUpdate makes v the start version of every profile in ps that is
+// not set to a fixed version, after v was installed as the newest version.
+// It reports whether a profile changed.
+func FollowUpdate(ps []Profile, v string) bool {
+	changed := false
+	for i := range ps {
+		if ps[i].OBSVersion == "" && ps[i].StartOBSVersion != v {
+			ps[i].StartOBSVersion = v
+			changed = true
+		}
+	}
+	return changed
+}
+
 // LocalEnabled reports whether the system wide plugin id is loaded.
 func (p Profile) LocalEnabled(id string) bool {
 	for _, d := range p.DisabledLocal {

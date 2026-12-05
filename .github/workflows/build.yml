@@ -4,7 +4,8 @@
 # The GUI toolkit (Fyne) uses OpenGL through CGO, therefore every platform is
 # built natively on its own runner with a C compiler:
 #   - Windows: MinGW-w64 (UCRT) from MSYS2. The executable embeds the Mesa
-#              software renderer as a fallback for systems without OpenGL.
+#              software renderer as a fallback for systems without OpenGL,
+#              the program icon and version information (tools/winres).
 #   - Linux:   GCC in a Debian 12 container, which keeps the glibc baseline
 #              low (2.36) so the binary runs on all current distributions.
 #              GLFW 3.4 compiles its X11 and Wayland backends, so both sets of
@@ -107,6 +108,9 @@ jobs:
           $date = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
           $ldflags = "-s -w -H=windowsgui -X ${pkg}.Version=$($env:VERSION) -X ${pkg}.Commit=$($env:GITHUB_SHA) -X ${pkg}.Date=$date"
           New-Item -ItemType Directory -Force dist | Out-Null
+          # Program icon and version information (tools/winres).
+          go run ./tools/winres -version $env:VERSION
+          if ($LASTEXITCODE -ne 0) { throw "winres failed with exit code $LASTEXITCODE" }
           go build -trimpath -tags softgl,obsplugin -ldflags "$ldflags" -o "dist/StudioLauncher-$env:VERSION-windows-x64.exe" ./cmd/studiolauncher
 
       # Authenticode signing is optional. It runs when the repository has the

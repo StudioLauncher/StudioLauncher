@@ -10,6 +10,8 @@ copyright: >-
 
 theme:
   name: material
+  logo: assets/logo.png
+  favicon: assets/favicon.png
   palette:
     - scheme: slate
       primary: indigo
@@ -67,6 +69,7 @@ plugins:
             Assets: Assets
             Import and export: Import und Export
             Guest mode: Gastmodus
+            Automation: Automatisierung
             Troubleshooting: Fehlerbehebung
             Reference: Referenz
             Data directory: Datenverzeichnis
@@ -94,6 +97,7 @@ nav:
       - Assets: user-guide/assets.md
       - Import and export: user-guide/import-export.md
       - Guest mode: user-guide/guest-mode.md
+      - Automation: user-guide/automation.md
       - Troubleshooting: user-guide/troubleshooting.md
   - Reference:
       - Data directory: reference/data-directory.md

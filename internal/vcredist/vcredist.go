@@ -68,12 +68,14 @@ func microsoftHost(u *url.URL) bool {
 	return h == "aka.ms" || h == "microsoft.com" || strings.HasSuffix(h, ".microsoft.com")
 }
 
-// Exit codes of the installer that mean success: installed, installed but
-// a restart is required, and a newer version is already installed.
+// Exit codes of the installer. Success: installed, installed but a restart
+// is required, and a newer version is already installed. 1602 means that
+// the user cancelled the installer.
 const (
 	exitOK             = 0
 	exitRestart        = 3010
 	exitNewerInstalled = 1638
+	exitCancelled      = 1602
 )
 
 // Succeeded reports whether an installer exit code means success.
@@ -83,6 +85,9 @@ func Succeeded(code int) bool {
 
 // RestartRequired reports whether the exit code asks for a restart.
 func RestartRequired(code int) bool { return code == exitRestart }
+
+// Cancelled reports whether the user cancelled the installer.
+func Cancelled(code int) bool { return code == exitCancelled }
 
 // InstallArgs are the installer arguments: a progress window without
 // questions and no automatic restart.

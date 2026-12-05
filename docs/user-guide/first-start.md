@@ -29,7 +29,7 @@ On Linux the first installation downloads the OBS Flatpak including its runtime.
 | Right column | Settings of the selected launch profile: name, OBS profile, scene collection, [plugins](plugins.md), [assets folder](assets.md) |
 | Bottom left | **Exit** |
 | Bottom centre | **Import / Export** and **Guest** |
-| Bottom right | OBS version selection and **Start OBS** |
+| Bottom right | OBS version selection with a link to the release notes of the selected version, and **Start OBS** |
 | Top right | **Check for updates**, **Remove versions**, **Settings** and **Help** (documentation, data folder, log file, about) |
 
 When a newer OBS version is available, a notice with **Update now** appears above the columns. See [OBS versions](versions.md).

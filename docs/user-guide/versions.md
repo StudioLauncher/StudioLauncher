@@ -11,6 +11,8 @@ The drop-down list next to **Start OBS** shows
 
 Choosing a version that is not installed yet offers to download it. The selection is remembered.
 
+The link symbol before the list opens the release page of the selected version on GitHub in the default browser of the system. It contains the changelog of the OBS project; for [custom builds](../reference/custom-builds.md) it opens the releases of their repository.
+
 ## Updates
 
 StudioLauncher checks for new OBS versions at start and at most every six hours (**Check for updates** at the top right checks immediately). When a version newer than all installed ones exists, a notice appears:

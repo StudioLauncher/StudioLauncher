@@ -22,6 +22,7 @@ See [building](docs/development/building.md). In short: Go, a C compiler, `go mo
 - Add or update tests for changed behaviour in the core packages.
 - New user-facing strings use `T()`/`Tf()` with a key and need entries in every file in `internal/ui/translations/`.
 - Update the documentation in `docs/` when behaviour changes. English pages are required; German translations (`*.de.md`) are welcome.
+- `README.md` and its German version `README.de.md` are kept in step; both link to each other at the top.
 
 ## Code style
 

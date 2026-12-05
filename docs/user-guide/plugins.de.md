@@ -6,6 +6,8 @@ Der Abschnitt **Plugins** eines Startprofils listet die Plugins aus dem [Plugin-
 
 Standardmäßig zeigt der Abschnitt nur die Plugins, die im Startprofil aktiv sind, je eine Zeile mit Name und Version (zum Beispiel *Audio Monitor 0.10.1*). Ein Klick auf eine Zeile oder auf **Alle Plugins anzeigen** neben der Überschrift öffnet die vollständige Liste mit allen verfügbaren Plugins, Beschreibungen und Versionsauswahl; beim Klick auf eine Zeile springt die Ansicht zu diesem Plugin. **Nur aktive Plugins anzeigen** kehrt zur kompakten Liste zurück.
 
+In der vollständigen Liste öffnet das Link-Symbol hinter Name und Autor eines Plugins dessen Projektseite im Standardbrowser des Systems, meist das Quellcode-Repository oder den Thread im OBS-Forum. Dort veröffentlichen die Autoren ihre Änderungsprotokolle und nehmen Fehlermeldungen entgegen.
+
 ## Installation
 
 Plugins werden beim ersten Start eines Profils heruntergeladen, das sie nutzt, und danach im Datenordner vorgehalten. Vor jedem Start

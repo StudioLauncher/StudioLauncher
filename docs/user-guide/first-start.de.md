@@ -29,7 +29,7 @@ Unter Linux lädt die erste Installation das OBS-Flatpak samt Laufzeitumgebung. 
 | Rechte Spalte | Einstellungen des gewählten Startprofils: Name, OBS-Profil, Szenensammlung, [Plugins](plugins.md), [Assets-Ordner](assets.md) |
 | Unten links | **Beenden** |
 | Unten Mitte | **Import / Export** und **Gast** |
-| Unten rechts | Auswahl der OBS-Version und **OBS starten** |
+| Unten rechts | Auswahl der OBS-Version mit einem Link zu den Versionshinweisen der gewählten Version, und **OBS starten** |
 | Oben rechts | **Nach Updates suchen**, **Versionen bereinigen**, **Einstellungen** und **Hilfe** (Dokumentation, Datenordner, Protokolldatei, Info) |
 
 Ist eine neuere OBS-Version verfügbar, erscheint über den Spalten ein Hinweis mit **Jetzt aktualisieren**. Siehe [OBS-Versionen](versions.md).

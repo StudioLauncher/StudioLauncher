@@ -378,6 +378,23 @@ func (a *App) openPath(p string) {
 	}
 }
 
+// releasePage is the release page of OBS version v on GitHub; for OBS it
+// carries the changelog. The address comes from the list of available
+// versions; without it, the page is derived from the version: the tag of
+// an official release, the release list of a custom build's repository.
+func (a *App) releasePage(v obsver.Version) string {
+	for _, av := range a.available {
+		if av.Version.String() == v.String() && webLink(av.ReleaseURL) {
+			return av.ReleaseURL
+		}
+	}
+	if v.Source() != "" {
+		return "https://github.com/" + v.Source() + "/releases"
+	}
+	return "https://github.com/" + launch.OBSRepo + "/releases/tag/" + url.PathEscape(v.String())
+}
+
+// openURL opens a web address in the default browser of the system.
 func (a *App) openURL(raw string) {
 	if u, err := url.Parse(raw); err == nil {
 		_ = a.fa.OpenURL(u)

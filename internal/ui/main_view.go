@@ -64,6 +64,8 @@ type mainView struct {
 	assetsPath   *widget.Label
 
 	versionSel *dropDown
+	// releaseBtn opens the release page of the selected OBS version.
+	releaseBtn *widget.Button
 	versionMap map[string]versionChoice
 	startBtn   *widget.Button
 	guestBtn   *widget.Button
@@ -195,12 +197,22 @@ func newMainView(a *App) *mainView {
 	v.versionSel.Refresh()
 	v.startBtn = widget.NewButtonWithIcon(T("main.start", "Start OBS"), theme.MediaPlayIcon(), a.startSelected)
 	v.startBtn.Importance = widget.HighImportance
+	// The release page of the selected version credits the OBS project and
+	// holds the changelog.
+	v.releaseBtn = a.linkButton("")
+	v.releaseBtn.OnTapped = func() {
+		if obs, ok := a.selectedOBS(); ok {
+			a.openURL(a.releasePage(obs))
+		}
+	}
+	v.releaseBtn.Disable()
 	bottom := container.NewHBox(
 		exitBtn,
 		layout.NewSpacer(),
 		transferBtn, v.guestBtn,
 		layout.NewSpacer(),
 		widget.NewLabel(T("main.version", "OBS version")),
+		v.releaseBtn,
 		container.NewGridWrap(fyne.NewSize(220, v.startBtn.MinSize().Height), v.versionSel.Object()),
 		v.startBtn,
 	)
@@ -549,14 +561,20 @@ func (v *mainView) pluginRow(e plugin.Entry, checked bool) fyne.CanvasObject {
 		fyne.Do(v.refreshPlugins)
 	})
 	check.SetChecked(checked)
+	// The link after the name credits the authors: it opens the project
+	// page of the plugin (repository or forum thread) in the browser.
+	var head fyne.CanvasObject = check
+	if webLink(e.Homepage) {
+		head = container.NewHBox(check, v.a.linkButton(e.Homepage))
+	}
 	desc := e.Text(currentLanguage())
 	if desc == "" {
-		return check
+		return head
 	}
 	d := widget.NewLabel(desc)
 	d.Wrapping = fyne.TextWrapWord
 	d.TextStyle = fyne.TextStyle{Italic: true}
-	return container.NewVBox(check, container.NewPadded(d))
+	return container.NewVBox(head, container.NewPadded(d))
 }
 
 // pluginVersionRow offers the releases of a selected plugin. The first
@@ -712,6 +730,20 @@ func (v *mainView) refreshVersions() {
 		}
 	}
 	v.versionSel.Refresh()
+	v.refreshReleaseLink()
+}
+
+// refreshReleaseLink enables the link to the release page when an OBS
+// version is selected.
+func (v *mainView) refreshReleaseLink() {
+	if v.releaseBtn == nil {
+		return
+	}
+	if _, ok := v.a.selectedOBS(); ok {
+		v.releaseBtn.Enable()
+	} else {
+		v.releaseBtn.Disable()
+	}
 }
 
 func (v *mainView) onVersionSelected(label string) {
@@ -730,6 +762,7 @@ func (v *mainView) onVersionSelected(label string) {
 	if c.installed != nil {
 		a.st.SelectedVersion = c.installed.Version.String()
 		a.saveState()
+		v.refreshReleaseLink()
 		// Plugin compatibility depends on the OBS version.
 		v.refreshPlugins()
 		return

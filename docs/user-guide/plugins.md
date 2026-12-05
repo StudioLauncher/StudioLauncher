@@ -6,6 +6,8 @@ The **Plugins** section of a launch profile lists the plugins of the [plugin cat
 
 By default the section shows only the plugins that are active in the launch profile, one line each with name and version (for example *Audio Monitor 0.10.1*). Clicking a line, or **Show all plugins** next to the heading, opens the full list with all available plugins, descriptions and version selectors; clicking a line scrolls to that plugin. **Show active plugins only** returns to the compact list.
 
+In the full list, the link symbol after the name and author of a plugin opens its project page, usually the source code repository or the thread in the OBS forum, in the default browser of the system. There the authors publish their changelogs and take bug reports.
+
 ## Installation
 
 Plugins are downloaded the first time a profile that uses them is started and are kept in the data folder afterwards. Before every start StudioLauncher

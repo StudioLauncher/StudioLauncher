@@ -2,6 +2,8 @@
 
 # StudioLauncher
 
+**English** | [Deutsch](README.de.md)
+
 [![CI](https://github.com/StudioLauncher/StudioLauncher/actions/workflows/ci.yml/badge.svg)](https://github.com/StudioLauncher/StudioLauncher/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/StudioLauncher/StudioLauncher?include_prereleases&sort=semver)](https://github.com/StudioLauncher/StudioLauncher/releases)
 [![License: LGPL-3.0-or-later](https://img.shields.io/badge/license-LGPL--3.0--or--later-blue)](LICENSE)
@@ -19,6 +21,14 @@ Launcher and version manager for [OBS Studio](https://obsproject.com) on Windows
 - **Single executable** – no installation, no administrator rights, all data in one folder. Optionally added to the start menu and desktop. Runs in virtual machines without OpenGL thanks to a built-in software renderer (Windows).
 
 > StudioLauncher is an independent project and is not affiliated with or endorsed by the OBS Project. OBS and OBS Studio are registered trademarks of Wizards of OBS LLC. OBS Studio is downloaded unmodified from its official sources.
+
+## Motivation
+
+OBS checks for new versions by itself and offers to install them; on Linux the Flatpak is updated together with the system. An update can break things a setup depends on: a plugin that no longer loads, a feature that behaves differently. Going back to the previous version is not intended in a regular installation. A portable OBS makes it possible, but requires knowing where to get the right version, how to keep configuration and plugins apart and how to switch between them.
+
+The idea for a tool that takes care of this has been on my mind for years. What was missing was time and programming routine, above all in building programs with a graphical user interface. I pitched the idea to other developers, but they did not find the time either.
+
+Meanwhile streams were missed: updates broke features, streams were cancelled or did not work as intended – frustrating for streamers and their communities alike. StudioLauncher is meant to make an OBS update a decision that can be undone.
 
 ## Download
 
@@ -56,9 +66,13 @@ Details: [docs/development/building.md](docs/development/building.md).
 
 Contributions are welcome – see [CONTRIBUTING.md](CONTRIBUTING.md). Plugins for the catalog can be proposed with a [catalog request](https://github.com/StudioLauncher/StudioLauncher/issues/new?template=plugin_request.yml). Security issues: [SECURITY.md](SECURITY.md).
 
-## Deutsch
+## Use of AI
 
-StudioLauncher ist ein Launcher und eine Versionsverwaltung für OBS Studio unter Windows und Linux: mehrere OBS-Versionen nebeneinander, Startprofile aus OBS-Profil, Szenensammlung und Plugins, Plugin-Katalog mit geprüften Downloads und Versionswahl je Profil, automatische Stream-Deck-Erkennung, portable Medienpfade, verschlüsselter Export mit Schlüssel per QR-Code, selbstentpackende Vollsicherung für den PC-Umzug und ein Gastmodus für fremde Computer. Die Dokumentation gibt es auch auf Deutsch: **https://studiolauncher.github.io/StudioLauncher/de/**.
+As described under [Motivation](#motivation), time and routine in building graphical programs were what kept the project from happening. StudioLauncher is therefore developed with an AI coding assistant (Claude by Anthropic); commits it wrote name it as author or co-author.
+
+The work follows strict rules: I set the requirements, the design decisions and the conventions for code, user interface, security and documentation, and they apply to every change. Every change is reviewed and tested by me and pushed by hand. The only exception are the updates of the plugin catalog, which a workflow of the project generates from the plugin releases without AI. CI runs the project's own tests and checks for both platforms, and I test releases on my own virtual machines with Windows and Linux before publishing them.
+
+Using StudioLauncher does not involve any AI, neither locally nor through an online service. The program only connects to the download sources of OBS, the plugins, the plugin catalog and, on Windows, the Visual C++ runtime.
 
 ## License
 

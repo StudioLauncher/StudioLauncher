@@ -4,7 +4,6 @@ package softgl
 
 import (
 	"bufio"
-	"compress/gzip"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -16,6 +15,8 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
+
+	"github.com/klauspost/compress/zstd"
 
 	"github.com/StudioLauncher/StudioLauncher/internal/appdir"
 	"github.com/StudioLauncher/StudioLauncher/internal/fsutil"
@@ -71,8 +72,8 @@ func Prepare(root, exe string) (string, error) {
 		}
 		name := path.Base(p)
 		switch {
-		case strings.HasSuffix(name, ".gz"):
-			return extractGzip(p, filepath.Join(tmp, strings.TrimSuffix(name, ".gz")))
+		case strings.HasSuffix(name, ".zst"):
+			return extractZstd(p, filepath.Join(tmp, strings.TrimSuffix(name, ".zst")))
 		case strings.HasSuffix(name, ".txt"):
 			data, err := payload.ReadFile(p)
 			if err != nil {
@@ -97,13 +98,17 @@ func Prepare(root, exe string) (string, error) {
 	return target, nil
 }
 
-func extractGzip(name, dst string) error {
+// maxWindow is the largest Zstandard window tools/softgl-pack uses; it
+// bounds the memory for unpacking.
+const maxWindow = 64 << 20
+
+func extractZstd(name, dst string) error {
 	f, err := payload.Open(name)
 	if err != nil {
 		return err
 	}
 	defer f.Close()
-	r, err := gzip.NewReader(bufio.NewReader(f))
+	r, err := zstd.NewReader(bufio.NewReader(f), zstd.WithDecoderConcurrency(1), zstd.WithDecoderMaxWindow(maxWindow))
 	if err != nil {
 		return err
 	}

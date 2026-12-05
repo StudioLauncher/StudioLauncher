@@ -20,7 +20,7 @@ Die Schaltflächen **+** neben *OBS-Profil* und *Szenensammlung* legen neue, lee
 
 ## Wo OBS seine Einstellungen ablegt
 
-Alle OBS-Einstellungen des regulären Benutzers liegen in dessen eigenem *Bereich* (Space) im Datenordner von StudioLauncher, unabhängig von der OBS-Version. Ein Wechsel der OBS-Version behält daher alle Profile und Sammlungen. Siehe [Datenverzeichnis](../reference/data-directory.md).
+Alle OBS-Einstellungen des regulären Benutzers liegen in dessen eigenem *Bereich* (Space) im Datenordner von StudioLauncher, unabhängig von der OBS-Version. Ein Wechsel der OBS-Version behält daher alle Profile und Sammlungen. Siehe [Datenverzeichnis](../reference/data-directory.md) (englisch).
 
 ## OBS aktualisieren und zurückwechseln
 

@@ -22,7 +22,7 @@ internal/
   obsver               OBS version parsing/comparison (beta10 > beta5)
   ghrelease            GitHub releases API client with ETag cache
   download             HTTP download with progress and SHA-256 verification
-  archive              safe ZIP/tar.gz extraction
+  archive              safe ZIP/tar.gz extraction, ZIP writing with a method per file
   fsutil               link-safe recursive delete, junctions, hard-link trees
   obsconfig            OBS configuration: profiles, scene collections, plugin manager state
   obsruntime           install/remove/start OBS versions (ZipBackend, FlatpakBackend)

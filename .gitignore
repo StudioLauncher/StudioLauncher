@@ -24,7 +24,7 @@ Thumbs.db
 /.devdata/
 
 # Mesa software renderer, added by the build workflow
-/internal/softgl/payload/*.gz
+/internal/softgl/payload/*.zst
 /internal/softgl/payload_version.go
 /internal/obsplugin/payload/studiolauncher.*
 

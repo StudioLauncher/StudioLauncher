@@ -10,7 +10,12 @@
 //
 // All media paths inside the scene collections are rewritten to the
 // placeholder assets.Token on export and to the importing space's assets
-// directory on import, so that collections work on every computer.
+// directory on import, so that collections work on every computer. Media
+// in the media folders registered for the space (space.Meta.MediaFolders)
+// are not packed; their paths stay as they are and the folders are listed
+// in the manifest, so that the importing space registers them as well.
+// With ExportOptions.SkipExternal the same applies to all other media
+// outside the assets directory.
 //
 // Plugins are referenced by catalog id only; the importing launcher
 // downloads them itself. This keeps bundles small and ensures binaries are
@@ -33,6 +38,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/StudioLauncher/StudioLauncher/internal/archive"
 	"github.com/StudioLauncher/StudioLauncher/internal/assets"
 	"github.com/StudioLauncher/StudioLauncher/internal/space"
 )
@@ -54,6 +60,9 @@ type Manifest struct {
 	AppVersion    string          `json:"app_version"`
 	OBSVersion    string          `json:"obs_version,omitempty"`
 	Profile       ManifestProfile `json:"profile"`
+	// MediaFolders are the registered media folders that the exported
+	// scene collections use; their media are not part of the bundle.
+	MediaFolders []string `json:"media_folders,omitempty"`
 }
 
 // ManifestProfile is the exported launch profile.
@@ -77,6 +86,9 @@ type ExportOptions struct {
 	AppVersion  string
 	// Key enables encryption. A nil key writes an unencrypted ZIP file.
 	Key *Key
+	// SkipExternal leaves media outside the assets directory out of the
+	// bundle; their paths stay as they are.
+	SkipExternal bool
 }
 
 // Summary reports what an export contained.
@@ -86,6 +98,11 @@ type Summary struct {
 	ExternalFiles int
 	// Missing lists referenced media that did not exist on disk.
 	Missing []string
+	// MediaFolders are the registered media folders the collections use
+	// and Skipped the number of other media left out (SkipExternal); both
+	// are referenced but not packed.
+	MediaFolders []string
+	Skipped      int
 }
 
 // Export writes the bundle to w.
@@ -108,7 +125,7 @@ func Export(w io.Writer, opt ExportOptions) (Summary, error) {
 		out = enc
 	}
 	bw := bufio.NewWriterSize(out, 1<<20)
-	zw := zip.NewWriter(bw)
+	zw := archive.NewWriter(bw)
 
 	m := Manifest{
 		Format: FormatName, FormatVersion: FormatVersion, Created: time.Now().UTC(),
@@ -118,15 +135,14 @@ func Export(w io.Writer, opt ExportOptions) (Summary, error) {
 			SceneCollection: opt.Profile.SceneCollection, Collections: names, Plugins: opt.Profile.Plugins,
 		},
 	}
-	if err := writeJSON(zw, "manifest.json", m); err != nil {
-		return sum, err
-	}
 	if err := addTree(zw, prof.Dir, "obs-studio/basic/profiles/"+filepath.Base(prof.Dir)); err != nil {
 		return sum, err
 	}
 
 	assetsDir := opt.Space.AssetsDir()
 	external := map[string]string{} // source path -> bundle path
+	folders := map[string]bool{}    // registered media folders in use
+	skipped := map[string]bool{}    // media left out (SkipExternal)
 	toToken := assets.Rebase(assetsDir, assets.Token)
 	for _, name := range names {
 		col, ok := root.FindSceneCollection(name)
@@ -144,9 +160,17 @@ func Export(w io.Writer, opt ExportOptions) (Summary, error) {
 			if assets.Within(s, assetsDir) {
 				return toToken(s)
 			}
+			if f := mediaFolder(opt.Space.Meta.MediaFolders, s); f != "" {
+				folders[f] = true
+				return s, false
+			}
 			src := filepath.FromSlash(s)
 			if _, err := os.Stat(src); err != nil {
 				sum.Missing = append(sum.Missing, s)
+				return s, false
+			}
+			if opt.SkipExternal {
+				skipped[s] = true
 				return s, false
 			}
 			if _, done := external[src]; !done {
@@ -166,6 +190,18 @@ func Export(w io.Writer, opt ExportOptions) (Summary, error) {
 			return sum, err
 		}
 		sum.Collections++
+	}
+
+	for _, f := range opt.Space.Meta.MediaFolders {
+		if folders[f] {
+			sum.MediaFolders = append(sum.MediaFolders, f)
+		}
+	}
+	sum.Skipped = len(skipped)
+	m.MediaFolders = sum.MediaFolders
+	// The manifest is written once the media folders in use are known.
+	if err := writeJSON(zw, "manifest.json", m); err != nil {
+		return sum, err
 	}
 
 	n, err := countFiles(assetsDir)
@@ -238,7 +274,7 @@ func addFile(zw *zip.Writer, src, name string) error {
 		return err
 	}
 	hdr.Name = name
-	hdr.Method = zip.Deflate
+	hdr.Method = archive.Method(src, f, fi.Size())
 	w, err := zw.CreateHeader(hdr)
 	if err != nil {
 		return err
@@ -278,6 +314,16 @@ func countFiles(dir string) (int, error) {
 		return nil
 	})
 	return n, err
+}
+
+// mediaFolder returns the media folder of folders that contains ref, or "".
+func mediaFolder(folders []string, ref string) string {
+	for _, f := range folders {
+		if assets.Within(ref, f) {
+			return f
+		}
+	}
+	return ""
 }
 
 func uniqueStrings(in []string) []string {

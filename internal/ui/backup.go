@@ -36,7 +36,7 @@ func (a *App) showBackupDialog() {
 	}
 	text := widget.NewLabel(T("backup.text",
 		"A full backup contains all launch profiles, OBS profiles, scene collections, assets and launcher settings, for example to move to a new computer. "+
-			"Media outside the assets folder that scenes use are included as well."))
+			"Media outside the assets folder that scenes use are included as well, except those in media folders."))
 	text.Wrapping = fyne.TextWrapWord
 
 	modeSecure := T("backup.mode.secure", "Protect with a password (recommended)")
@@ -60,7 +60,8 @@ func (a *App) showBackupDialog() {
 
 	sfx := widget.NewCheck(T("backup.sfx", "Self-extracting: the backup file contains StudioLauncher and restores itself when started"), nil)
 	sfx.SetChecked(true)
-	items := []fyne.CanvasObject{text, widget.NewSeparator(), mode, pwBox, pwHelp, widget.NewSeparator(), sfx}
+	skipExternal, skipRow := wrappedCheck(T("export.skipexternal", "Leave out media outside the assets folder"), nil)
+	items := []fyne.CanvasObject{text, widget.NewSeparator(), mode, pwBox, pwHelp, widget.NewSeparator(), sfx, skipRow}
 	withOBS := widget.NewCheck(T("backup.obs", "Include OBS versions and plugins"), nil)
 	if a.svc.BackupCanIncludeOBS() {
 		obsHelp := widget.NewLabel(T("backup.obs.help", "Makes the backup several hundred megabytes larger per OBS version. Without them, the OBS versions are downloaded again when restoring."))
@@ -81,7 +82,7 @@ func (a *App) showBackupDialog() {
 		if !ok {
 			return
 		}
-		req := launch.BackupRequest{IncludeOBS: withOBS.Checked}
+		req := launch.BackupRequest{IncludeOBS: withOBS.Checked, SkipExternal: skipExternal.Checked}
 		if sfx.Checked {
 			exe, err := appdir.ExecutablePath()
 			if err != nil {
@@ -176,6 +177,7 @@ func (a *App) runBackup(req launch.BackupRequest) {
 			if req.Launcher != "" {
 				msg += "\n\n" + T("backup.done.sfx", "On the new computer, start the file to restore the backup.")
 			}
+			msg += leftOutText(a.space.Meta.MediaFolders, sum.Skipped)
 			if len(sum.Missing) > 0 {
 				msg += "\n\n" + T("export.missing", "These media files were referenced but not found and are not part of the export:") +
 					"\n" + strings.Join(sum.Missing, "\n")

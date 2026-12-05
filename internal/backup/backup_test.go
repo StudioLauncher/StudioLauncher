@@ -227,3 +227,41 @@ func TestPlainBackupAndDamage(t *testing.T) {
 func jsonEncode(b *bytes.Buffer, v any) error {
 	return json.NewEncoder(b).Encode(v)
 }
+
+func TestCreateLeavesOutMediaFoldersAndExternal(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		set  func(*Options, string)
+	}{
+		{"media folder", func(o *Options, external string) { o.MediaFolders = []string{filepath.Dir(external)} }},
+		{"skip external", func(o *Options, _ string) { o.SkipExternal = true }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root, external := fixture(t)
+			o := options(root)
+			tc.set(&o, external)
+			dst := filepath.Join(t.TempDir(), "backup"+Extension)
+			sum, err := Create(dst, o)
+			if err != nil {
+				t.Fatal(err)
+			}
+			wantSkipped := 0
+			if o.SkipExternal {
+				wantSkipped = 1
+			}
+			if sum.Skipped != wantSkipped || len(sum.Missing) != 0 {
+				t.Errorf("summary: skipped %d, missing %v", sum.Skipped, sum.Missing)
+			}
+			a, err := Open(dst, "", t.TempDir())
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer a.Close()
+			for _, f := range a.zr.File {
+				if strings.Contains(f.Name, "/external/") {
+					t.Errorf("external media packed: %s", f.Name)
+				}
+			}
+		})
+	}
+}

@@ -49,7 +49,7 @@ StudioLauncher/
 │   │   ├── backups/           configuration snapshots taken before OBS upgrades
 │   │   └── xdg/               private data and cache folders for OBS on Linux
 │   └── guest-<date>-<id>/     temporary guest spaces, same structure
-├── run/                       per-session plugin trees; emptied after every session
+├── run/<space>/               working folder of the running OBS session (Windows: its plugins); same place for every session of a space, removed afterwards
 ├── cache/                     release lists, plugin catalogs, Flathub commit index
 ├── downloads/                 partial downloads
 ├── restore-backups/<time>/    profiles and settings replaced by a restored backup

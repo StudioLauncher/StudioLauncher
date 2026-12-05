@@ -63,7 +63,7 @@ func (a *App) headerBar(full bool) fyne.CanvasObject {
 // helpMenu is the drop-down menu behind the help button.
 func (a *App) helpMenu() *fyne.Menu {
 	return fyne.NewMenu("",
-		fyne.NewMenuItem(T("menu.docs", "Documentation"), func() { a.openURL(docsURL) }),
+		fyne.NewMenuItem(T("menu.docs", "Documentation"), func() { a.openURL(docsPage("")) }),
 		fyne.NewMenuItem(T("menu.issue", "Report a problem"), func() { a.openURL(issuesURL) }),
 		fyne.NewMenuItemSeparator(),
 		fyne.NewMenuItem(T("menu.integration", "Add to start menu / desktop..."), a.showIntegrationDialog),
@@ -295,7 +295,7 @@ func (a *App) showAbout() {
 			"OBS Studio is downloaded unmodified from the official sources.")))
 	text.Wrapping = fyne.TextWrapWord
 	links := container.NewHBox(
-		widget.NewButton(T("menu.docs", "Documentation"), func() { a.openURL(docsURL) }),
+		widget.NewButton(T("menu.docs", "Documentation"), func() { a.openURL(docsPage("")) }),
 		widget.NewButton("GitHub", func() { a.openURL(buildinfo.RepoURL) }),
 	)
 	d := dialog.NewCustom(T("about.title", "About StudioLauncher"), T("common.close", "Close"), scrollable(container.NewVBox(text, links)), a.win)
@@ -311,4 +311,13 @@ func unsupportedView(err error) fyne.CanvasObject {
 	l := widget.NewLabel(msg)
 	l.Wrapping = fyne.TextWrapWord
 	return container.NewCenter(container.NewGridWrap(fyne.NewSize(480, 200), l))
+}
+
+// docsPage is the address of a page of the documentation (for example
+// "user-guide/plugins/"), in German when the user interface is German.
+func docsPage(page string) string {
+	if currentLanguage() == "de" {
+		return docsURL + "de/" + page
+	}
+	return docsURL + page
 }

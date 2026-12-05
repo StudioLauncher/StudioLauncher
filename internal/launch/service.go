@@ -8,8 +8,6 @@ package launch
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -262,57 +260,4 @@ func (s *Service) UpdateAvailable(ctx context.Context, includePrerelease bool) (
 		return av[0], true, err
 	}
 	return obsruntime.Available{}, false, err
-}
-
-// CollectMedia copies media that the scene collection references outside
-// the assets directory into "<assets>/collected/<hash>/<name>" and points the
-// collection to the copies. Afterwards the collection is fully portable.
-// Missing files are left untouched. It returns the number of copied items.
-func (s *Service) CollectMedia(sp space.Space, collection string) (int, error) {
-	col, ok := sp.OBS().FindSceneCollection(collection)
-	if !ok {
-		return 0, fmt.Errorf("scene collection %q not found", collection)
-	}
-	return collectMediaFile(sp, col.File)
-}
-
-func collectMediaFile(sp space.Space, file string) (int, error) {
-	doc, err := assets.Load(file)
-	if err != nil {
-		return 0, err
-	}
-	copied := map[string]string{}
-	var copyErr error
-	n := assets.Transform(doc, func(ref string) (string, bool) {
-		if copyErr != nil || !assets.LooksLikePath(ref) || assets.Within(ref, sp.AssetsDir()) {
-			return ref, false
-		}
-		src := filepath.FromSlash(ref)
-		fi, err := os.Stat(src)
-		if err != nil {
-			return ref, false
-		}
-		if dst, ok := copied[src]; ok {
-			return filepath.ToSlash(dst), true
-		}
-		sum := sha256.Sum256([]byte(ref))
-		dst := filepath.Join(sp.AssetsDir(), "collected", hex.EncodeToString(sum[:4]), filepath.Base(src))
-		if fi.IsDir() {
-			copyErr = fsutil.CopyDir(src, dst)
-		} else {
-			copyErr = fsutil.CopyFile(src, dst)
-		}
-		if copyErr != nil {
-			return ref, false
-		}
-		copied[src] = dst
-		return filepath.ToSlash(dst), true
-	})
-	if copyErr != nil {
-		return 0, copyErr
-	}
-	if n == 0 {
-		return 0, nil
-	}
-	return len(copied), assets.Save(file, doc)
 }

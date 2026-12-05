@@ -6,7 +6,7 @@
 
 - das OBS-Profil des Startprofils (einschließlich Stream-Dienst-Einstellungen und -Schlüsseln),
 - die Szenensammlung des Startprofils und auf Wunsch weitere Szenensammlungen,
-- der vollständige Assets-Ordner sowie jede Mediendatei, auf die von anderswo verwiesen wird,
+- der vollständige Assets-Ordner sowie jede Mediendatei, auf die von anderswo verwiesen wird, außer Medien in [Medienordnern](assets.md#medienordner); mit **Medien außerhalb des Assets-Ordners nicht einpacken** bleiben auch Medien von anderswo draußen, und ihre Pfade bleiben unverändert,
 - die Liste der Plugins (die Plugins selbst werden beim Import neu geladen und gegen den Katalog geprüft).
 
 ## Verschlüsselter Export (empfohlen)
@@ -28,6 +28,8 @@ Einen unverschlüsselten Export kann jeder öffnen, der die Datei hat – einsch
 
 Vorhandene OBS-Profile und Szenensammlungen werden nie überschrieben. Ist ein Name vergeben, erhält der importierte Eintrag den Zusatz *(Import)*. Importierte Medien landen im Assets-Ordner; enthält dieser bereits Dateien, kommen sie in einen eigenen Unterordner `assets/imported/…`.
 
+Die Medienordner des exportierenden Computers werden als Medienordner eingetragen. StudioLauncher meldet Medienordner und Medien, die es auf diesem Computer nicht gibt; die Ordner lassen sich unter **Medienordner...** im Abschnitt Assets auf ihren Ort setzen.
+
 ## Installiertes OBS übernehmen
 
 **Import / Export → Installiertes OBS übernehmen …** übernimmt ein regulär installiertes OBS Studio (Windows-Installer, Paketverwaltung oder Flathub unter Linux):
@@ -35,20 +37,21 @@ Vorhandene OBS-Profile und Szenensammlungen werden nie überschrieben. Ist ein N
 - **Profile, Szenensammlungen und Plugin-Einstellungen** werden kopiert. Was es in StudioLauncher schon gibt, bleibt unverändert; das installierte OBS selbst wird nicht verändert.
 - Ein **Startprofil** mit dem zuletzt verwendeten OBS-Profil und der zuletzt verwendeten Szenensammlung wird angelegt.
 - **Plugins**: Plugins aus dem Katalog werden im Startprofil ausgewählt und als geprüfter Download geladen. Andere Plugins werden als [eigene Plugins](plugins.md#eigene-plugins) übernommen, samt ihrer Hilfsbibliotheken und Daten. Hat OBS ein Plugin zuletzt geladen, ist das für dessen Version vermerkt. Plugins aus `C:\ProgramData\obs-studio\plugins` (etwa von der Stream-Deck-Software) lädt StudioLauncher ohnehin. Plugins aus Paketen der Distribution können nicht übernommen werden, weil sie für das System-OBS gebaut sind; gibt es sie im Katalog, werden sie von dort gewählt.
-- **Medien**: Szenen speichern Medien mit absoluten Pfaden, etwa `C:\Users\Anna\Videos\intro.mp4`. Mit der Option *Medien in den Assets-Ordner kopieren* (Standard) kopiert StudioLauncher diese Dateien in den Assets-Ordner (`assets/collected/…`) und stellt die Szenen darauf um. Ab dann hält StudioLauncher die Pfade selbst aktuell, auch wenn der Datenordner verschoben oder das Profil exportiert wird.
+- **Medien**: Szenen speichern Medien mit absoluten Pfaden, etwa `C:\Users\Anna\Videos\intro.mp4`. Sie bleiben, wo sie sind, und funktionieren auf diesem Computer weiter; Export und Vollsicherung packen sie ein. *Medien in den Assets-Ordner kopieren* (standardmäßig aus) kopiert sie in den Assets-Ordner (`assets/collected/…`) und stellt die Szenen darauf um; bei großen Sammlungen können das viele Gigabyte sein. Ordner mit großen Sammlungen lassen sich stattdessen als [Medienordner](assets.md#medienordner) eintragen.
 - **OBS-Version**: Die Version des installierten OBS wird angeboten und nach dem Übernehmen heruntergeladen, sofern StudioLauncher sie anbietet.
 
 Beim ersten Start bietet StudioLauncher dieselbe Übernahme an.
 
 ## Vollsicherung (PC-Umzug)
 
-**Import / Export → Vollsicherung erstellen …** sichert alles auf einmal: alle Startprofile, OBS-Profile, Szenensammlungen, den Assets-Ordner, Medien, die Szenen von außerhalb des Assets-Ordners verwenden, eigene Plugins und die Launcher-Einstellungen. Gastbereiche werden nicht gesichert.
+**Import / Export → Vollsicherung erstellen …** sichert alles auf einmal: alle Startprofile, OBS-Profile, Szenensammlungen, den Assets-Ordner, Medien, die Szenen von außerhalb des Assets-Ordners verwenden, eigene Plugins und die Launcher-Einstellungen. Gastbereiche werden nicht gesichert. Medien in [Medienordnern](assets.md#medienordner) werden nicht gesichert, die Liste der Medienordner schon.
 
 | Option | Bedeutung |
 |---|---|
 | **Mit Passwort schützen** (Standard) | Die Sicherung wird mit dem Passwort verschlüsselt (mindestens 8 Zeichen). Ohne Passwort lässt sie sich nicht wiederherstellen; es wird nirgends gespeichert. |
 | **Ohne Passwort und Verschlüsselung** | Nur nach ausdrücklicher Bestätigung; jeder mit Zugriff auf die Datei kann Stream-Schlüssel und Passwörter lesen. |
 | **Selbstentpackend** (Standard) | Die Sicherungsdatei enthält StudioLauncher selbst (`.exe` unter Windows, `.run` unter Linux). Ohne diese Option entsteht eine `.slbackup`-Datei. |
+| **Medien außerhalb des Assets-Ordners nicht einpacken** | Hält die Sicherung klein. Die Pfade bleiben unverändert; die Medien separat übertragen und ihre Ordner als Medienordner auf den neuen Ort setzen. |
 | **OBS-Versionen und Plugins einschließen** (nur Windows) | Macht die Sicherung je OBS-Version mehrere hundert Megabyte größer. Ohne diese Option werden OBS-Versionen beim Wiederherstellen neu heruntergeladen. Unter Linux kommen OBS und Plugins immer neu von Flathub. |
 
 Eine Prüfsumme in der Datei erkennt beschädigte oder unvollständige Sicherungen, bevor etwas geschrieben wird.

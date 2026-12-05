@@ -54,4 +54,4 @@ Statt der Auswahl legt eine leere Datei `studiolauncher.portable` neben der Prog
 
 1. Falls StudioLauncher ins System eingetragen wurde: unter Windows *Einstellungen → Apps → Installierte Apps → StudioLauncher → Deinstallieren*, unter Linux **Hilfe → Ins Startmenü / auf den Desktop … → Einträge entfernen**.
 2. Windows: Falls StudioLauncher die virtuelle Kamera eingerichtet hat, sie über **Einstellungen → Virtuelle Kamera → Entfernen** entfernen (Schritt 1 bietet das ebenfalls an).
-3. Programmdatei und Datenordner löschen (siehe [Datenverzeichnis](../reference/data-directory.md)). StudioLauncher schreibt sonst nichts ins System.
+3. Programmdatei und Datenordner löschen (siehe [Datenverzeichnis](../reference/data-directory.md) (englisch)). StudioLauncher schreibt sonst nichts ins System.

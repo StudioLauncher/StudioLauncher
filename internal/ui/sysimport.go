@@ -79,7 +79,9 @@ func (a *App) systemImportDialog(all []found) {
 	withPlugins := widget.NewCheck(T("sysimport.plugins", "Take over plugins"), nil)
 	withPlugins.SetChecked(true)
 	withMedia, withMediaRow := wrappedCheck(T("sysimport.media", "Copy media used by the scenes into the assets folder and adjust the paths"), nil)
-	withMedia.SetChecked(true)
+	mediaHelp := widget.NewLabel(T("sysimport.media.help",
+		"Not needed on this computer: the media stay where they are and keep working. Exports and full backups include them anyway. Large media collections can be registered as media folders instead."))
+	mediaHelp.Wrapping = fyne.TextWrapWord
 	download := widget.NewCheck("", nil)
 	versionNote := widget.NewLabel("")
 	versionNote.Wrapping = fyne.TextWrapWord
@@ -150,7 +152,7 @@ func (a *App) systemImportDialog(all []found) {
 	keep.Wrapping = fyne.TextWrapWord
 	items = append(items, details,
 		widget.NewLabelWithStyle(T("main.plugins", "Plugins"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), pluginBox,
-		widget.NewSeparator(), withPlugins, withMediaRow, download, versionNote, keep)
+		widget.NewSeparator(), withPlugins, withMediaRow, mediaHelp, download, versionNote, keep)
 	show()
 
 	d := dialog.NewCustomConfirm(T("sysimport.title", "Take over installed OBS"), T("sysimport.start", "Take over"), T("common.cancel", "Cancel"),
@@ -202,8 +204,8 @@ func (a *App) runSystemImport(inst sysobs.Installation, o launch.SystemImportOpt
 			if len(res.CustomPlugins) > 0 {
 				lines = append(lines, Tf("sysimport.done.custom", "Custom plugins: {{.List}}", map[string]any{"List": strings.Join(res.CustomPlugins, ", ")}))
 			}
-			if res.Media > 0 {
-				lines = append(lines, Tf("sysimport.done.media", "{{.N}} media files or folders were copied into the assets folder.", map[string]any{"N": res.Media}))
+			if res.Media.Items > 0 {
+				lines = append(lines, mediaStatsText(res.Media))
 			}
 			if len(res.Merge.Skipped) > 0 {
 				lines = append(lines, Tf("sysimport.done.skipped", "Already present and kept: {{.List}}", map[string]any{"List": strings.Join(res.Merge.Skipped, ", ")}))

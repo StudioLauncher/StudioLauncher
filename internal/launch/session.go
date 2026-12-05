@@ -254,10 +254,17 @@ func (s *Service) Start(ctx context.Context, sp *space.Space, prof space.Profile
 	}
 	warnings = append(kept, warnings...)
 
-	runDir := filepath.Join(s.Layout.Run(), time.Now().Format("20060102-150405")+"-"+space.NewID()[:6])
+	// The plugin folder of a space keeps its place between sessions, so
+	// that paths to plugin files chosen in OBS stay valid. Only one OBS
+	// runs at a time; a folder left over by a crash is replaced.
+	runDir := filepath.Join(s.Layout.Run(), sp.ID)
+	if err := fsutil.RemoveTree(runDir); err != nil {
+		return nil, err
+	}
 	if err := os.MkdirAll(runDir, 0o755); err != nil {
 		return nil, err
 	}
+	s.repairPaths(sp, inst, req.Plugins, runDir)
 	req.ConfigDir = sp.ConfigDir()
 	req.OBSConfig = root
 	req.SpaceRoot = sp.Root
@@ -483,6 +490,12 @@ func (s *Service) startProcess(prep *obsruntime.Prepared) (elevate.Process, []No
 	}
 	return prep.Cmd, notes, nil
 }
+
+// NoticeVirtualCamLinux is the key of the notice that the kernel module of
+// the virtual camera is missing (Linux). The user interface links the
+// installation guide with it. virtualCam spells the key out, because the
+// translation check reads the keys from the notice calls.
+const NoticeVirtualCamLinux = "notice.virtualcam.linux"
 
 // virtualCam decides what to do for the virtual camera before a start of
 // OBS (see package virtualcam). On Windows the filter of the newest

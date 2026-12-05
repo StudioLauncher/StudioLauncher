@@ -12,6 +12,8 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
+	"github.com/StudioLauncher/StudioLauncher/internal/fsutil"
+	"github.com/StudioLauncher/StudioLauncher/internal/launch"
 	"github.com/StudioLauncher/StudioLauncher/internal/obsruntime"
 	"github.com/StudioLauncher/StudioLauncher/internal/obsver"
 	"github.com/StudioLauncher/StudioLauncher/internal/plugin"
@@ -66,9 +68,11 @@ type mainView struct {
 	versionSel *dropDown
 	// releaseBtn opens the release page of the selected OBS version.
 	releaseBtn *widget.Button
-	versionMap map[string]versionChoice
-	startBtn   *widget.Button
-	guestBtn   *widget.Button
+	// mediaWarning names registered media folders that are missing.
+	mediaWarning *widget.Label
+	versionMap   map[string]versionChoice
+	startBtn     *widget.Button
+	guestBtn     *widget.Button
 
 	// updating suppresses change callbacks while widgets are refreshed
 	// programmatically.
@@ -165,6 +169,9 @@ func newMainView(a *App) *mainView {
 
 	v.assetsPath = widget.NewLabel("")
 	v.assetsPath.Truncation = fyne.TextTruncateEllipsis
+	v.mediaWarning = widget.NewLabel("")
+	v.mediaWarning.Importance = widget.WarningImportance
+	v.mediaWarning.Hide()
 	assetsBox := container.NewVBox(
 		widget.NewLabelWithStyle(T("main.assets", "Assets folder"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
 		widget.NewLabel(T("main.assets.help", "Store images, videos and other media used in your scenes here. Paths are adjusted automatically when the profile is used on another computer.")),
@@ -172,7 +179,9 @@ func newMainView(a *App) *mainView {
 		container.NewHBox(
 			widget.NewButtonWithIcon(T("main.assets.open", "Open folder"), theme.FolderOpenIcon(), func() { a.openPath(a.space.AssetsDir()) }),
 			widget.NewButtonWithIcon(T("main.assets.collect", "Collect media"), theme.DownloadIcon(), v.collectMedia),
+			widget.NewButtonWithIcon(T("main.assets.folders", "Media folders..."), theme.FolderIcon(), a.showMediaFolders),
 		),
+		v.mediaWarning,
 	)
 	for _, o := range assetsBox.Objects {
 		if l, ok := o.(*widget.Label); ok && l != v.assetsPath {
@@ -277,6 +286,7 @@ func (v *mainView) refreshEditor() {
 	v.collection.Options = colNames
 	v.collection.SetSelected(p.SceneCollection)
 	v.assetsPath.SetText(a.space.AssetsDir())
+	v.refreshMediaWarning()
 	v.refreshPin(p)
 	v.refreshPluginsLocked(p)
 }
@@ -944,15 +954,31 @@ func (v *mainView) collectMedia() {
 	if !ok {
 		return
 	}
+	if a.running != nil {
+		a.showInfo(T("collect.title", "Collect media"), T("backup.running", "Please close OBS first."))
+		return
+	}
+	pd := newBlockingProgressDialog(a.win, T("collect.title", "Collect media"), T("collect.running", "Copying media into the assets folder..."))
+	sp := a.space
 	go func() {
-		n, err := a.svc.CollectMedia(a.space, p.SceneCollection)
+		st, err := a.svc.CollectMedia(sp, p.SceneCollection)
+		pd.Close()
 		fyne.Do(func() {
 			if err != nil {
-				a.showError(err)
+				a.showError(fmt.Errorf("%s: %w", T("collect.failed", "Collecting media failed"), err))
 				return
 			}
-			a.showInfo(T("collect.title", "Collect media"),
-				Tf("collect.done", "{{.Count}} file(s) were copied into the assets folder and the scene collection now refers to the copies.", map[string]any{"Count": n}))
+			msg := T("collect.none", "All media of the scene collection are in the assets folder or in media folders already; nothing was copied.")
+			if st.Items > 0 {
+				msg = mediaStatsText(st) + "\n\n" + T("collect.done.paths", "The scene collection now refers to the copies; the originals are unchanged.")
+			}
+			a.showInfo(T("collect.title", "Collect media"), msg)
 		})
 	}()
+}
+
+// mediaStatsText describes copied media.
+func mediaStatsText(st launch.MediaStats) string {
+	return Tf("collect.done.stats", "{{.Files}} files ({{.Size}}) were copied into the assets folder.",
+		map[string]any{"Files": st.Files, "Size": fsutil.HumanSize(st.Bytes)})
 }

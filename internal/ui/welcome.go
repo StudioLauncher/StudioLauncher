@@ -180,7 +180,7 @@ func (w *welcomeState) install(takeOver bool) {
 	a.installVersion(av, func(inst obsruntime.Installed) {
 		a.st.SystemImportOffered = true
 		if takeOver && w.importCheck != nil && w.importCheck.Checked {
-			res, err := a.svc.ImportSystem(a.space, launch.SystemImportOptions{Installation: w.importInst, Plugins: true, CollectMedia: true})
+			res, err := a.svc.ImportSystem(a.space, launch.SystemImportOptions{Installation: w.importInst, Plugins: true})
 			if err != nil {
 				a.showError(err)
 			} else {

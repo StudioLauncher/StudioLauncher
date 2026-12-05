@@ -59,6 +59,10 @@ type Meta struct {
 	// LastOBSVersion is the OBS version that was started last in this
 	// space. Starting a newer version triggers a configuration backup.
 	LastOBSVersion string `json:"last_obs_version,omitempty"`
+	// MediaFolders are folders with media that stay where they are: they
+	// are not collected into the assets folder and not packed into exports
+	// and backups (see package launch).
+	MediaFolders []string `json:"media_folders,omitempty"`
 }
 
 // Space is an opened space directory.

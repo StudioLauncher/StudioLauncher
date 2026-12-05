@@ -11,7 +11,7 @@ Die Auswahlliste neben **OBS starten** zeigt
 
 Wird eine noch nicht installierte Version gewählt, bietet StudioLauncher den Download an. Die Auswahl wird gespeichert.
 
-Das Link-Symbol vor der Liste öffnet die Release-Seite der gewählten Version auf GitHub im Standardbrowser des Systems. Sie enthält das Änderungsprotokoll des OBS-Projekts; bei [eigenen Builds](../reference/custom-builds.md) öffnet es die Releases ihres Repositorys.
+Das Link-Symbol vor der Liste öffnet die Release-Seite der gewählten Version auf GitHub im Standardbrowser des Systems. Sie enthält das Änderungsprotokoll des OBS-Projekts; bei [eigenen Builds](../reference/custom-builds.md) (englisch) öffnet es die Releases ihres Repositorys.
 
 ## Updates
 

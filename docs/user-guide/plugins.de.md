@@ -1,6 +1,6 @@
 # Plugins
 
-Der Abschnitt **Plugins** eines Startprofils listet die Plugins aus dem [Plugin-Katalog](../reference/catalog.md), die für die aktuelle Plattform verfügbar sind. Angehakte Plugins werden beim Start des Profils geladen, alle anderen nicht. Die Auswahl orientiert sich an den Plugins, die auf Flathub als Erweiterung des OBS-Flatpaks angeboten werden; Plugins, die es nur für Linux gibt, erscheinen unter Windows nicht.
+Der Abschnitt **Plugins** eines Startprofils listet die Plugins aus dem [Plugin-Katalog](../reference/catalog.md) (englisch), die für die aktuelle Plattform verfügbar sind. Angehakte Plugins werden beim Start des Profils geladen, alle anderen nicht. Die Auswahl orientiert sich an den Plugins, die auf Flathub als Erweiterung des OBS-Flatpaks angeboten werden; Plugins, die es nur für Linux gibt, erscheinen unter Windows nicht.
 
 ## Kompakte und vollständige Liste
 

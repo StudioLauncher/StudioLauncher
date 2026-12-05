@@ -64,8 +64,8 @@ type SystemImportResult struct {
 	// plugins.
 	CatalogPlugins []string
 	CustomPlugins  []string
-	// Media is the number of copied media files and folders.
-	Media int
+	// Media counts the copied media.
+	Media MediaStats
 }
 
 // ImportSystem takes over an installed OBS: its profiles, scene
@@ -127,11 +127,11 @@ func (s *Service) ImportSystem(sp space.Space, o SystemImportOptions) (SystemImp
 
 	if o.CollectMedia {
 		for _, file := range merge.Collections {
-			n, err := collectMediaFile(sp, filepath.Join(root.ScenesDir(), file))
+			st, err := collectMediaFile(sp, filepath.Join(root.ScenesDir(), file))
 			if err != nil {
 				return res, fmt.Errorf("copy media of %s: %w", file, err)
 			}
-			res.Media += n
+			res.Media.add(st)
 		}
 	}
 
@@ -140,7 +140,7 @@ func (s *Service) ImportSystem(sp space.Space, o SystemImportOptions) (SystemImp
 	}
 	res.Profile = lp
 	slog.Info("imported installed OBS", "config", string(src), "profiles", len(merge.Profiles), "collections", len(merge.Collections),
-		"skipped", len(merge.Skipped), "catalog_plugins", len(res.CatalogPlugins), "custom_plugins", len(res.CustomPlugins), "media", res.Media)
+		"skipped", len(merge.Skipped), "catalog_plugins", len(res.CatalogPlugins), "custom_plugins", len(res.CustomPlugins), "media", res.Media.Items)
 	return res, nil
 }
 

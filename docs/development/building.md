@@ -75,6 +75,14 @@ go build -tags softgl -ldflags "-H=windowsgui" -o dist/StudioLauncher.exe ./cmd/
 
 The pinned version and its SHA-256 checksum are in `.github/workflows/build.yml`. The generated files are listed in `.gitignore`.
 
+`softgl-pack` compresses the libraries with Zstandard at the strongest preset of the Go encoder, with a window that covers the whole library. That is about a fifth smaller than gzip at its highest level and unpacks more than twice as fast. The launcher unpacks them only on systems without OpenGL, once per Mesa version.
+
+### Size of the release files
+
+Release builds leave out the symbol table and debug information (`-ldflags "-s -w"`) and file paths of the build machine (`-trimpath`). The largest parts of the Windows executable are the Go program itself and the compressed Mesa libraries. The Linux build is a ZIP archive at the highest Deflate level.
+
+Executable packers such as UPX are deliberately not used. They would make the executable roughly half as large, but packed executables are often reported by virus scanners, cost time and memory at every start because the whole program is unpacked into memory first, and get in the way of the self-extracting backups, which append data to the executable.
+
 ### StudioLauncher module for OBS
 
 Release builds embed the module from `obs-plugin/` (build tag `obsplugin`); the build commands are in `obs-plugin/README.md`. Builds without the module start OBS without the Tools menu entry.
@@ -99,3 +107,5 @@ mkdocs serve
 ```
 
 English pages are `name.md`, German translations `name.de.md`. Pages without translation fall back to English.
+
+Links always name the page without language suffix (`[Assets](assets.md)`, also in German pages). The i18n plugin points them to the page in the language of the linking page, so a link in a German page leads to the German page when it exists. In the source view on GitHub the same link opens the English file; that is expected. German pages mark links to pages that exist only in English with "(englisch)".

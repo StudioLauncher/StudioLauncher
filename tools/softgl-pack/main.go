@@ -3,14 +3,13 @@
 //
 //	go run ./tools/softgl-pack -in <dir with x64 DLLs> -version 26.3.1
 //
-// It compresses opengl32.dll and libgallium_wgl.dll with gzip into
+// It compresses opengl32.dll and libgallium_wgl.dll with Zstandard into
 // internal/softgl/payload and writes internal/softgl/payload_version.go,
 // whose constant identifies the payload so that the launcher refreshes its
 // extracted copy when the libraries change.
 package main
 
 import (
-	"compress/gzip"
 	"crypto/sha256"
 	"encoding/hex"
 	"flag"
@@ -19,6 +18,8 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+
+	"github.com/klauspost/compress/zstd"
 )
 
 var files = []string{"opengl32.dll", "libgallium_wgl.dll"}
@@ -33,7 +34,7 @@ func main() {
 	}
 	h := sha256.New()
 	for _, f := range files {
-		if err := pack(filepath.Join(*in, f), filepath.Join(*pkg, "payload", f+".gz"), h); err != nil {
+		if err := pack(filepath.Join(*in, f), filepath.Join(*pkg, "payload", f+".zst"), h); err != nil {
 			log.Fatalf("%s: %v", f, err)
 		}
 	}
@@ -55,10 +56,20 @@ func pack(src, dst string, h io.Writer) error {
 	if err != nil {
 		return err
 	}
-	// gzip instead of xz: the result is somewhat larger, but it unpacks
-	// in well under a second with the standard library, while a pure Go
-	// xz decoder needs several seconds on the first start in a VM.
-	w, err := gzip.NewWriterLevel(out, gzip.BestCompression)
+	// Zstandard with the strongest preset of the Go encoder and a window
+	// that covers the whole library. On a large x64 library this is about
+	// a fifth smaller than gzip -9 and unpacks more than twice as fast. xz
+	// from the xz tool would be smaller still, but a pure Go xz decoder
+	// needs several seconds on the first start in a virtual machine.
+	fi, err := in.Stat()
+	if err != nil {
+		_ = out.Close()
+		return err
+	}
+	w, err := zstd.NewWriter(out,
+		zstd.WithEncoderLevel(zstd.SpeedBestCompression),
+		zstd.WithWindowSize(windowFor(fi.Size())),
+		zstd.WithEncoderConcurrency(1))
 	if err != nil {
 		_ = out.Close()
 		return err
@@ -73,3 +84,18 @@ func pack(src, dst string, h io.Writer) error {
 	}
 	return out.Close()
 }
+
+// windowFor returns the Zstandard window for a file of size bytes: the
+// smallest power of two that holds the file, between 1 MiB and MaxWindow.
+// The decoder needs that much memory.
+func windowFor(size int64) int {
+	w := 1 << 20
+	for int64(w) < size && w < MaxWindow {
+		w <<= 1
+	}
+	return w
+}
+
+// MaxWindow bounds the window, and with it the memory the launcher needs
+// to unpack the libraries (see internal/softgl).
+const MaxWindow = 64 << 20

@@ -78,7 +78,7 @@ func TestImportSystem(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.Profile.OBSProfile != "Stream" || res.Profile.SceneCollection != "Show" || res.Media != 1 {
+	if res.Profile.OBSProfile != "Stream" || res.Profile.SceneCollection != "Show" || res.Media.Items != 1 || res.Media.Files != 1 {
 		t.Errorf("result = %+v", res)
 	}
 	if len(res.CatalogPlugins) != 1 || len(res.CustomPlugins) != 1 || len(res.Profile.Plugins) != 2 {

@@ -51,7 +51,7 @@ func (a *App) showTransferDialog() {
 		a.showSystemImport()
 	})
 	sysText := widget.NewLabel(T("transfer.system.text",
-		"Takes over profiles, scene collections, plugins and media of an OBS Studio installed the regular way on this computer."))
+		"Takes over profiles, scene collections and plugins of an OBS Studio installed the regular way on this computer, on request also its media."))
 	sysText.Wrapping = fyne.TextWrapWord
 	content := container.NewVBox(
 		widget.NewLabelWithStyle(T("transfer.system.title", "Installed OBS"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
@@ -101,6 +101,14 @@ func (a *App) startExport(done func()) {
 	if len(names) > 0 {
 		items = append(items, widget.NewLabel(T("export.extra", "Additional scene collections:")), extra)
 	}
+	skipExternal, skipRow := wrappedCheck(T("export.skipexternal", "Leave out media outside the assets folder"), nil)
+	skipHelp := widget.NewLabel(T("export.skipexternal.help",
+		"Keeps the file small. The paths stay as they are; on the other computer the media must be in the same place, or their folder is registered there as media folder and set to its new place."))
+	items = append(items, widget.NewSeparator(), skipRow, skipHelp)
+	if folders := a.space.Meta.MediaFolders; len(folders) > 0 {
+		items = append(items, widget.NewLabel(Tf("export.mediafolders", "Media from the media folders are not included: {{.List}}",
+			map[string]any{"List": strings.Join(folders, ", ")})))
+	}
 	items = append(items, widget.NewSeparator(), mode, help)
 	for _, o := range items {
 		if l, ok := o.(*widget.Label); ok {
@@ -116,6 +124,7 @@ func (a *App) startExport(done func()) {
 			opts := bundle.ExportOptions{
 				Space: a.space, Profile: prof, Collections: extra.Selected,
 				OBSVersion: a.st.SelectedVersion, AppVersion: buildinfo.Version,
+				SkipExternal: skipExternal.Checked,
 			}
 			if mode.Selected == modePlain {
 				w := a.newQuestion(T("export.plain.title", "Export without encryption?"),
@@ -226,6 +235,7 @@ func (a *App) runExport(w fyne.URIWriteCloser, opts bundle.ExportOptions, done f
 				return
 			}
 			msg := Tf("export.done", "The profile was exported to {{.File}}.", map[string]any{"File": w.URI().Name()})
+			msg += leftOutText(sum.MediaFolders, sum.Skipped)
 			if len(sum.Missing) > 0 {
 				msg += "\n\n" + T("export.missing", "These media files were referenced but not found and are not part of the export:") +
 					"\n" + strings.Join(sum.Missing, "\n")
@@ -355,9 +365,16 @@ func (a *App) runImport(flow importFlow, key *bundle.Key) {
 				return
 			}
 			if flow.target.ID == a.space.ID {
+				// The import may have registered media folders.
+				if sp, err := a.svc.Spaces.Open(a.space.ID); err == nil {
+					a.space = sp
+				}
 				a.selected = res.Profile.ID
 				a.reloadProfiles()
 				a.view.refreshAll()
+			}
+			if note := importMediaText(res); note != "" {
+				a.showText(T("import.title", "Import profile"), note, a.win)
 			}
 			if res.Renamed {
 				a.showInfo(T("import.title", "Import profile"), T("import.renamed", "Some names already existed. The imported OBS profile or scene collection was renamed with the suffix \"(Import)\"."))
@@ -367,4 +384,37 @@ func (a *App) runImport(flow importFlow, key *bundle.Key) {
 			}
 		})
 	}()
+}
+
+// leftOutText describes media an export or backup refers to without
+// containing them.
+func leftOutText(folders []string, skipped int) string {
+	var out string
+	if len(folders) > 0 {
+		out += "\n\n" + T("export.done.mediafolders", "Media from these media folders are not included; on the other computer, register the folders as media folders and set them to their place:") +
+			"\n" + strings.Join(folders, "\n")
+	}
+	if skipped > 0 {
+		out += "\n\n" + Tf("export.done.skipped", "{{.N}} media outside the assets folder were left out as requested.", map[string]any{"N": skipped})
+	}
+	return out
+}
+
+// importMediaText describes media of an imported profile that are not on
+// this computer, or is empty.
+func importMediaText(res bundle.ImportResult) string {
+	var parts []string
+	if len(res.MissingFolders) > 0 {
+		parts = append(parts, T("import.mediafolders", "The profile uses media folders that do not exist on this computer. Set them to their place under Media folders in the assets section:")+
+			"\n"+strings.Join(res.MissingFolders, "\n"))
+	}
+	if n := len(res.Missing); n > 0 {
+		list := res.Missing
+		if n > 10 {
+			list = append(append([]string(nil), list[:10]...), "...")
+		}
+		parts = append(parts, Tf("import.missing", "{{.N}} media used by the scenes are not on this computer:", map[string]any{"N": n})+
+			"\n"+strings.Join(list, "\n"))
+	}
+	return strings.Join(parts, "\n\n")
 }

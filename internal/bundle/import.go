@@ -11,6 +11,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 	"time"
 
@@ -60,6 +61,14 @@ type ImportResult struct {
 	Renamed bool
 	// AssetsRoot is the directory the bundle's assets were placed in.
 	AssetsRoot string
+	// MediaFolders are the media folders the bundle refers to without
+	// containing them; they are registered in the target space.
+	// MissingFolders are those of them that do not exist here.
+	MediaFolders   []string
+	MissingFolders []string
+	// Missing are referenced media that do not exist on this computer,
+	// outside the media folders.
+	Missing []string
 }
 
 // Import adds the bundle at p to target and creates a launch profile for
@@ -117,6 +126,7 @@ func Import(p string, key *Key, target space.Space) (ImportResult, error) {
 	fromToken := assets.Rebase(assets.Token, assetsRoot)
 
 	collectionNames := map[string]string{} // original -> new
+	refs := map[string]bool{}              // media paths of the imported collections
 	var total int64
 	profilePrefix := "obs-studio/basic/profiles/" + m.Profile.ProfileDir + "/"
 
@@ -140,7 +150,7 @@ func Import(p string, key *Key, target space.Space) (ImportResult, error) {
 				return res, err
 			}
 		case strings.HasPrefix(name, "obs-studio/basic/scenes/") && path.Ext(name) == ".json" && path.Dir(name) == "obs-studio/basic/scenes":
-			newName, err := importCollection(f, obsRoot, fromToken)
+			newName, err := importCollection(f, obsRoot, fromToken, refs)
 			if err != nil {
 				return res, err
 			}
@@ -167,6 +177,26 @@ func Import(p string, key *Key, target space.Space) (ImportResult, error) {
 			return res, err
 		}
 	}
+
+	// The media folders of the exporting space are registered here, so
+	// that they can be pointed to their place on this computer.
+	if err := registerMediaFolders(&target, m.MediaFolders); err != nil {
+		return res, err
+	}
+	res.MediaFolders = m.MediaFolders
+	for _, f := range m.MediaFolders {
+		if fi, err := os.Stat(filepath.FromSlash(f)); err != nil || !fi.IsDir() {
+			res.MissingFolders = append(res.MissingFolders, f)
+		}
+	}
+	// Checked after all entries are extracted, the media of the bundle
+	// included.
+	for ref := range refs {
+		if _, err := os.Stat(filepath.FromSlash(ref)); err != nil && !within(m.MediaFolders, ref) {
+			res.Missing = append(res.Missing, ref)
+		}
+	}
+	sort.Strings(res.Missing)
 
 	start := collectionNames[m.Profile.SceneCollection]
 	if start == "" {
@@ -239,7 +269,35 @@ func readManifest(zr *zip.Reader) (Manifest, error) {
 	return m, ErrNotBundle
 }
 
-func importCollection(f *zip.File, root obsconfig.Root, fromToken func(string) (string, bool)) (string, error) {
+// registerMediaFolders adds the media folders to the space. Folders that
+// overlap the assets directory or are covered by a registered folder are
+// skipped.
+func registerMediaFolders(sp *space.Space, folders []string) error {
+	added := false
+	for _, f := range folders {
+		if !assets.LooksLikePath(f) || assets.Within(f, sp.AssetsDir()) || assets.Within(sp.AssetsDir(), f) || within(sp.Meta.MediaFolders, f) {
+			continue
+		}
+		sp.Meta.MediaFolders = append(sp.Meta.MediaFolders, f)
+		added = true
+	}
+	if !added {
+		return nil
+	}
+	return sp.SaveMeta()
+}
+
+// within reports whether p lies in one of the folders.
+func within(folders []string, p string) bool {
+	for _, f := range folders {
+		if assets.Within(p, f) {
+			return true
+		}
+	}
+	return false
+}
+
+func importCollection(f *zip.File, root obsconfig.Root, fromToken func(string) (string, bool), refs map[string]bool) (string, error) {
 	rc, err := f.Open()
 	if err != nil {
 		return "", err
@@ -268,6 +326,9 @@ func importCollection(f *zip.File, root obsconfig.Root, fromToken func(string) (
 	name := freeName(orig, func(n string) bool { _, ok := root.FindSceneCollection(n); return ok })
 	obj["name"] = name
 	assets.Transform(doc, fromToken)
+	for _, ref := range assets.References(doc) {
+		refs[ref] = true
+	}
 
 	if err := os.MkdirAll(root.ScenesDir(), 0o755); err != nil {
 		return "", err

@@ -6,7 +6,7 @@
 
 - the OBS profile of the launch profile (including stream service settings and keys),
 - the scene collection of the launch profile and, optionally, further scene collections,
-- the complete assets folder and every media file referenced from elsewhere,
+- the complete assets folder and every media file referenced from elsewhere, except media in [media folders](assets.md#media-folders); with **Leave out media outside the assets folder**, media from elsewhere stay out as well and their paths stay unchanged,
 - the list of plugins (plugins themselves are downloaded again on import, verified against the catalog).
 
 ## Encrypted export (recommended)
@@ -28,6 +28,8 @@ An unencrypted export can be opened by anyone who has the file, including stream
 
 Existing OBS profiles and scene collections are never overwritten. If a name is taken, the imported item gets the suffix *(Import)*. Imported media go into the assets folder; if it already contains files, they are placed in a separate sub folder `assets/imported/…`.
 
+The media folders of the exporting computer are registered as media folders. StudioLauncher reports media folders and media that do not exist on this computer; set the folders to their place under **Media folders...** in the assets section.
+
 ## Taking over an installed OBS
 
 **Import / Export → Take over installed OBS...** takes over an OBS Studio installed the regular way (Windows installer, package manager or Flathub on Linux):
@@ -35,20 +37,21 @@ Existing OBS profiles and scene collections are never overwritten. If a name is 
 - **Profiles, scene collections and plugin settings** are copied. What already exists in StudioLauncher stays unchanged; the installed OBS itself is not modified.
 - A **launch profile** with the OBS profile and scene collection used last is created.
 - **Plugins**: plugins from the catalog are selected in the launch profile and downloaded verified. Other plugins become [custom plugins](plugins.md#custom-plugins), including their helper libraries and data. If OBS loaded a plugin last time, that is recorded for its version. Plugins in `C:\ProgramData\obs-studio\plugins` (for example from the Stream Deck software) are loaded by StudioLauncher anyway. Plugins from distribution packages cannot be taken over because they are built for the system OBS; if the catalog has them, they are selected from there.
-- **Media**: scenes store media with absolute paths such as `C:\Users\Anna\Videos\intro.mp4`. With *Copy media into the assets folder* (default), StudioLauncher copies these files into the assets folder (`assets/collected/...`) and points the scenes to them. From then on StudioLauncher keeps the paths current itself, also when the data folder moves or the profile is exported.
+- **Media**: scenes store media with absolute paths such as `C:\Users\Anna\Videos\intro.mp4`. They stay where they are and keep working on this computer; exports and full backups include them. *Copy media into the assets folder* (off by default) copies them into the assets folder (`assets/collected/...`) and points the scenes to them; with large collections this can be many gigabytes. Folders with large collections can be registered as [media folders](assets.md#media-folders) instead.
 - **OBS version**: the version of the installed OBS is offered and downloaded after the take-over, if StudioLauncher offers it.
 
 The first start offers the same take-over.
 
 ## Full backup (moving to a new computer)
 
-**Import / Export → Create full backup...** saves everything at once: all launch profiles, OBS profiles, scene collections, the assets folder, media that scenes use from outside the assets folder, custom plugins and the launcher settings. Guest spaces are not included.
+**Import / Export → Create full backup...** saves everything at once: all launch profiles, OBS profiles, scene collections, the assets folder, media that scenes use from outside the assets folder, custom plugins and the launcher settings. Guest spaces are not included. Media in [media folders](assets.md#media-folders) are not included; the list of media folders is.
 
 | Option | Meaning |
 |---|---|
 | **Protect with a password** (default) | The backup is encrypted with the password (at least 8 characters). Without the password it cannot be restored; it is not stored anywhere. |
 | **Without password and encryption** | Only after explicit confirmation; anyone with access to the file can read stream keys and passwords. |
 | **Self-extracting** (default) | The backup file contains StudioLauncher itself (`.exe` on Windows, `.run` on Linux). Without this option a `.slbackup` file is written. |
+| **Leave out media outside the assets folder** | Keeps the backup small. The paths stay as they are; transfer the media separately and set their folders to the new place as media folders. |
 | **Include OBS versions and plugins** (Windows only) | Makes the backup several hundred megabytes larger per OBS version. Without it, OBS versions are downloaded again when restoring. On Linux, OBS and plugins always come from Flathub again. |
 
 A checksum in the file detects damaged or incomplete backups before anything is written.

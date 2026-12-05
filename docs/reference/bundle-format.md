@@ -28,7 +28,8 @@ assets/external/<hash>/<name>                   media referenced from outside th
     "scene_collection": "Show",
     "collections": ["Show", "Intermission"],
     "plugins": ["move-transition"]
-  }
+  },
+  "media_folders": ["D:/Streaming/Videos"]
 }
 ```
 
@@ -39,6 +40,7 @@ assets/external/<hash>/<name>                   media referenced from outside th
 | `profile.profile_dir` | Directory name of the OBS profile inside the archive |
 | `profile.collections` | Display names of all included scene collections |
 | `profile.plugins` | Catalog ids; plugins are downloaded and verified on import |
+| `media_folders` | [Media folders](../user-guide/assets.md#media-folders) used by the scene collections. Their media are not part of the archive and their paths are kept; the importer registers the folders in its space. Optional |
 
 ## Path placeholder
 
@@ -48,7 +50,9 @@ Inside the scene collections every path into the assets folder, and every extern
 { "file": "${STUDIOLAUNCHER_ASSETS}/img/logo.png" }
 ```
 
-The importer replaces the placeholder with the absolute path of its own assets folder. References to files that did not exist at export time are kept unchanged.
+The importer replaces the placeholder with the absolute path of its own assets folder. References to files that did not exist at export time are kept unchanged, as are references into media folders and, when the export left out external media, all references outside the assets folder.
+
+Entries are stored with Deflate, except media that are compressed already (video, audio, images, archives, recognised by the file extension or by a test of the first 256 KiB), which are stored as they are.
 
 ## Encryption
 

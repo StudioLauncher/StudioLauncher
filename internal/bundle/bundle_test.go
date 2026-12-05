@@ -141,6 +141,9 @@ func roundTrip(t *testing.T, key *Key) {
 	if !found["/does/not/exist.png"] {
 		t.Errorf("missing file reference should be kept unchanged: %v", refs)
 	}
+	if len(res.Missing) != 1 || res.Missing[0] != "/does/not/exist.png" || len(res.MediaFolders) != 0 {
+		t.Errorf("missing = %v, media folders = %v", res.Missing, res.MediaFolders)
+	}
 
 	// A second import into the same space must not overwrite anything.
 	res2, err := Import(file, key, guest)
@@ -180,5 +183,53 @@ func TestWrongKey(t *testing.T) {
 	}
 	if _, err := Import(file, nil, guest); !errors.Is(err, ErrKeyRequired) {
 		t.Fatalf("expected ErrKeyRequired, got %v", err)
+	}
+}
+
+func TestMediaFoldersAndSkipExternal(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		register bool
+		skip     bool
+	}{{"media folder", true, false}, {"skip external", false, true}} {
+		t.Run(tc.name, func(t *testing.T) {
+			sp, prof, external := fixture(t)
+			folder := filepath.Dir(external)
+			if tc.register {
+				sp.Meta.MediaFolders = []string{folder}
+			}
+			var buf bytes.Buffer
+			sum, err := Export(&buf, ExportOptions{Space: sp, Profile: prof, SkipExternal: tc.skip})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if sum.ExternalFiles != 0 || (tc.register && (len(sum.MediaFolders) != 1 || sum.Skipped != 0)) || (tc.skip && sum.Skipped != 1) {
+				t.Fatalf("summary = %+v", sum)
+			}
+			file := filepath.Join(t.TempDir(), "export"+Extension)
+			if err := os.WriteFile(file, buf.Bytes(), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			guest, _ := space.Store{Dir: t.TempDir()}.NewGuest("x")
+			res, err := Import(file, nil, guest)
+			if err != nil {
+				t.Fatal(err)
+			}
+			col, _ := guest.OBS().FindSceneCollection("Show")
+			doc, _ := assets.Load(col.File)
+			if refs := strings.Join(assets.References(doc), "\n"); !strings.Contains(refs, filepath.ToSlash(external)) {
+				t.Errorf("the path into the media folder changed: %s", refs)
+			}
+			reopened, err := space.Store{Dir: filepath.Dir(guest.Root)}.Open(guest.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tc.register && (len(res.MediaFolders) != 1 || len(reopened.Meta.MediaFolders) != 1 || reopened.Meta.MediaFolders[0] != folder) {
+				t.Errorf("media folders: result %v, space %v", res.MediaFolders, reopened.Meta.MediaFolders)
+			}
+			if tc.skip && len(reopened.Meta.MediaFolders) != 0 {
+				t.Errorf("media folders registered without media folders: %v", reopened.Meta.MediaFolders)
+			}
+		})
 	}
 }

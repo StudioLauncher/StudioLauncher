@@ -3,9 +3,13 @@ package ui
 import (
 	"fmt"
 	"log/slog"
+	"net/url"
 	"strings"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/dialog"
+	"fyne.io/fyne/v2/widget"
 
 	"github.com/StudioLauncher/StudioLauncher/internal/launch"
 	"github.com/StudioLauncher/StudioLauncher/internal/obsruntime"
@@ -121,7 +125,7 @@ func (a *App) launchProfile(prof space.Profile, inst obsruntime.Installed) {
 					map[string]any{"Plugins": strings.Join(sess.NotLoaded, ", "), "OBS": inst.Version.Display()}))
 			}
 			if len(notes) > 0 {
-				a.showText(T("start.warnings", "Notes on the last start"), strings.Join(notes, "\n\n"), a.win)
+				a.showSessionNotes(strings.Join(notes, "\n\n"), hasNotice(sess.Warnings, launch.NoticeVirtualCamLinux))
 			}
 			if a.space.IsGuest() {
 				a.offerGuestCleanup(false)
@@ -137,4 +141,44 @@ func noticeText(ns []launch.Notice) string {
 		lines = append(lines, "• "+translateNotice(n.Key, n.Text, n.Args))
 	}
 	return strings.Join(lines, "\n")
+}
+
+// hasNotice reports whether ns contains a notice with key.
+func hasNotice(ns []launch.Notice, key string) bool {
+	for _, n := range ns {
+		if n.Key == key {
+			return true
+		}
+	}
+	return false
+}
+
+// showSessionNotes shows the notes of the last OBS session. When the
+// kernel module of the virtual camera is missing (Linux), the dialog links
+// the installation guide of the documentation and offers to switch the
+// virtual camera off, which ends the notice.
+func (a *App) showSessionNotes(text string, virtualCam bool) {
+	if !virtualCam {
+		a.showText(T("start.warnings", "Notes on the last start"), text, a.win)
+		return
+	}
+	const w = 560
+	msg, h := scrollText(text, w)
+	link := widget.NewHyperlink(T("notes.virtualcam.guide", "How to install v4l2loopback on common distributions"), nil)
+	if u, err := url.Parse(docsPage("user-guide/troubleshooting/#v4l2loopback")); err == nil {
+		link.URL = u
+	}
+	off, offRow := wrappedCheck(T("notes.virtualcam.off", "Do not show this notice again: switch off the virtual camera in the settings"), nil)
+	content := container.NewBorder(nil, container.NewVBox(widget.NewSeparator(), link, offRow), nil, nil, msg)
+	d := dialog.NewCustom(T("start.warnings", "Notes on the last start"), T("common.ok", "OK"), content, a.win)
+	d.SetOnClosed(func() {
+		if !off.Checked {
+			return
+		}
+		a.st.NoVirtualCam = true
+		a.saveState()
+		ApplySettings(a.svc, a.st)
+	})
+	a.fit(d, w, h+210)
+	d.Show()
 }

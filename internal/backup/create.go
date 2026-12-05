@@ -20,6 +20,7 @@ import (
 
 	"filippo.io/age"
 
+	"github.com/StudioLauncher/StudioLauncher/internal/archive"
 	"github.com/StudioLauncher/StudioLauncher/internal/assets"
 )
 
@@ -108,6 +109,12 @@ type Options struct {
 	Progress func(done, total int64)
 	// Context cancels the backup between two files.
 	Context context.Context
+	// MediaFolders are the media folders registered for the space. Their
+	// media are not part of the backup; the paths stay as they are.
+	MediaFolders []string
+	// SkipExternal also leaves all other media outside the assets folder
+	// out of the backup.
+	SkipExternal bool
 }
 
 // Summary reports what a backup contains.
@@ -115,17 +122,10 @@ type Summary struct {
 	Manifest Manifest
 	// Missing lists referenced media that did not exist on disk.
 	Missing []string
+	// Skipped is the number of media left out with SkipExternal.
+	Skipped int
 	// Size is the size of the written file.
 	Size int64
-}
-
-// compressed lists file types that are stored without compression, because
-// deflating them costs time and gains nothing.
-var compressed = map[string]bool{
-	".mp4": true, ".mkv": true, ".mov": true, ".webm": true, ".flv": true, ".avi": true,
-	".png": true, ".jpg": true, ".jpeg": true, ".gif": true, ".webp": true, ".avif": true,
-	".mp3": true, ".aac": true, ".m4a": true, ".ogg": true, ".opus": true, ".flac": true,
-	".zip": true, ".7z": true, ".gz": true, ".xz": true, ".woff": true, ".woff2": true,
 }
 
 // Create writes a backup to dst. The file is written next to dst first and
@@ -188,7 +188,7 @@ func Create(dst string, o Options) (Summary, error) {
 		out = enc
 	}
 	bw := bufio.NewWriterSize(out, 1<<20)
-	zw := zip.NewWriter(bw)
+	zw := archive.NewWriter(bw)
 	if err := w.write(zw); err != nil {
 		return sum, err
 	}
@@ -234,7 +234,7 @@ func Create(dst string, o Options) (Summary, error) {
 	if fi != nil {
 		sum.Size = fi.Size()
 	}
-	sum.Manifest, sum.Missing = w.manifest, w.missing
+	sum.Manifest, sum.Missing, sum.Skipped = w.manifest, w.missing, len(w.skipped)
 	return sum, nil
 }
 
@@ -263,6 +263,7 @@ type walker struct {
 	scenes   string
 	items    []item
 	external map[string]string // source path -> archive path below assets
+	skipped  map[string]bool   // media left out (Options.SkipExternal)
 	missing  []string
 	manifest Manifest
 	total    int64
@@ -275,6 +276,7 @@ func (w *walker) plan() error {
 	o := w.opt
 	assetsDir := filepath.Join(o.SpaceDir, "assets")
 	w.external = map[string]string{}
+	w.skipped = map[string]bool{}
 	w.manifest = Manifest{
 		Format: FormatName, FormatVersion: FormatVersion, Created: time.Now().UTC(),
 		AppVersion: o.AppVersion, Platform: runtime.GOOS, SourceRoot: o.Root,
@@ -298,16 +300,20 @@ func (w *walker) plan() error {
 			return fmt.Errorf("read scene collection %s: %w", filepath.Base(it.src), err)
 		}
 		for _, ref := range assets.References(doc) {
-			if assets.Within(ref, assetsDir) {
+			if assets.Within(ref, assetsDir) || inFolders(o.MediaFolders, ref) {
 				continue
 			}
 			src := filepath.FromSlash(ref)
-			if _, done := w.external[src]; done {
+			if _, done := w.external[src]; done || w.skipped[ref] {
 				continue
 			}
 			fi, err := os.Stat(src)
 			if err != nil {
 				w.missing = append(w.missing, ref)
+				continue
+			}
+			if o.SkipExternal {
+				w.skipped[ref] = true
 				continue
 			}
 			h := sha256.Sum256([]byte(ref))
@@ -357,6 +363,16 @@ func (w *walker) plan() error {
 	}
 	w.manifest.Bytes = w.total
 	return nil
+}
+
+// inFolders reports whether ref lies in one of the folders.
+func inFolders(folders []string, ref string) bool {
+	for _, f := range folders {
+		if assets.Within(ref, f) {
+			return true
+		}
+	}
+	return false
 }
 
 func (w *walker) addTree(dir, prefix string, skip func(string) bool) error {
@@ -467,10 +483,7 @@ func (w *walker) writeFile(zw *zip.Writer, it item) error {
 		return err
 	}
 	hdr.Name = it.name
-	hdr.Method = zip.Deflate
-	if compressed[strings.ToLower(filepath.Ext(it.src))] {
-		hdr.Method = zip.Store
-	}
+	hdr.Method = archive.Method(it.src, f, fi.Size())
 	zf, err := zw.CreateHeader(hdr)
 	if err != nil {
 		return err

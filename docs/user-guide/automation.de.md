@@ -2,7 +2,7 @@
 
 StudioLauncher lässt sich über die Kommandozeile einrichten und starten, vom allerersten Start an und ohne einen einzigen Klick: Datenordner, Startprofil, OBS-Version, Plugins und Einstellungen. Das eignet sich für Streaming-Server, vorbereitete Studio-Computer und Skripte zur Einrichtung. Alles andere bleibt, wie es ist: Das Fenster lässt sich jederzeit öffnen, um Versionen, Plugins und Profile zu verwalten, und Änderungen dort gelten auch für den nächsten automatischen Start.
 
-Die [Referenz der Kommandozeile](../reference/command-line.md) beschreibt jede Option im Detail (auf Englisch).
+Die [Referenz der Kommandozeile](../reference/command-line.md) (englisch) beschreibt jede Option im Detail.
 
 ## Überblick
 
@@ -46,7 +46,7 @@ Derselbe Befehl kann jederzeit erneut laufen: Er ändert nur, was abweicht, und 
 ./StudioLauncher/studiolauncher --headless --start --profile Stream
 ```
 
-Unter Windows wie oben mit `start "" /wait …` warten, sonst wartet die Eingabeaufforderung nicht auf StudioLauncher und dessen Ausgabe erscheint erst nach der nächsten Eingabezeile; siehe [Ausgabe unter Windows](../reference/command-line.md#output-on-windows).
+Unter Windows wie oben mit `start "" /wait …` warten, sonst wartet die Eingabeaufforderung nicht auf StudioLauncher und dessen Ausgabe erscheint erst nach der nächsten Eingabezeile; siehe [Ausgabe unter Windows](../reference/command-line.md#output-on-windows) (englisch).
 
 ## IDs und Versionen nachschlagen
 
@@ -100,5 +100,5 @@ Mit `--json` erscheinen die Listen als JSON für Skripte. Eine bestimmte Version
 - **Administratorrechte unter Windows.** OBS startet standardmäßig mit Administratorrechten, und Windows fragt bei jedem Start nach einer Bestätigung. Wo niemand bestätigt, `--set obs-admin=off` verwenden oder StudioLauncher selbst mit Administratorrechten ausführen. Auch das Einrichten der [virtuellen Kamera](troubleshooting.md#virtuelle-kamera-starten-fehlt) braucht sie einmalig; `--set virtual-camera=off` schaltet das ab. Eine fehlende Visual-C++-Laufzeit wird vor dem Start installiert, was ebenfalls Administratorrechte erfordert.
 - **Plugins werden ersetzt.** `--plugins` legt die vollständige Auswahl fest. Plugins, die andere Software installiert hat (Windows, zum Beispiel die Stream-Deck-Integration), werden abgeschaltet, sofern sie nicht mit ihrer `local:`-ID aufgeführt sind.
 - **Feste oder neueste Version.** `--obs-version latest` aktualisiert OBS bei jedem Aufruf mit dieser Option. Für Einrichtungen, die gleich bleiben müssen, die Version festlegen, zum Beispiel `--obs-version 32.0.4`.
-- **Szenen und OBS-Einstellungen.** Szenensammlungen, Stream-Schlüssel und Ausgabeeinstellungen gehören zu OBS und werden nicht über die Kommandozeile festgelegt. Sie einmal vorbereiten und per [Export und Import](import-export.md) oder Vollsicherung übertragen, oder die OBS-Dateien in den Datenordner legen (`spaces/default/obs-config/obs-studio`, siehe [Datenverzeichnis](../reference/data-directory.md)).
-- **Fehler.** Ein unbekanntes Plugin, eine nicht vorhandene Plugin-Version oder eine nicht angebotene OBS-Version brechen den Aufruf ab, bevor etwas geändert wird. Die [Exit-Codes](../reference/command-line.md#exit-codes) unterscheiden die Ursachen; Einzelheiten stehen in der Protokolldatei im Datenordner.
+- **Szenen und OBS-Einstellungen.** Szenensammlungen, Stream-Schlüssel und Ausgabeeinstellungen gehören zu OBS und werden nicht über die Kommandozeile festgelegt. Sie einmal vorbereiten und per [Export und Import](import-export.md) oder Vollsicherung übertragen, oder die OBS-Dateien in den Datenordner legen (`spaces/default/obs-config/obs-studio`, siehe [Datenverzeichnis](../reference/data-directory.md) (englisch)).
+- **Fehler.** Ein unbekanntes Plugin, eine nicht vorhandene Plugin-Version oder eine nicht angebotene OBS-Version brechen den Aufruf ab, bevor etwas geändert wird. Die [Exit-Codes](../reference/command-line.md#exit-codes) (englisch) unterscheiden die Ursachen; Einzelheiten stehen in der Protokolldatei im Datenordner.

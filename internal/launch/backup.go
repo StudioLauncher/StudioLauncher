@@ -23,8 +23,11 @@ type BackupRequest struct {
 	Launcher string
 	// IncludeOBS adds the downloaded OBS versions and plugins.
 	IncludeOBS bool
-	Progress   func(done, total int64)
-	Context    context.Context
+	// SkipExternal leaves media outside the assets folder out of the
+	// backup. Media in registered media folders are never included.
+	SkipExternal bool
+	Progress     func(done, total int64)
+	Context      context.Context
 }
 
 // BackupCanIncludeOBS reports whether OBS versions can be part of a backup.
@@ -52,6 +55,7 @@ func (s *Service) CreateBackup(r BackupRequest) (backup.Summary, error) {
 		CustomPluginsDir: s.Layout.CustomPlugins(),
 		AppVersion:       buildinfo.Version, Profiles: len(profiles),
 		Password: r.Password, Launcher: r.Launcher, Progress: r.Progress, Context: r.Context,
+		MediaFolders: sp.Meta.MediaFolders, SkipExternal: r.SkipExternal,
 	}
 	if s.Runtimes != nil {
 		list, _ := s.Runtimes.List()

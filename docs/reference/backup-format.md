@@ -42,7 +42,7 @@ plugins/...                                 downloaded plugins (optional)
 custom-plugins/...                          custom plugins (always; they cannot be downloaded again)
 ```
 
-Media paths in scene collections are stored with the placeholder `${STUDIOLAUNCHER_ASSETS}` for the assets folder, as in [profile exports](bundle-format.md), and rewritten to the new assets folder on restore.
+Media paths in scene collections are stored with the placeholder `${STUDIOLAUNCHER_ASSETS}` for the assets folder, as in [profile exports](bundle-format.md), and rewritten to the new assets folder on restore. Media in the [media folders](../user-guide/assets.md#media-folders) listed in `space/space.json` (`media_folders`) are not included, nor, if the backup was made with *Leave out media outside the assets folder*, other media outside the assets folder; their paths stay as they are. Entries are compressed as in profile exports.
 
 `backup.json`:
 

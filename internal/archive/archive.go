@@ -1,4 +1,5 @@
-// Package archive extracts ZIP and gzip-compressed tar archives safely.
+// Package archive extracts ZIP and gzip-compressed tar archives safely and
+// writes ZIP archives with a suitable method per file (see write.go).
 //
 // Archives come from third parties (OBS releases, plugin authors). Every
 // entry name is validated with filepath.IsLocal so that crafted archives

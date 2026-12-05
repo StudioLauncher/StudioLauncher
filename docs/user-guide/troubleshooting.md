@@ -42,7 +42,50 @@ OBS raises its priority on the graphics card only when it runs with administrato
 The virtual camera lets video applications (Zoom, Discord, video calls in the browser) use the picture of OBS as a camera. **Settings → Virtual camera** shows its state.
 
 - **Windows:** OBS only offers the button when the camera is registered in Windows, which the OBS installer does and the archives StudioLauncher uses do not. StudioLauncher registers the camera of the newest installed OBS version once for all versions; it copies it to `StudioLauncher\VirtualCam` in the program files folder, because a registered file must not disappear when an OBS version is removed. This needs administrator rights and happens at the next start of OBS with administrator rights, or with **Set up now** in the settings. A camera registered by a regular OBS installation is used as it is. A camera that a video application is currently using cannot be replaced; close the application and start OBS again. Restart OBS after setting up the camera.
-- **Linux:** OBS needs the kernel module *v4l2loopback*: the package `v4l2loopback` of the distribution (on some distributions `v4l2loopback-dkms` or `akmod-v4l2loopback`). With Secure Boot, the module must be signed (DKMS packages usually ask to enrol a key). OBS loads the module itself when the virtual camera starts and asks for the password for that; this also works from the Flatpak. Without the module, StudioLauncher shows a notice once per session; switch off **Provide the virtual camera** in the settings if you do not need it.
+- **Linux:** OBS needs the kernel module *v4l2loopback*, see [virtual camera on Linux](#v4l2loopback). OBS loads the module itself when the virtual camera starts and asks for the password for that; this also works from the Flatpak. Without the module, StudioLauncher shows a notice once per session; the notice after closing OBS links this guide and offers to switch the virtual camera off. **Settings → Provide the virtual camera of OBS** switches it on again.
+
+## Virtual camera on Linux {#v4l2loopback}
+
+The module *v4l2loopback* is not part of the Linux kernel. Distributions provide it as source that is compiled for the installed kernel on the computer: as DKMS package (Arch, Debian, Ubuntu) or as akmod package (Fedora, RHEL and its rebuilds). Both need the **headers of the running kernel**; without them the installation seems to succeed, but no module is built. After a kernel update the module is rebuilt automatically, provided the headers of the new kernel are installed too.
+
+=== "Arch Linux"
+
+    ```sh
+    sudo pacman -S v4l2loopback-dkms linux-headers
+    ```
+
+    `linux-headers` belongs to the standard kernel `linux`; other kernels have their own package (`linux-lts-headers`, `linux-zen-headers`, ...).
+
+=== "Debian, Ubuntu"
+
+    ```sh
+    sudo apt install v4l2loopback-dkms linux-headers-$(uname -r)
+    ```
+
+    On Ubuntu the package is in the *universe* repository. For future kernels install the headers meta package of the kernel flavour as well, for example `linux-headers-generic` (Ubuntu) or `linux-headers-amd64` (Debian).
+
+=== "Fedora"
+
+    The module comes from [RPM Fusion](https://rpmfusion.org/Configuration) (*free* repository):
+
+    ```sh
+    sudo dnf install akmod-v4l2loopback kernel-devel-$(uname -r)
+    sudo akmods --force
+    ```
+
+=== "RHEL, AlmaLinux, Rocky Linux, CentOS Stream"
+
+    The module comes from RPM Fusion for Enterprise Linux, which needs EPEL. Enable EPEL and the *free* repository of RPM Fusion as described on <https://rpmfusion.org/Configuration>, then:
+
+    ```sh
+    sudo dnf install akmod-v4l2loopback kernel-devel-$(uname -r)
+    sudo akmods --force
+    ```
+
+Check the result with `modinfo v4l2loopback`: it shows the module once it was built for the running kernel. Restart OBS afterwards; StudioLauncher no longer shows the notice.
+
+- **Secure Boot:** the kernel loads only signed modules. DKMS and akmods sign the module with a key of the computer that has to be enrolled once (Ubuntu asks for a password during the installation, then confirm *Enroll MOK* at the next boot; otherwise enrol the key with `mokutil --import`, see the documentation of the distribution). Until then, loading fails with *Key was rejected by service*.
+- **"Start Virtual Camera" does nothing:** the module may be built for another kernel. Install the headers of the running kernel (`uname -r`) and rebuild (`sudo dkms autoinstall` or `sudo akmods --force`), or start the newest kernel.
 
 ## Dialogs do not fit on the screen
 

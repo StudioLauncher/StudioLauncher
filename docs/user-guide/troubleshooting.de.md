@@ -42,7 +42,50 @@ OBS erhöht seinen Vorrang auf der Grafikkarte nur, wenn es mit Administratorrec
 Mit der virtuellen Kamera können Videoprogramme (Zoom, Discord, Videokonferenzen im Browser) das Bild von OBS als Kamera verwenden. **Einstellungen → Virtuelle Kamera** zeigt ihren Zustand.
 
 - **Windows:** OBS bietet die Schaltfläche nur an, wenn die Kamera in Windows registriert ist. Das erledigt das OBS-Installationsprogramm, die von StudioLauncher genutzten Archive nicht. StudioLauncher registriert die Kamera der neuesten installierten OBS-Version einmal für alle Versionen; es kopiert sie dazu nach `StudioLauncher\VirtualCam` im Programme-Ordner, weil eine registrierte Datei nicht verschwinden darf, wenn eine OBS-Version entfernt wird. Das braucht Administratorrechte und geschieht beim nächsten Start von OBS mit Administratorrechten oder über **Jetzt einrichten** in den Einstellungen. Eine von einer normalen OBS-Installation registrierte Kamera wird so verwendet, wie sie ist. Eine Kamera, die gerade ein Videoprogramm nutzt, lässt sich nicht ersetzen; das Programm schließen und OBS erneut starten. Nach dem Einrichten OBS neu starten.
-- **Linux:** OBS braucht das Kernelmodul *v4l2loopback*: das Paket `v4l2loopback` der Distribution (je nach Distribution auch `v4l2loopback-dkms` oder `akmod-v4l2loopback`). Bei aktivem Secure Boot muss das Modul signiert sein (DKMS-Pakete fragen meist nach dem Registrieren eines Schlüssels). OBS lädt das Modul beim Start der virtuellen Kamera selbst und fragt dafür nach dem Passwort; das funktioniert auch aus dem Flatpak heraus. Fehlt das Modul, zeigt StudioLauncher einmal pro Sitzung einen Hinweis; wer die Kamera nicht braucht, schaltet **Virtuelle Kamera von OBS bereitstellen** in den Einstellungen ab.
+- **Linux:** OBS braucht das Kernelmodul *v4l2loopback*, siehe [Virtuelle Kamera unter Linux](#v4l2loopback). OBS lädt das Modul selbst, wenn die virtuelle Kamera startet, und fragt dafür nach dem Passwort; das funktioniert auch aus dem Flatpak. Ohne das Modul zeigt StudioLauncher einmal pro Sitzung einen Hinweis; der Hinweis nach dem Schließen von OBS verweist auf diese Anleitung und bietet an, die virtuelle Kamera abzuschalten. **Einstellungen → Virtuelle Kamera von OBS bereitstellen** schaltet sie wieder ein.
+
+## Virtuelle Kamera unter Linux {#v4l2loopback}
+
+Das Modul *v4l2loopback* gehört nicht zum Linux-Kernel. Distributionen liefern es als Quellcode, der auf dem Computer für den installierten Kernel übersetzt wird: als DKMS-Paket (Arch, Debian, Ubuntu) oder als akmod-Paket (Fedora, RHEL und Nachbauten). Beide brauchen die **Header des laufenden Kernels**; ohne sie scheint die Installation zu gelingen, es wird aber kein Modul gebaut. Nach einem Kernel-Update wird das Modul automatisch neu gebaut, sofern auch die Header des neuen Kernels installiert sind.
+
+=== "Arch Linux"
+
+    ```sh
+    sudo pacman -S v4l2loopback-dkms linux-headers
+    ```
+
+    `linux-headers` gehört zum Standardkernel `linux`; andere Kernel haben ein eigenes Paket (`linux-lts-headers`, `linux-zen-headers`, ...).
+
+=== "Debian, Ubuntu"
+
+    ```sh
+    sudo apt install v4l2loopback-dkms linux-headers-$(uname -r)
+    ```
+
+    Unter Ubuntu liegt das Paket im Repository *universe*. Für künftige Kernel zusätzlich das Header-Metapaket der Kernelvariante installieren, zum Beispiel `linux-headers-generic` (Ubuntu) oder `linux-headers-amd64` (Debian).
+
+=== "Fedora"
+
+    Das Modul kommt aus [RPM Fusion](https://rpmfusion.org/Configuration) (Repository *free*):
+
+    ```sh
+    sudo dnf install akmod-v4l2loopback kernel-devel-$(uname -r)
+    sudo akmods --force
+    ```
+
+=== "RHEL, AlmaLinux, Rocky Linux, CentOS Stream"
+
+    Das Modul kommt aus RPM Fusion für Enterprise Linux, das EPEL voraussetzt. EPEL und das Repository *free* von RPM Fusion wie unter <https://rpmfusion.org/Configuration> beschrieben aktivieren, dann:
+
+    ```sh
+    sudo dnf install akmod-v4l2loopback kernel-devel-$(uname -r)
+    sudo akmods --force
+    ```
+
+Das Ergebnis prüft `modinfo v4l2loopback`: Es zeigt das Modul, sobald es für den laufenden Kernel gebaut ist. Danach OBS neu starten; StudioLauncher zeigt den Hinweis nicht mehr.
+
+- **Secure Boot:** Der Kernel lädt nur signierte Module. DKMS und akmods signieren das Modul mit einem Schlüssel des Computers, der einmalig eingetragen werden muss (Ubuntu fragt bei der Installation nach einem Passwort, beim nächsten Start dann *Enroll MOK* bestätigen; sonst den Schlüssel mit `mokutil --import` eintragen, siehe Dokumentation der Distribution). Bis dahin scheitert das Laden mit *Key was rejected by service*.
+- **„Virtuelle Kamera starten“ tut nichts:** Das Modul ist womöglich für einen anderen Kernel gebaut. Die Header des laufenden Kernels (`uname -r`) installieren und neu bauen (`sudo dkms autoinstall` bzw. `sudo akmods --force`) oder den neuesten Kernel starten.
 
 ## Dialoge passen nicht auf den Bildschirm
 
@@ -72,4 +115,4 @@ Ein Datenordner kann nur von einer Instanz gleichzeitig genutzt werden. Das vorh
 
 ## Neu beginnen
 
-StudioLauncher schließen und den Datenordner löschen (siehe [Datenverzeichnis](../reference/data-directory.md)). Wichtige Profile vorher exportieren.
+StudioLauncher schließen und den Datenordner löschen (siehe [Datenverzeichnis](../reference/data-directory.md) (englisch)). Wichtige Profile vorher exportieren.

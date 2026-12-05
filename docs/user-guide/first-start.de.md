@@ -4,7 +4,7 @@ Beim ersten Start fragt StudioLauncher zuerst, wo die Daten liegen sollen:
 
 | Option | Datenordner |
 |---|---|
-| **StudioLauncher auf diesem PC benutzen (empfohlen)** | der Anwendungsdatenordner des Benutzerkontos (siehe [Datenverzeichnis](../reference/data-directory.md)) |
+| **StudioLauncher auf diesem PC benutzen (empfohlen)** | der Anwendungsdatenordner des Benutzerkontos (siehe [Datenverzeichnis](../reference/data-directory.md) (englisch)) |
 | **StudioLauncher portabel benutzen** | `StudioLauncherData` neben der Programmdatei, zum Beispiel auf einem USB-Stick (siehe [Portable Nutzung](installation.md#portable-nutzung-usb-stick)) |
 
 Vor dieser Wahl wird nichts geschrieben. Auf der Kommandozeile trifft `--local` oder `--portable` die Wahl im Voraus, siehe [Automatisierung](automation.md). Danach ist noch keine OBS-Version installiert. StudioLauncher zeigt einen Willkommensbildschirm mit der Liste der verfügbaren Versionen; die neueste stabile Version ist vorausgewählt.

@@ -173,6 +173,13 @@ func Within(p, root string) bool {
 // RebaseDir applies Rebase(oldRoot, newRoot) to every scene collection in
 // scenesDir and returns the number of rewritten values.
 func RebaseDir(scenesDir, oldRoot, newRoot string) (int, error) {
+	return TransformDir(scenesDir, Rebase(oldRoot, newRoot))
+}
+
+// TransformDir applies fn to every scene collection in scenesDir (see
+// Transform), saves the changed ones and returns the number of rewritten
+// values.
+func TransformDir(scenesDir string, fn func(string) (string, bool)) (int, error) {
 	entries, err := os.ReadDir(scenesDir)
 	if os.IsNotExist(err) {
 		return 0, nil
@@ -181,7 +188,6 @@ func RebaseDir(scenesDir, oldRoot, newRoot string) (int, error) {
 		return 0, err
 	}
 	total := 0
-	fn := Rebase(oldRoot, newRoot)
 	for _, e := range entries {
 		if e.IsDir() || !strings.EqualFold(filepath.Ext(e.Name()), ".json") {
 			continue

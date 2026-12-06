@@ -78,7 +78,10 @@ jobs:
       # typically virtual machines. The pinned Mesa release (mesa-dist-win,
       # MSVC build) is verified by its SHA-256 checksum, compressed by
       # tools/softgl-pack and embedded with the build tag "softgl". To update
-      # Mesa, change both values below. See internal/softgl.
+      # Mesa, change both values below and check the license texts in
+      # internal/softgl/payload/NOTICE.txt against the sources of the new
+      # release (licenses/, SPDX identifiers and file headers) and LLVM's
+      # LICENSE.TXT. See internal/softgl.
       - name: Prepare software renderer (Mesa)
         shell: pwsh
         env:

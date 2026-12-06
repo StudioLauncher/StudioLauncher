@@ -25,7 +25,7 @@ StudioLauncher verbreitet weder OBS Studio noch Plugins. Beides lädt der Nutzer
 | [compress](https://github.com/klauspost/compress) (Zstandard-Decoder, nur Windows-Programmdatei) | BSD-3-Clause u. a. (siehe Repository) |
 | [Mesa 3D](https://www.mesa3d.org) (nur Windows-Programmdatei: `opengl32.dll`, `libgallium_wgl.dll` aus [mesa-dist-win](https://github.com/pal1000/mesa-dist-win)) | MIT; enthält [LLVM](https://llvm.org) unter Apache-2.0 WITH LLVM-exception |
 
-Die Windows-Programmdatei enthält die Mesa-Bibliotheken unverändert (komprimiert) und entpackt sie nur bei Bedarf in den Datenordner, zusammen mit `NOTICE.txt` mit den Lizenzhinweisen.
+Die Windows-Programmdatei enthält die Mesa-Bibliotheken unverändert (komprimiert) und entpackt sie nur bei Bedarf in den Datenordner, zusammen mit `NOTICE.txt` mit den Lizenztexten von Mesa, des darin enthaltenen Codes anderer Projekte (Berkeley SoftFloat, xxHash, C11-Thread-Emulation, Khronos-Header und -API-Registry, BLAKE3) und von LLVM.
 
 Die vollständigen Lizenztexte aller Komponenten Dritter, die ein Release enthält, sind Teil des Programms: **Lizenzen von Drittkomponenten** in *Über StudioLauncher* öffnet sie als Textdatei, `studiolauncher --licenses` gibt sie aus, und das Linux-Archiv enthält sie als `THIRD_PARTY_NOTICES.txt`. Der Build sammelt sie aus den Komponenten, die für die Plattform tatsächlich eingebunden werden (`tools/notices`); eigene Builds enthalten sie nur mit dem Build-Tag `notices` (siehe [Building](development/building.md) (englisch)).
 

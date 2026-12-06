@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-06
+
 ### Added
 
 - Third-party licenses: the license texts of all third-party code contained in the program are shown with **Third-party licenses** in *About* and printed by `--licenses`; the Linux archive contains them as `THIRD_PARTY_NOTICES.txt`. The notice of the Windows software renderer contains the complete license texts of Mesa, the code it contains from other projects, and LLVM.

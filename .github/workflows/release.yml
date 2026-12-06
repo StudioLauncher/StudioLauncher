@@ -7,6 +7,12 @@
 #   major       X.0.0    incompatible changes
 #
 # The next version is derived from the existing v* tags (tools/nextversion).
+# The release notes are the section of the version in CHANGELOG.md, or the
+# section "Unreleased" (tools/changelog), followed by the notes GitHub
+# generates (merged pull requests, comparison with the previous release).
+# Stable releases need entries; after a stable release the entries under
+# "Unreleased" are moved into a section of the version on the default
+# branch.
 # Stable releases are only allowed from the default branch unless
 # "allow_any_branch" is set; pre-releases may be built from any branch.
 #
@@ -86,6 +92,19 @@ jobs:
           if [ "${{ inputs.type }}" = "prerelease" ]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
           echo "### Release v${version} from ${GITHUB_REF_NAME} (${GITHUB_SHA::12})" >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Check changelog
+        env:
+          VERSION: ${{ steps.next.outputs.version }}
+        run: |
+          if ! go run ./tools/changelog notes -version "$VERSION" > /dev/null; then
+            if [ "${{ inputs.type }}" = "prerelease" ]; then
+              echo "::warning::CHANGELOG.md has no entries under Unreleased; the release notes only contain the generated part."
+            else
+              echo "::error::CHANGELOG.md has no entries for v${VERSION}. Add them under \"## [Unreleased]\" first."
+              exit 1
+            fi
+          fi
+
   # Tests run on both platforms in parallel with the build; the release is
   # only published when both succeeded.
   test:
@@ -128,6 +147,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+
       - uses: actions/download-artifact@v8
         with:
           path: dist
@@ -161,12 +184,48 @@ jobs:
         with:
           subject-path: dist/StudioLauncher-*
 
+      - name: Release notes
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          go run ./tools/changelog notes -version "$VERSION" > "$RUNNER_TEMP/notes.md" || : > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md"
+
+      # gh puts the generated notes after the text of --notes-file.
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}
         run: |
-          args=(--target "$GITHUB_SHA" --title "StudioLauncher v${VERSION}" --generate-notes)
+          args=(--target "$GITHUB_SHA" --title "StudioLauncher v${VERSION}" --notes-file "$RUNNER_TEMP/notes.md" --generate-notes)
           if [ "${{ needs.version.outputs.prerelease }}" = "true" ]; then args+=(--prerelease); else args+=(--latest); fi
           if [ "${{ inputs.draft }}" = "true" ]; then args+=(--draft); fi
           gh release create "v${VERSION}" "${args[@]}" dist/*
+
+      # Stable releases from the default branch: the entries under
+      # "Unreleased" become the section of the version, committed to the
+      # branch (like the commits of the Plugin catalog workflow). When the
+      # changelog on the branch changed after the released commit, the
+      # entries are left for moving by hand. Drafts are skipped. A failure
+      # here does not fail the release.
+      - name: Move changelog entries into the version section
+        if: needs.version.outputs.prerelease == 'false' && !inputs.draft && github.ref_name == github.event.repository.default_branch
+        continue-on-error: true
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          date="$(date -u +%F)"
+          manual="Move the entries of v${VERSION} under \"## [Unreleased]\" into a new section \"## [${VERSION}] - ${date}\" by hand."
+          git fetch -q --depth=1 origin "$GITHUB_REF_NAME"
+          git checkout -q -B changelog-release FETCH_HEAD
+          go run ./tools/changelog notes -version "$VERSION" > "$RUNNER_TEMP/notes-branch.md" || true
+          if ! cmp -s "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/notes-branch.md"; then
+            echo "::warning::CHANGELOG.md on ${GITHUB_REF_NAME} changed after the released commit. ${manual}"
+            exit 0
+          fi
+          go run ./tools/changelog release -version "$VERSION" -date "$date"
+          if git diff --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -am "CHANGELOG: release v${VERSION}"
+          git push origin "HEAD:${GITHUB_REF_NAME}" || { echo "::warning::Pushing the changelog failed. ${manual}"; exit 1; }

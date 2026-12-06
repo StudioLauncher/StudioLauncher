@@ -102,8 +102,9 @@ jobs:
         run: go test -count=1 $(go list ./... | grep -v '/internal/ui$' | grep -v '/cmd/')
 
   # Cross-compiles the Windows executable with MinGW-w64 on Linux. This
-  # proves that the GUI and the OBS module compile for Windows without the
-  # comparatively slow and expensive Windows runner. The real Windows build
+  # proves that the GUI, the OBS module and the third-party notices
+  # (tools/notices) build for Windows without the comparatively slow and
+  # expensive Windows runner. The real Windows build
   # (build.yml) uses MSYS2 on Windows and embeds the software renderer.
   windows-build-check:
     name: Windows build check
@@ -129,5 +130,8 @@ jobs:
           x86_64-w64-mingw32-gcc -O2 -std=c11 -Wall -Wextra -shared -static-libgcc \
             -o internal/obsplugin/payload/studiolauncher.dll obs-plugin/studiolauncher.c -lshell32
           GOOS= GOARCH= CGO_ENABLED=0 go run ./tools/winres -version 0.0.0-ci
-          go build -trimpath -tags obsplugin -ldflags "-H=windowsgui" -o "$RUNNER_TEMP/studiolauncher.exe" ./cmd/studiolauncher
+          # Fails when a new dependency comes without license file.
+          GOOS= GOARCH= CGO_ENABLED=0 go run ./tools/notices -goos windows -tags softgl,obsplugin,notices \
+            -out internal/legal/payload/THIRD_PARTY_NOTICES.txt
+          go build -trimpath -tags obsplugin,notices -ldflags "-H=windowsgui" -o "$RUNNER_TEMP/studiolauncher.exe" ./cmd/studiolauncher
           ls -l "$RUNNER_TEMP/studiolauncher.exe"

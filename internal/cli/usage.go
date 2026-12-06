@@ -38,6 +38,8 @@ Information:
   --list WHAT           print the profiles, versions or plugins and exit
   --json                with --list: print JSON
   --version             print the version and exit
+  --licenses            print the license texts of the third-party components
+                        and exit
   --help                print this help and exit
 
 Other:

@@ -66,6 +66,7 @@ type Options struct {
 	Quiet       bool
 	Help        bool
 	Version     bool
+	Licenses    bool
 	Unregister  bool
 	SkipRestore bool
 	// RunElevated is the request of the internal helper that runs with
@@ -109,6 +110,7 @@ func Parse(args []string) (Options, error) {
 	fs.BoolVar(&o.Help, "help", false, "")
 	fs.BoolVar(&o.Help, "h", false, "")
 	fs.BoolVar(&o.Version, "version", false, "")
+	fs.BoolVar(&o.Licenses, "licenses", false, "")
 	fs.BoolVar(&o.Unregister, "unregister", false, "")
 	fs.BoolVar(&o.SkipRestore, "skip-restore", false, "")
 	fs.StringVar(&o.RunElevated, strings.TrimPrefix(elevate.Flag, "--"), "", "")
@@ -139,7 +141,7 @@ func Parse(args []string) (Options, error) {
 	given := map[string]bool{}
 	fs.Visit(func(f *flag.Flag) { given[f.Name] = true })
 
-	if o.Help || o.Version || o.RunElevated != "" {
+	if o.Help || o.Version || o.Licenses || o.RunElevated != "" {
 		return o, nil
 	}
 	switch {
@@ -216,12 +218,12 @@ func (o Options) SetupRequest() launch.SetupRequest {
 }
 
 // Console reports whether the options produce output on the terminal:
-// help, version, lists, the work without window, and errors of
+// help, version, license notices, lists, the work without window, and errors of
 // --unregister --quiet. On Windows the program attaches to the console it
 // was started from only then, because a launcher window attached to a
 // console would be closed together with it.
 func (o Options) Console() bool {
-	return o.Help || o.Version || o.List != "" || o.Headless || (o.Unregister && o.Quiet)
+	return o.Help || o.Version || o.Licenses || o.List != "" || o.Headless || (o.Unregister && o.Quiet)
 }
 
 // Layout returns the data folder the options select: --local or

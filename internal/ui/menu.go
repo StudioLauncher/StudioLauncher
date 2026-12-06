@@ -3,6 +3,8 @@ package ui
 import (
 	"context"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -15,6 +17,7 @@ import (
 
 	"github.com/StudioLauncher/StudioLauncher/internal/buildinfo"
 	"github.com/StudioLauncher/StudioLauncher/internal/elevate"
+	"github.com/StudioLauncher/StudioLauncher/internal/legal"
 	"github.com/StudioLauncher/StudioLauncher/internal/logging"
 	"github.com/StudioLauncher/StudioLauncher/internal/obsplugin"
 	"github.com/StudioLauncher/StudioLauncher/internal/obsruntime"
@@ -298,9 +301,29 @@ func (a *App) showAbout() {
 		widget.NewButton(T("menu.docs", "Documentation"), func() { a.openURL(docsPage("")) }),
 		widget.NewButton("GitHub", func() { a.openURL(buildinfo.RepoURL) }),
 	)
+	if legal.Notices() != "" {
+		links.Add(widget.NewButton(T("about.notices", "Third-party licenses"), a.openNotices))
+	}
 	d := dialog.NewCustom(T("about.title", "About StudioLauncher"), T("common.close", "Close"), scrollable(container.NewVBox(text, links)), a.win)
 	a.fit(d, 520, 320)
 	d.Show()
+}
+
+// openNotices writes the license texts of the third-party components into
+// the cache folder and opens the file with the system's default program
+// for text files.
+func (a *App) openNotices() {
+	dir := a.svc.Layout.Cache()
+	path := filepath.Join(dir, legal.FileName)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		a.showError(err)
+		return
+	}
+	if err := os.WriteFile(path, []byte(legal.Notices()), 0o644); err != nil {
+		a.showError(err)
+		return
+	}
+	a.openPath(path)
 }
 
 func unsupportedView(err error) fyne.CanvasObject {

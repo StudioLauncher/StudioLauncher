@@ -28,9 +28,33 @@ A label that sorts before a running series (for example `beta` after `rc.1`) is 
 
 ## What the workflow does
 
-1. Checks the branch rule and computes the version.
+1. Checks the branch rule, computes the version and checks that `CHANGELOG.md` has entries for it (see below).
 2. Builds the Windows executable and the Linux archive (`build.yml`) and, in parallel, runs the tests on Linux and Windows.
-3. When the build and all tests succeeded: writes `SHA256SUMS`, creates [build provenance attestations](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations) and publishes the GitHub release with generated release notes. The tag `v<version>` is created on the built commit. Pre-releases are marked as such; stable releases become *latest*.
+3. When the build and all tests succeeded: writes `SHA256SUMS`, creates [build provenance attestations](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations) and publishes the GitHub release with the release notes from `CHANGELOG.md`. The tag `v<version>` is created on the built commit. Pre-releases are marked as such; stable releases become *latest*.
+4. Stable releases only: moves the changelog entries into the section of the version and commits this to the default branch.
+
+## Changelog and release notes
+
+`CHANGELOG.md` follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Every change worth mentioning to users gets an entry under `## [Unreleased]` in the same commit or pull request, sorted into `### Added`, `### Changed`, `### Fixed` or `### Removed`.
+
+The release notes are built by `tools/changelog` and `gh release create`:
+
+| Release | Text from `CHANGELOG.md` | Missing entries |
+|---|---|---|
+| pre-release | section `[Unreleased]` | warning; the notes only contain the generated part |
+| stable (`patch`, `minor`, `major`) | section `[<version>]` if it exists, otherwise `[Unreleased]` | the workflow stops before the build |
+
+After this text GitHub appends its [generated release notes](https://docs.github.com/repositories/releasing-projects-on-github/automatically-generated-release-notes): the merged pull requests since the previous release and the link to the comparison of both versions. Commits pushed directly to `main` do not appear there, which is why the changelog is the actual description of a release.
+
+After a stable release the workflow replaces `## [Unreleased]` with an empty `## [Unreleased]` followed by `## [<version>] - <date>` and pushes this as commit `CHANGELOG: release v<version>` to the default branch, so the next release starts with an empty section. This step is skipped, with a warning in the run, for drafts and when `CHANGELOG.md` on the branch changed after the released commit; it needs the same push permission as the *Plugin catalog* workflow (see *One-time repository setup*). If it was skipped or failed, move the entries yourself:
+
+```sh
+git checkout main && git pull
+go run ./tools/changelog release -version <version>
+git commit -am "CHANGELOG: release v<version>" && git push
+```
+
+To check the notes before a release, print them with `go run ./tools/changelog notes -version <version>`. The text of a published release can be replaced with `go run ./tools/changelog notes -version <version> | gh release edit v<version> --notes-file -`, or in the browser under *Releases → (release) → Edit*.
 
 Users can verify an attestation with `gh attestation verify <file> --repo StudioLauncher/StudioLauncher`.
 
@@ -49,7 +73,7 @@ When both are set, the Windows executable is signed with `signtool` and timestam
 
 | Workflow | Trigger | Purpose |
 |---|---|---|
-| CI | push to `main`, pull requests | `go mod tidy` check, gofmt, vet and golangci-lint (also for Windows), tests on Linux and a cross-compilation of the Windows executable; Linux runners only, no binaries |
+| CI | push to `main`, pull requests | `go mod tidy` check, gofmt, vet and golangci-lint (also for Windows), tests on Linux and a cross-compilation of the Windows executable including the third-party notices; Linux runners only, no binaries |
 | Development build | manually | tests on Windows and the release binaries with version `0.0.0-dev.<run>`, kept as workflow artifacts for 7 days |
 | Pages | changes in `docs/`, `mkdocs.yml` or `catalog/plugins.json` on `main` | publishes the documentation and the plugin catalog |
 | Plugin catalog | weekly, on changes of `catalog/sources.json`, manually | regenerates `catalog/plugins.json` and commits it to `main` (no further CI run) |
@@ -57,7 +81,7 @@ When both are set, the Windows executable is signed with `signtool` and timestam
 
 ## One-time repository setup
 
-1. Recommended branch protection for `main`: require pull requests and the checks *Lint*, *Test* and *Windows build check*. If branch protection is enabled, allow the *github-actions* app to bypass it, because the *Plugin catalog* workflow commits directly.
+1. Recommended branch protection for `main`: require pull requests and the checks *Lint*, *Test* and *Windows build check*. If branch protection is enabled, allow the *github-actions* app to bypass it, because the *Plugin catalog* workflow and the changelog step of the *Release* workflow commit directly.
 
 ### When the repository becomes public
 

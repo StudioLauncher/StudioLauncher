@@ -12,7 +12,10 @@
 #              development headers are installed.
 #
 # Both builds embed the StudioLauncher module for OBS (obs-plugin/), which is
-# compiled with the same C compiler first.
+# compiled with the same C compiler first, and the license texts of the
+# third-party code linked into them (tools/notices, build tag "notices"),
+# shown in "About" and printed by --licenses. The Linux archive contains
+# them as THIRD_PARTY_NOTICES.txt as well.
 #
 # Artifacts are uploaded without the additional ZIP container of GitHub
 # Actions (archive: false): the Windows executable as it is, the Linux build
@@ -98,6 +101,12 @@ jobs:
           gcc -O2 -std=c11 -Wall -Wextra -shared -static-libgcc -o internal/obsplugin/payload/studiolauncher.dll obs-plugin/studiolauncher.c -lshell32
           if ($LASTEXITCODE -ne 0) { throw "gcc failed with exit code $LASTEXITCODE" }
 
+      - name: Collect third-party notices
+        shell: pwsh
+        run: |
+          go run ./tools/notices -goos windows -tags softgl,obsplugin,notices -extra "Mesa 3D (software renderer)=internal/softgl/payload/NOTICE.txt" -out internal/legal/payload/THIRD_PARTY_NOTICES.txt
+          if ($LASTEXITCODE -ne 0) { throw "notices failed with exit code $LASTEXITCODE" }
+
       - name: Build
         shell: pwsh
         env:
@@ -111,7 +120,7 @@ jobs:
           # Program icon and version information (tools/winres).
           go run ./tools/winres -version $env:VERSION
           if ($LASTEXITCODE -ne 0) { throw "winres failed with exit code $LASTEXITCODE" }
-          go build -trimpath -tags softgl,obsplugin -ldflags "$ldflags" -o "dist/StudioLauncher-$env:VERSION-windows-x64.exe" ./cmd/studiolauncher
+          go build -trimpath -tags softgl,obsplugin,notices -ldflags "$ldflags" -o "dist/StudioLauncher-$env:VERSION-windows-x64.exe" ./cmd/studiolauncher
 
       # Authenticode signing is optional. It runs when the repository has the
       # secrets WINDOWS_CERTIFICATE_PFX_BASE64 and WINDOWS_CERTIFICATE_PASSWORD.
@@ -169,9 +178,10 @@ jobs:
           ldflags="-s -w -X ${PKG}.Version=${VERSION} -X ${PKG}.Commit=${GITHUB_SHA} -X ${PKG}.Date=${date}"
           gcc -O2 -std=c11 -Wall -Wextra -Werror -D_GNU_SOURCE -shared -fPIC -fvisibility=hidden \
             -o internal/obsplugin/payload/studiolauncher.so obs-plugin/studiolauncher.c -ldl
+          go run ./tools/notices -goos linux -tags obsplugin,notices -out internal/legal/payload/THIRD_PARTY_NOTICES.txt
           mkdir -p dist/StudioLauncher
-          go build -trimpath -tags obsplugin -ldflags "$ldflags" -o dist/StudioLauncher/studiolauncher ./cmd/studiolauncher
-          cp LICENSE COPYING README.md dist/StudioLauncher/
+          go build -trimpath -tags obsplugin,notices -ldflags "$ldflags" -o dist/StudioLauncher/studiolauncher ./cmd/studiolauncher
+          cp LICENSE COPYING README.md internal/legal/payload/THIRD_PARTY_NOTICES.txt dist/StudioLauncher/
           # Info-ZIP stores the Unix permissions, so the program stays
           # executable after unpacking.
           (cd dist && zip -9 -r -q "StudioLauncher-${VERSION}-linux-x86_64.zip" StudioLauncher)

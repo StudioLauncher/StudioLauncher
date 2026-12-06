@@ -125,6 +125,7 @@ OBS starts with administrator rights on Windows by default, and Windows asks for
 | `--list plugins` | Plugins of the catalog, custom plugins and plugins installed by other software, with id, name, operating systems and newest release; `(not here)` marks plugins that cannot be loaded on this system |
 | `--json` | With `--list`: print JSON instead of a table |
 | `--version` | Print version, commit and build date |
+| `--licenses` | Print the license texts of the third-party components contained in the program (see [Legal](../legal.md)) |
 | `--help` | Print the summary of all options |
 
 `--list` only reads. The plugin and version lists are loaded from the internet as in the window (cached in the data folder); without connection the plugin list comes from the catalog built into the program, and the version list ends with exit code 5 after printing the installed versions. On the first start, before a data folder exists, nothing is written to either location.
@@ -155,7 +156,7 @@ The JSON output is an array. Fields per entry:
 
 ## Output on Windows
 
-The Windows program is a desktop program. It writes to the console it was started from only for `--help`, `--version`, `--list`, `--headless` and errors; the window of a normal start is not tied to a console. Command prompts do not wait for desktop programs, so output can appear after the next prompt, and the exit code is not available. Wait for the program like this:
+The Windows program is a desktop program. It writes to the console it was started from only for `--help`, `--version`, `--licenses`, `--list`, `--headless` and errors; the window of a normal start is not tied to a console. Command prompts do not wait for desktop programs, so output can appear after the next prompt, and the exit code is not available. Wait for the program like this:
 
 === "Command prompt (cmd)"
 

@@ -87,6 +87,17 @@ Executable packers such as UPX are deliberately not used. They would make the ex
 
 Release builds embed the module from `obs-plugin/` (build tag `obsplugin`); the build commands are in `obs-plugin/README.md`. Builds without the module start OBS without the Tools menu entry.
 
+### Third-party notices
+
+Release builds contain the license texts of all third-party code linked into them (package `internal/legal`, build tag `notices`). `tools/notices` collects them for a platform and its build tags from `go list -deps`: the license files of every module, of the folders of embedded files (such as Fyne's fonts) and below packages with C code, plus the license of the Go standard library. It fails when a module has no license file; the *Windows build check* of the CI workflow runs it for every push and pull request. To include the notices in a build of your own:
+
+```sh
+go run ./tools/notices -goos linux -tags obsplugin,notices -out internal/legal/payload/THIRD_PARTY_NOTICES.txt
+go build -tags obsplugin,notices -o dist/studiolauncher ./cmd/studiolauncher
+```
+
+Builds without the tag show no **Third-party licenses** button, and `--licenses` points to the documentation.
+
 The `Makefile` wraps the common commands on Linux: `make build`, `make run`, `make test`, `make lint`, `make docs-serve`.
 
 ## Tests and static analysis

@@ -1,10 +1,56 @@
 # Changelog
 
-Release notes are generated from merged pull requests for every [GitHub release](https://github.com/StudioLauncher/StudioLauncher/releases). This file summarises notable changes per minor version.
+All notable changes are recorded here. Each [GitHub release](https://github.com/StudioLauncher/StudioLauncher/releases) takes its release notes from the section of its version; pre-releases take them from *Unreleased*. Add entries under *Unreleased* together with the change. When a stable version is released, the release workflow moves them into a section of the version (see [Releasing](docs/development/releasing.md)).
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
+
+### Added
+
+- Third-party licenses: the license texts of all third-party code contained in the program are shown with **Third-party licenses** in *About* and printed by `--licenses`; the Linux archive contains them as `THIRD_PARTY_NOTICES.txt`.
+
+### Changed
+
+- The release notes of GitHub releases are taken from this changelog.
+
+## [0.3.0] - 2026-12-06
+
+### Added
+
+- Media folders: folders with large media collections can be registered per space. Their media are neither collected into the assets folder nor packed into exports and full backups; exports list them so that the importing computer registers them, and **Change...** points all paths to a new place of the folder.
+- Exports and full backups can leave out media outside the assets folder; their paths stay unchanged.
+- **Collect media** shows its progress and reports the number and total size of the copied files.
+- Paths to files of OBS and plugins (for example LUT files and example shaders) are adjusted before every start when the file is found in the started OBS version or plugin: the plugin folder of a space keeps its place between sessions (Windows), and references into removed OBS versions or the program folder of an installed OBS are pointed to the started version.
+- Linux: the notice about the missing kernel module of the virtual camera links an installation guide for Arch, Debian/Ubuntu, Fedora and RHEL-based distributions and offers to switch the virtual camera off.
+
+### Changed
+
+- Taking over an installed OBS no longer copies its media by default; the option is still available. Imports report media folders and media that are missing on this computer.
+- Exports and backups store compressed media without recompressing them (also detected by a test of the first 256 KiB) and deflate the rest at level 7.
+- The software renderer embedded in the Windows executable is compressed with Zstandard instead of gzip: about a fifth smaller and faster to unpack.
+- The documentation menu opens the German documentation when the user interface is German; German pages mark links to pages that exist only in English.
+- Go dependencies updated, among them `klauspost/compress`.
+
+## [0.2.1] - 2026-12-05
+
+### Added
+
+- Credits in the window: in the full plugin list a link symbol after each plugin opens its project page (repository or forum thread), next to the OBS version selection one opens the release page with the changelog of the selected version; both in the default browser of the system.
+
+### Changed
+
+- Go dependencies updated.
+
+## [0.2.0] - 2026-12-05
+
+### Added
+
+- Logo as program icon of the Windows executable, window and taskbar icon, tray icon, icon of the Linux desktop entry and logo of the documentation; version information in the Windows executable (file properties, Task Manager).
+- Command line for automated setups from the first start on: `--local`/`--portable` choose the data folder without asking, `--profile` selects or creates a launch profile, `--obs-version` fixes its OBS version or follows the newest release (`latest`), `--plugins` sets its plugins (with optional release), `--set` changes settings, `--start` starts OBS. `--headless` does all of it without window and, with `--start`, waits for OBS and forwards its exit code for service managers. `--list profiles|versions|plugins` (optionally `--json`) prints ids and versions. Everything is checked before anything changes.
+- `--help` with all options; on Windows the output of the command line appears in the console it was started from, errors of a start from the desktop in a message box.
+
+## [0.1.0] - 2026-11-29
 
 ### Added
 
@@ -40,16 +86,3 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 - Plugins for another operating system stay in imported launch profiles and are marked as such instead of "no longer listed".
 - Custom OBS builds from additional GitHub repositories (Settings, advanced), shown with the repository after the version; repository format documented in the reference.
 - CI: pushes only run checks (lint, tests, Windows cross-compilation on Linux); development builds are started manually, releases test and build in parallel.
-- Logo as program icon of the Windows executable, window and taskbar icon, tray icon, icon of the Linux desktop entry and logo of the documentation; version information in the Windows executable (file properties, Task Manager).
-- Command line for automated setups from the first start on: `--local`/`--portable` choose the data folder without asking, `--profile` selects or creates a launch profile, `--obs-version` fixes its OBS version or follows the newest release (`latest`), `--plugins` sets its plugins (with optional release), `--set` changes settings, `--start` starts OBS. `--headless` does all of it without window and, with `--start`, waits for OBS and forwards its exit code for service managers. `--list profiles|versions|plugins` (optionally `--json`) prints ids and versions. Everything is checked before anything changes.
-- `--help` with all options; on Windows the output of the command line appears in the console it was started from, errors of a start from the desktop in a message box.
-- Credits in the window: in the full plugin list a link symbol after each plugin opens its project page (repository or forum thread), next to the OBS version selection one opens the release page with the changelog of the selected version; both in the default browser of the system.
-- Media folders: folders with large media collections can be registered per space. Their media are neither collected into the assets folder nor packed into exports and full backups; exports list them so that the importing computer registers them, and **Change...** points all paths to a new place of the folder.
-- Exports and full backups can leave out media outside the assets folder; their paths stay unchanged.
-- Taking over an installed OBS no longer copies its media by default; the option is still available. Imports report media folders and media that are missing on this computer.
-- **Collect media** shows its progress and reports the number and total size of the copied files.
-- Paths to files of OBS and plugins (for example LUT files and example shaders) are adjusted before every start when the file is found in the started OBS version or plugin: the plugin folder of a space keeps its place between sessions (Windows), and references into removed OBS versions or the program folder of an installed OBS are pointed to the started version.
-- Linux: the notice about the missing kernel module of the virtual camera links an installation guide for Arch, Debian/Ubuntu, Fedora and RHEL-based distributions and offers to switch the virtual camera off.
-- Exports and backups store compressed media without recompressing them (also detected by a test of the first 256 KiB) and deflate the rest at level 7.
-- The software renderer embedded in the Windows executable is compressed with Zstandard instead of gzip: about a fifth smaller and faster to unpack.
-- The documentation menu opens the German documentation when the user interface is German; German pages mark links to pages that exist only in English.

@@ -2,6 +2,7 @@
   "(Select one)": "(Bitte wählen)",
   "about.disclaimer": "StudioLauncher ist ein unabhängiges Projekt und steht in keiner Verbindung zum OBS Project, das es weder unterstützt noch empfiehlt. OBS, OBS Studio und Open Broadcaster Software sind eingetragene Marken der Wizards of OBS LLC. OBS Studio wird unverändert aus den offiziellen Quellen heruntergeladen.",
   "about.license": "Lizenziert unter der GNU Lesser General Public License, Version 3 oder neuer.",
+  "about.notices": "Lizenzen von Drittkomponenten",
   "about.title": "Über StudioLauncher",
   "backup.done": "Die Sicherung wurde gespeichert unter\n{{.File}}\n({{.Size}}, {{.Profiles}} Startprofile, {{.Collections}} Szenensammlungen).",
   "backup.done.sfx": "Auf dem neuen PC die Datei starten, um die Sicherung wiederherzustellen.",

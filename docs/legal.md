@@ -16,7 +16,9 @@ StudioLauncher does not distribute OBS Studio or plugins. They are downloaded by
 
 | Component | License |
 |---|---|
-| [Fyne](https://github.com/fyne-io/fyne) and its dependencies | BSD-3-Clause and others (see `go.mod`) |
+| [Go](https://go.dev) standard library and runtime | BSD-3-Clause |
+| [Fyne](https://github.com/fyne-io/fyne) and its dependencies | BSD-3-Clause, MIT, Apache-2.0 and others |
+| Fonts embedded by Fyne (Noto Sans, Inter Symbols, DejaVu Sans Mono) | SIL Open Font License 1.1; Bitstream Vera license |
 | [age](https://github.com/FiloSottile/age) | BSD-3-Clause |
 | [go-qrcode](https://github.com/skip2/go-qrcode) | MIT |
 | [semver](https://github.com/Masterminds/semver) | MIT |
@@ -24,6 +26,10 @@ StudioLauncher does not distribute OBS Studio or plugins. They are downloaded by
 | [Mesa 3D](https://www.mesa3d.org) (Windows executable only: `opengl32.dll`, `libgallium_wgl.dll` from [mesa-dist-win](https://github.com/pal1000/mesa-dist-win)) | MIT; includes [LLVM](https://llvm.org) under Apache-2.0 WITH LLVM-exception |
 
 The Windows executable contains the Mesa libraries unmodified (compressed) and only unpacks them into the data folder when needed, together with `NOTICE.txt` containing the license notices.
+
+The complete license texts of all third-party code contained in a release are part of the program: **Third-party licenses** in *About* opens them as a text file, `studiolauncher --licenses` prints them, and the Linux archive contains them as `THIRD_PARTY_NOTICES.txt`. The build collects them from the components that are actually linked for the platform (`tools/notices`); builds of your own contain them only with the build tag `notices` (see [Building](development/building.md)).
+
+All third-party components are under permissive licenses that may be combined with the LGPL-3.0. The StudioLauncher module for OBS runs inside OBS Studio (GPL-2.0-or-later); its license LGPL-3.0-or-later permits this combination.
 
 ## Privacy
 

@@ -77,3 +77,5 @@ Using StudioLauncher does not involve any AI, neither locally nor through an onl
 ## License
 
 StudioLauncher is licensed under the [GNU Lesser General Public License v3.0 or later](LICENSE).
+
+Third-party components and their licenses are listed in the [documentation](https://studiolauncher.github.io/StudioLauncher/legal/); the program shows their complete license texts under *About → Third-party licenses*.

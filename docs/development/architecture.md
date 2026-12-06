@@ -43,10 +43,13 @@ internal/
   virtualcam           virtual camera: register the filter on Windows, check v4l2loopback on Linux
   branding             logo for windows, tray and desktop entry (icon files from tools/icongen)
   cli                  command line: options, --set, --list, work without window (--headless)
+  legal                license texts of the third-party code in the build (from tools/notices)
   logging, instance, buildinfo
   ui                   Fyne user interface
 tools/
   nextversion          next release version from Git tags (release workflow)
+  changelog            release notes from CHANGELOG.md and its update after a release (release workflow)
+  notices              license texts of the linked third-party code for internal/legal (build workflow)
   catalog-gen          generates catalog/plugins.json from catalog/sources.json
   softgl-pack          compresses the Mesa DLLs for internal/softgl (build workflow)
   icongen              derives the icon files from internal/branding/icon.png

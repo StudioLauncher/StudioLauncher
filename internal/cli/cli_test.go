@@ -64,6 +64,18 @@ func TestParse(t *testing.T) {
 	}
 }
 
+func TestParseLicenses(t *testing.T) {
+	o, err := Parse([]string{"--licenses"})
+	if err != nil || !o.Licenses || !o.Console() || o.Automation() {
+		t.Errorf("--licenses: %+v, %v", o, err)
+	}
+	var b strings.Builder
+	Usage(&b)
+	if !strings.Contains(b.String(), "--licenses") {
+		t.Error("help text lacks --licenses")
+	}
+}
+
 func TestParseErrors(t *testing.T) {
 	for _, tc := range []struct {
 		args []string

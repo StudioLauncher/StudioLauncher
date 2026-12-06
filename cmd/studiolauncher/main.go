@@ -37,6 +37,7 @@ import (
 	"github.com/StudioLauncher/StudioLauncher/internal/instance"
 	"github.com/StudioLauncher/StudioLauncher/internal/integration"
 	"github.com/StudioLauncher/StudioLauncher/internal/launch"
+	"github.com/StudioLauncher/StudioLauncher/internal/legal"
 	"github.com/StudioLauncher/StudioLauncher/internal/logging"
 	"github.com/StudioLauncher/StudioLauncher/internal/softgl"
 	"github.com/StudioLauncher/StudioLauncher/internal/state"
@@ -71,6 +72,14 @@ func run() int {
 	if o.Version {
 		fmt.Println(strings.Join(slices.DeleteFunc([]string{buildinfo.AppName, buildinfo.Version, buildinfo.ShortCommit(), buildinfo.Date},
 			func(s string) bool { return s == "" }), " "))
+		return cli.ExitOK
+	}
+	if o.Licenses {
+		if n := legal.Notices(); n != "" {
+			fmt.Print(n)
+		} else {
+			fmt.Println("This build contains no third-party notices; release builds include them. See " + legal.DocsURL)
+		}
 		return cli.ExitOK
 	}
 	if o.Unregister {

@@ -77,3 +77,5 @@ Die Nutzung von StudioLauncher beinhaltet keinerlei KI, weder lokal noch über e
 ## Lizenz
 
 StudioLauncher steht unter der [GNU Lesser General Public License v3.0 oder später](LICENSE).
+
+Komponenten Dritter und ihre Lizenzen nennt die [Dokumentation](https://studiolauncher.github.io/StudioLauncher/de/legal/); das Programm zeigt ihre vollständigen Lizenztexte unter *Über StudioLauncher → Lizenzen von Drittkomponenten*.

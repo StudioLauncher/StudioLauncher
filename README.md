@@ -7,6 +7,7 @@
 [![CI](https://github.com/StudioLauncher/StudioLauncher/actions/workflows/ci.yml/badge.svg)](https://github.com/StudioLauncher/StudioLauncher/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/StudioLauncher/StudioLauncher?include_prereleases&sort=semver)](https://github.com/StudioLauncher/StudioLauncher/releases)
 [![License: LGPL-3.0-or-later](https://img.shields.io/badge/license-LGPL--3.0--or--later-blue)](LICENSE)
+[![AI Autonomy Level 3 of 5 (semi-autonomous engineer)](https://img.shields.io/badge/AI%20Autonomy-Level%203%20of%205%20(semi--autonomous--engineer)-blue)](https://blog.jread.com/posts/ai-levels-of-autonomy-in-software-engineering/)
 
 Launcher and version manager for [OBS Studio](https://obsproject.com) on Windows and Linux.
 

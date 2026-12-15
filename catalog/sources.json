@@ -121,7 +121,8 @@
         "de": "Vektorskop, Waveform und Histogramm von Quellen oder der Programmausgabe für die Farbkorrektur."
       },
       "github": {
-        "repo": "norihiro/obs-color-monitor"
+        "repo": "norihiro/obs-color-monitor",
+        "min_version": "0.10.0"
       },
       "flatpak": {
         "ref": "com.obsproject.Studio.Plugin.ColorMonitor"
@@ -316,7 +317,8 @@
         "de": "Schaltet den Ton einer Quelle stumm und behält das Bild, etwa bei Medien- oder Browserquellen."
       },
       "github": {
-        "repo": "norihiro/obs-mute-filter"
+        "repo": "norihiro/obs-mute-filter",
+        "min_version": "0.4.0"
       },
       "flatpak": {
         "ref": "com.obsproject.Studio.Plugin.MuteFilter"

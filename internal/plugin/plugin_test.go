@@ -1,6 +1,7 @@
 package plugin
 
 import (
+	"archive/zip"
 	"os"
 	"path/filepath"
 	"strings"
@@ -187,5 +188,29 @@ func TestUnpackNSIS(t *testing.T) {
 	t.Logf("bin %s, data %s", bin, data)
 	if matches, _ := filepath.Glob(filepath.Join(bin, "*.pdb")); len(matches) > 0 {
 		t.Errorf("debug symbols extracted: %v", matches)
+	}
+}
+
+func TestUnpackZipWithProgram(t *testing.T) {
+	// A ZIP archive whose only file is a program, but no NSIS installer,
+	// is extracted as it is.
+	zipPath := filepath.Join(t.TempDir(), "tool.zip")
+	f, err := os.Create(zipPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	zw := zip.NewWriter(f)
+	w, _ := zw.Create("Tool/tool.exe")
+	_, _ = w.Write([]byte("MZ not an installer"))
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	_ = f.Close()
+	dir := filepath.Join(t.TempDir(), "out")
+	if err := Unpack(FormatZip, zipPath, dir); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "Tool", "tool.exe")); err != nil {
+		t.Fatalf("program not extracted: %v", err)
 	}
 }

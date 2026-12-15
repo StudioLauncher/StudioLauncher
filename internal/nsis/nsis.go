@@ -21,10 +21,16 @@
 // function calls. Files whose destination is not below $INSTDIR, or whose
 // destination depends on anything but $INSTDIR, $OUTDIR and variables set
 // from them, are ignored; installers use those for their own helpers
-// ($PLUGINSDIR) and for system folders.
+// ($PLUGINSDIR) and for system folders. One exception: installers that
+// write into the plugin folder OBS reads from ProgramData or AppData
+// (<shell folder>\obs-studio\plugins) are read as if that folder were
+// the installation directory, which yields the plugin folder layout
+// <plugin>/bin/64bit.
 //
-// Supported are NSIS 3 installers (ANSI and Unicode) in the default
-// non-solid mode with zlib (deflate) compression or without compression.
+// Supported are NSIS 3 installers (ANSI and Unicode, 32 and 64 bit) in the
+// default non-solid mode with zlib (deflate) compression or without
+// compression. The 64-bit builds of NSIS store the offsets in the header
+// as 64-bit values; they are recognised by their PE32+ stub.
 // Solid archives and the LZMA and bzip2 compressors are reported as
 // ErrUnsupported. Integrity is not checked here: callers verify the SHA-256
 // of the whole installer before reading it.
@@ -156,6 +162,7 @@ func open(f *os.File) (*Installer, error) {
 		return nil, fmt.Errorf("%w: solid archive", ErrUnsupported)
 	}
 	in := &Installer{f: f, dataStart: start, dataEnd: end}
+	wide, _ := isPE64(f)
 	header, err := in.block(0, headerLen)
 	if err != nil {
 		return nil, fmt.Errorf("read header: %w", err)
@@ -165,12 +172,28 @@ func open(f *os.File) (*Installer, error) {
 	}
 	// File data offsets count from the first block after the header.
 	in.dataStart = start + 4 + n
-	files, err := parseHeader(header)
+	files, err := parseHeader(header, wide)
 	if err != nil {
 		return nil, err
 	}
 	in.Files = files
 	return in, nil
+}
+
+// isPE64 reports whether the installer stub is a PE32+ (64-bit) program,
+// built by a 64-bit NSIS. Files without readable PE header are treated as
+// 32-bit installers.
+func isPE64(f io.ReaderAt) (bool, error) {
+	var dos [64]byte
+	if _, err := f.ReadAt(dos[:], 0); err != nil || dos[0] != 'M' || dos[1] != 'Z' {
+		return false, nil
+	}
+	peOff := int64(binary.LittleEndian.Uint32(dos[0x3c:]))
+	var pe [26]byte // signature, file header, optional header magic
+	if _, err := f.ReadAt(pe[:], peOff); err != nil || !bytes.Equal(pe[:4], []byte("PE\x00\x00")) {
+		return false, nil
+	}
+	return binary.LittleEndian.Uint16(pe[24:]) == 0x20b, nil
 }
 
 // findFirstHeader locates the first header and returns its position, the
@@ -252,14 +275,28 @@ type header struct {
 	vars    map[int]string
 }
 
-func parseHeader(h []byte) ([]File, error) {
+// parseHeader reads the destinations of the files from the header. wide
+// selects the layout of 64-bit installers.
+func parseHeader(h []byte, wide bool) ([]File, error) {
 	// flags, then eight blocks (offset, count): pages, sections, entries,
-	// strings, language tables, colours, font, data.
-	if len(h) < 4+8*8 {
+	// strings, language tables, colours, font, data. The offset is a
+	// pointer-sized value; 64-bit installers pack offset and count into
+	// 12 bytes.
+	stride := 8
+	if wide {
+		stride = 12
+	}
+	if len(h) < 4+8*stride {
 		return nil, fmt.Errorf("%w: header too short", ErrUnsupported)
 	}
 	block := func(i int) (off, num int) {
-		b := h[4+8*i:]
+		b := h[4+stride*i:]
+		if wide {
+			if binary.LittleEndian.Uint32(b[4:]) != 0 {
+				return -1, 0
+			}
+			return int(binary.LittleEndian.Uint32(b)), int(binary.LittleEndian.Uint32(b[8:]))
+		}
 		return int(binary.LittleEndian.Uint32(b)), int(binary.LittleEndian.Uint32(b[4:]))
 	}
 	entriesOff, entriesNum := block(2)
@@ -331,10 +368,21 @@ func parseHeader(h []byte) ([]File, error) {
 	return files, nil
 }
 
+// pluginsFolder follows the shell folder (ProgramData, AppData) in the
+// destinations of installers that write into the plugin folder of OBS.
+const pluginsFolder = `\obs-studio\plugins\`
+
 // relativePath turns an evaluated destination into a path relative to
-// $INSTDIR, or reports false if it is outside or not fully known.
+// $INSTDIR, or to the plugin folder of OBS, or reports false if it is
+// outside or not fully known.
 func relativePath(dest string) (string, bool) {
 	rest, ok := strings.CutPrefix(dest, `$INSTDIR\`)
+	if !ok {
+		after, isShell := strings.CutPrefix(dest, unknown)
+		if isShell && len(after) > len(pluginsFolder) && strings.EqualFold(after[:len(pluginsFolder)], pluginsFolder) {
+			rest, ok = after[len(pluginsFolder):], true
+		}
+	}
 	if !ok || strings.Contains(rest, unknown) || strings.Contains(rest, "$") {
 		return "", false
 	}
@@ -397,7 +445,8 @@ func (hd *header) str(offset int32) (string, error) {
 				continue
 			}
 			flush()
-			hd.special(&b, int(c), int(arg&0x7fff))
+			// Like in ANSI strings, both bytes carry seven bits each.
+			hd.special(&b, int(c), int(arg&0x7f)|int(arg>>8&0x7f)<<7)
 		}
 	}
 	pos := int(offset)

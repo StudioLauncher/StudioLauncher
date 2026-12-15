@@ -10,11 +10,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 - Linux: the version of a Flathub plugin extension can be chosen per launch profile, as on Windows. The plugin catalog now records which Flathub build contains which plugin version, and StudioLauncher installs the build of the chosen version with Flatpak; the builds installed on a computer are recorded as well. A launch profile can thus always return to an earlier version.
 - Plugin catalog: the Flathub builds of every plugin extension are recorded with their version (`flatpak_commit`) and kept over time. The catalog is regenerated daily.
+- Windows: plugins published as NSIS installer inside a ZIP archive, such as Teleport, are installed from the catalog.
 
 ### Fixed
 
 - Linux: the plugin list showed the newest GitHub release of a plugin as Flatpak version, although Flathub often publishes it later. The list now shows the version that is on Flathub, and starting a profile installs exactly that build. Until now, an extension installed once was never updated, so OBS could run an older version than the one shown.
 - Linux: when the catalog lists no build of an extension for the selected OBS version, the installed build is kept and loaded instead of skipping the plugin.
+- Windows: plugin installers built with a 64-bit NSIS, and Unicode installers that use variables in their target folders, are read correctly. Installers that write into the plugin folder of OBS in ProgramData or AppData are supported.
 
 ## [0.3.1] - 2026-12-06
 

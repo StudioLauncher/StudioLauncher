@@ -98,6 +98,9 @@ type GitHubSource struct {
 	Assets []AssetRule `json:"assets,omitempty"`
 	// NoBuildspec disables reading obs_min from buildspec.json.
 	NoBuildspec bool `json:"no_buildspec,omitempty"`
+	// MinVersion excludes older releases, for example releases whose
+	// module binary had another name.
+	MinVersion string `json:"min_version,omitempty"`
 }
 
 // AssetRule maps a release asset to a catalog platform.
@@ -246,6 +249,15 @@ func githubReleases(ctx context.Context, hc *http.Client, s Source, known map[st
 	// older archives are not usable does not cause all of them to be
 	// downloaded on every run.
 	maxExamined := 3 * limit
+	var minVersion obsver.Version
+	if s.GitHub.MinVersion != "" {
+		v, err := obsver.Parse(s.GitHub.MinVersion)
+		if err != nil {
+			warn.add("%s: invalid min_version %q: %v", s.ID, s.GitHub.MinVersion, err)
+			return nil
+		}
+		minVersion = v
+	}
 	var out []plugin.Release
 	examined := 0
 	for _, r := range rels {
@@ -258,6 +270,9 @@ func githubReleases(ctx context.Context, hc *http.Client, s Source, known map[st
 		v, err := obsver.Parse(r.TagName)
 		if err != nil {
 			// Tags such as "release-1.2" are not supported.
+			continue
+		}
+		if s.GitHub.MinVersion != "" && v.Less(minVersion) {
 			continue
 		}
 		examined++

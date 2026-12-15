@@ -251,11 +251,64 @@ func (s Store) Install(ctx context.Context, c Candidate, progress download.Progr
 // Unpack extracts a downloaded artifact of format into dir: a ZIP archive
 // completely, an NSIS installer with the files it would install into the
 // OBS folder. Debug symbols (.pdb), which are large and not needed to run,
-// are left out of installers.
+// are left out of installers. A ZIP archive whose only file is an NSIS
+// installer is unpacked like that installer.
 func Unpack(format, file, dir string) error {
-	if format != FormatNSIS {
-		return archive.ExtractZip(file, dir)
+	if format == FormatNSIS {
+		return unpackNSIS(file, dir)
 	}
+	if err := archive.ExtractZip(file, dir); err != nil {
+		return err
+	}
+	inner, ok, err := soleInstaller(dir)
+	if err != nil || !ok {
+		return err
+	}
+	// The installer is moved out of dir before its files are written
+	// there.
+	tmp := dir + ".installer.exe"
+	if err := os.Rename(inner, tmp); err != nil {
+		return err
+	}
+	defer os.Remove(tmp)
+	if err := fsutil.RemoveTree(dir); err != nil {
+		return err
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	return unpackNSIS(tmp, dir)
+}
+
+// soleInstaller returns the path of the only file below dir if that file is
+// an NSIS installer (.exe).
+func soleInstaller(dir string) (string, bool, error) {
+	var files []string
+	err := filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if !d.IsDir() {
+			files = append(files, p)
+		}
+		if len(files) > 1 {
+			return filepath.SkipAll
+		}
+		return nil
+	})
+	if err != nil || len(files) != 1 || !strings.EqualFold(filepath.Ext(files[0]), ".exe") {
+		return "", false, err
+	}
+	in, err := nsis.Open(files[0])
+	if err != nil {
+		// Another kind of program; the archive is used as it is.
+		return "", false, nil
+	}
+	_ = in.Close()
+	return files[0], true, nil
+}
+
+func unpackNSIS(file, dir string) error {
 	in, err := nsis.Open(file)
 	if err != nil {
 		return err

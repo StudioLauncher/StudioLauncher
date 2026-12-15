@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "revision": 7,
-  "generated": "2026-12-15T21:42:04Z",
+  "revision": 8,
+  "generated": "2026-12-15T22:13:42Z",
   "plugins": [
     {
       "id": "advanced-masks",
@@ -30,7 +30,8 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.AdvancedMasks"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.AdvancedMasks",
+              "flatpak_commit": "f9c58cc79532429c1a4dda1b02c0317142bd6299a0043eef4028e8327dbb5e81"
             }
           ]
         },
@@ -134,7 +135,8 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.SceneSwitcher"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.SceneSwitcher",
+              "flatpak_commit": "7c3d75f9daf15449b304c8a25904cd5bb0752df9ff15077597a58fcd9a7e90b3"
             }
           ]
         },
@@ -242,17 +244,6 @@
       },
       "releases": [
         {
-          "version": "2026.11.26",
-          "published": "2026-11-26T20:18:43Z",
-          "artifacts": [
-            {
-              "platform": "flatpak",
-              "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.AitumMultistream"
-            }
-          ]
-        },
-        {
           "version": "1.1.0",
           "published": "2026-12-14T15:46:25Z",
           "obs_min": "31.0.0",
@@ -286,6 +277,12 @@
               "url": "https://github.com/Aitum/obs-aitum-multistream/releases/download/1.0.10/aitum-multistream-windows.zip",
               "sha256": "2b99451df94e7f641edea608dbbbab1eaa37f156a88df7e1f905789a0c48dade",
               "size": 2583593
+            },
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.AitumMultistream",
+              "flatpak_commit": "812cf5f8fa4a636938e9d94b1d44fcea45b3c759f7e2f03228a4a226c5a8b1cc"
             }
           ]
         },
@@ -378,7 +375,8 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.AitumStreamSuite"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.AitumStreamSuite",
+              "flatpak_commit": "6c501eb05c7b3729e693f1cbe0b8425b60b86702857861fd437278bac0f7f818"
             }
           ]
         },
@@ -485,7 +483,8 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.AudioMonitor"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.AudioMonitor",
+              "flatpak_commit": "4d567ddda5f69e373679dc08c492dbe3b19fee2233616476b6b5e274fb63f782"
             }
           ]
         },
@@ -576,13 +575,14 @@
           ]
         },
         {
-          "version": "1.3.1",
+          "version": "1.3.3",
           "published": "2025-11-14T11:56:53Z",
           "artifacts": [
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.BackgroundRemoval"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.BackgroundRemoval",
+              "flatpak_commit": "ccd8b50d1c8fe4d2c2843d2b7a130a1163be84642863df9a70253b0286802eca"
             }
           ]
         },
@@ -666,7 +666,8 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.ColorMonitor"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.ColorMonitor",
+              "flatpak_commit": "97627046d9a3a4811c0abaaabc656e2809422495df25e6f23bab4d9706f1860a"
             }
           ]
         },
@@ -723,7 +724,8 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.CompositeBlur"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.CompositeBlur",
+              "flatpak_commit": "405f8e65956bf52ee92cb778c95c2dee0a36d267cb9e8c197911580d9972dd8f"
             }
           ]
         },
@@ -810,17 +812,6 @@
       },
       "releases": [
         {
-          "version": "2026.10.10",
-          "published": "2026-10-10T05:11:08Z",
-          "artifacts": [
-            {
-              "platform": "flatpak",
-              "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.Countdown"
-            }
-          ]
-        },
-        {
           "version": "2.2.1",
           "published": "2026-11-08T18:30:56Z",
           "obs_min": "31.1.0",
@@ -878,7 +869,7 @@
               "platform": "flatpak",
               "format": "flatpak",
               "flatpak_ref": "com.obsproject.Studio.Plugin.Countdown",
-              "flatpak_commit": "434253854860cb97fdd15b9569b78f46403a3e172cf895874d98cb7b2f9d486b"
+              "flatpak_commit": "00d21bbf5d21aacc7c962229375f8760188442e550b56c3121f590df951aafd8"
             }
           ]
         },
@@ -979,17 +970,6 @@
               "size": 1264421
             }
           ]
-        },
-        {
-          "version": "4.0.2",
-          "published": "2026-11-19T06:57:56Z",
-          "artifacts": [
-            {
-              "platform": "flatpak",
-              "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.DistroAV"
-            }
-          ]
         }
       ]
     },
@@ -1020,7 +1000,8 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.DownstreamKeyer"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.DownstreamKeyer",
+              "flatpak_commit": "2963830c59fb468508ab15d5ca5e1e99cedace682cdc12e3dfddddb286b60fac"
             }
           ]
         },
@@ -1083,13 +1064,14 @@
       },
       "releases": [
         {
-          "version": "2026.7.22",
+          "version": "2.5.1",
           "published": "2026-07-22T05:42:33Z",
           "artifacts": [
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.DroidCam"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.DroidCam",
+              "flatpak_commit": "3dde42bdb84db10d7524e00221ff7b36fe1f62994d64cbef40e04e796920567c"
             }
           ]
         },
@@ -1150,7 +1132,8 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.FreezeFilter"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.FreezeFilter",
+              "flatpak_commit": "d6f8c111bf43c6d1ccae083164778e58a899219aa59667932cdbad647b50336c"
             }
           ]
         },
@@ -1181,13 +1164,14 @@
       },
       "releases": [
         {
-          "version": "2026.1.2",
+          "version": "0.3.3",
           "published": "2026-01-02T15:06:57Z",
           "artifacts": [
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.GradientSource"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.GradientSource",
+              "flatpak_commit": "dd45329ee9d90ffe937be7352683c81ceb26efc66327073dbafb871899b1d6cc"
             }
           ]
         }
@@ -1206,17 +1190,6 @@
       },
       "releases": [
         {
-          "version": "6.8",
-          "published": "2026-01-27T07:35:51Z",
-          "artifacts": [
-            {
-              "platform": "flatpak",
-              "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.Gstreamer"
-            }
-          ]
-        },
-        {
           "version": "0.4.1",
           "published": "2024-08-01T20:26:25Z",
           "artifacts": [
@@ -1224,7 +1197,7 @@
               "platform": "flatpak",
               "format": "flatpak",
               "flatpak_ref": "com.obsproject.Studio.Plugin.Gstreamer",
-              "flatpak_commit": "52745fe4e20e0058fec80d245f3f9c64c14fe246d3feb48b7352948a271a854e"
+              "flatpak_commit": "7f5ec1aa6701340a4f767c37a9f7b07b0879c8f04c27344a6f28cac95bf8a9ef"
             }
           ]
         },
@@ -1254,6 +1227,54 @@
         "en": "Shows keyboard, mouse and gamepad input as an overlay."
       },
       "releases": [
+        {
+          "version": "2024.3.6",
+          "published": "2024-03-06T22:00:30Z",
+          "artifacts": [
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.InputOverlay",
+              "flatpak_commit": "173baa47ebfc74fefe75df46b23575e4458dcc253fe8f394cb2389627ec83503"
+            }
+          ]
+        },
+        {
+          "version": "2023.12.6",
+          "published": "2023-12-06T05:27:43Z",
+          "artifacts": [
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.InputOverlay",
+              "flatpak_commit": "66bbd388be662202ec308326425cf15fb09e241d4f7f15ef40cd1ff1dd7936fd"
+            }
+          ]
+        },
+        {
+          "version": "2022.9.1",
+          "published": "2022-09-01T14:08:29Z",
+          "artifacts": [
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.InputOverlay",
+              "flatpak_commit": "e8596d3bad6a4ce1705f12a8eb13438f3eb2e6ca84231f8815b88f8d25a090a5"
+            }
+          ]
+        },
+        {
+          "version": "2021.12.27",
+          "published": "2021-12-27T22:35:03Z",
+          "artifacts": [
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.InputOverlay",
+              "flatpak_commit": "96efeeed75501876a45e12a1e7c150470e38f19ee9771ff91170582733af421d"
+            }
+          ]
+        },
         {
           "version": "5.1.3",
           "published": "2026-10-29T21:24:06Z",
@@ -1321,11 +1342,6 @@
               "url": "https://github.com/univrsal/input-overlay/releases/download/v5.0.5/input-overlay-5.0.5-windows-x64.zip",
               "sha256": "a7b3395830829e3affecb6ae76134af4b624135d7dc51a8c2f189b651384a8ec",
               "size": 3548105
-            },
-            {
-              "platform": "flatpak",
-              "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.InputOverlay"
             }
           ]
         }
@@ -1367,7 +1383,8 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.MoveTransition"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.MoveTransition",
+              "flatpak_commit": "b8454158d9de5709aeaae00aaf27e27e1928b597294f4edf1f1abbd42585ff28"
             }
           ]
         },
@@ -1452,7 +1469,8 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.MuteFilter"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.MuteFilter",
+              "flatpak_commit": "a8f7feddd3155212be60881f991291841db44a058c0634cd4b7e4d46c3aa9cfd"
             }
           ]
         },
@@ -1482,17 +1500,6 @@
       },
       "releases": [
         {
-          "version": "2023.6.28",
-          "published": "2023-06-28T09:05:22Z",
-          "artifacts": [
-            {
-              "platform": "flatpak",
-              "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.NVFBC"
-            }
-          ]
-        },
-        {
           "version": "0.0.7",
           "published": "2022-09-03T20:49:50Z",
           "artifacts": [
@@ -1500,7 +1507,7 @@
               "platform": "flatpak",
               "format": "flatpak",
               "flatpak_ref": "com.obsproject.Studio.Plugin.NVFBC",
-              "flatpak_commit": "aac15e80beac59afb1dbb04d562bf1e1248e0e666b2217165062cbec56a88a68"
+              "flatpak_commit": "2396c3770db6c3db359bf1e7bd6c2965fd2e3ac65995195ea95b89b732afc474"
             }
           ]
         },
@@ -1549,7 +1556,8 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.PipeWireAudioCapture"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.PipeWireAudioCapture",
+              "flatpak_commit": "14ffd99c9cdffd876d18d8f24ef06d634b12485f6dcc983cef40a72904cd4364"
             }
           ]
         },
@@ -1586,7 +1594,8 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.OBSPWVideo"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.OBSPWVideo",
+              "flatpak_commit": "ca6f6578de277959c738f22ba83aceffd5d3456f18e4ff71337939f9255318d1"
             }
           ]
         },
@@ -1629,17 +1638,6 @@
       },
       "releases": [
         {
-          "version": "2026.10.30",
-          "published": "2026-10-30T13:41:23Z",
-          "artifacts": [
-            {
-              "platform": "flatpak",
-              "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.RetroEffects"
-            }
-          ]
-        },
-        {
           "version": "1.1.1",
           "published": "2026-10-24T13:45:59Z",
           "obs_min": "30.0.0",
@@ -1650,6 +1648,12 @@
               "url": "https://github.com/FiniteSingularity/obs-retro-effects/releases/download/1.1.1/obs-retro-effects-1.1.1-windows-x64.zip",
               "sha256": "43df5e2b860c125a8ea7a1a6e89b611e2ac3129fef5dc85da87747d8d6967921",
               "size": 390631
+            },
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.RetroEffects",
+              "flatpak_commit": "6f951cc392ce3b70d983ce1040c85b75580265cf6550c3154848f66fd1dc8bc7"
             }
           ]
         },
@@ -1730,17 +1734,6 @@
       },
       "releases": [
         {
-          "version": "26.08",
-          "published": "2026-10-25T08:28:17Z",
-          "artifacts": [
-            {
-              "platform": "flatpak",
-              "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.ScaleToSound"
-            }
-          ]
-        },
-        {
           "version": "1.2.5",
           "published": "2025-07-13T12:49:31Z",
           "obs_min": "31.0.0",
@@ -1756,7 +1749,7 @@
               "platform": "flatpak",
               "format": "flatpak",
               "flatpak_ref": "com.obsproject.Studio.Plugin.ScaleToSound",
-              "flatpak_commit": "3d75d7aa13b8a69a6f4f5127bd0966e9dc22baacbb159e19170977a5180f32c9"
+              "flatpak_commit": "42dc3cc14edee59735573c83de97c05e4628fa51416e14fde40494a86adc4340"
             }
           ]
         },
@@ -1891,7 +1884,8 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.Shaderfilter"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.Shaderfilter",
+              "flatpak_commit": "c3aff0f214de36b4a67210e54bc757e1e8de30019aa08c3cfa42394570abc794"
             }
           ]
         },
@@ -1990,7 +1984,8 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.SourceClone"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.SourceClone",
+              "flatpak_commit": "47929afbac0f5544b7c89ff2b7725c1ce38dec8b995e171cf75831858bd1d762"
             }
           ]
         },
@@ -2051,7 +2046,8 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.SourceCopy"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.SourceCopy",
+              "flatpak_commit": "1829ac9b5f346ed43241d56e15e6511f6a513f645d66e4f9415dfe0893b20bbe"
             }
           ]
         },
@@ -2088,7 +2084,8 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.SourceRecord"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.SourceRecord",
+              "flatpak_commit": "f2b8eee9ec0ac57c5ec30c92e61887536a9af85f5646ee6e89adcdb284a3898a"
             }
           ]
         },
@@ -2143,17 +2140,6 @@
       },
       "releases": [
         {
-          "version": "2026.6.9",
-          "published": "2026-06-09T17:12:09Z",
-          "artifacts": [
-            {
-              "platform": "flatpak",
-              "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.StreamDeckOBSStudioLinuxPlugin"
-            }
-          ]
-        },
-        {
           "version": "5.5.4.2",
           "published": "2026-06-07T15:12:20Z",
           "artifacts": [
@@ -2161,7 +2147,7 @@
               "platform": "flatpak",
               "format": "flatpak",
               "flatpak_ref": "com.obsproject.Studio.Plugin.StreamDeckOBSStudioLinuxPlugin",
-              "flatpak_commit": "042590fbadf564595301b243601e5ea4ae9e945cc32ce4115e14d1afa04efcb1"
+              "flatpak_commit": "9eb3aa66ed80f155e77989dc93cc914d25b46469bb9ddc009ce1c26f4c2bdaf1"
             }
           ]
         },
@@ -2206,7 +2192,8 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.StrokeGlowShadow"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.StrokeGlowShadow",
+              "flatpak_commit": "71f7005a8f174ac9f76cc9df3b4626c46f44d4bd7ba4bb69bb1496a5b43415fb"
             }
           ]
         },
@@ -2294,12 +2281,20 @@
       "releases": [
         {
           "version": "0.8.0",
-          "published": "2026-09-27T20:37:21Z",
+          "published": "2026-09-21T18:12:19Z",
           "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/fzwoch/obs-teleport/releases/download/0.8.0/Teleport-0.8.0-Windows-x86_64.zip",
+              "sha256": "2a3be1bc87d12260abf5a14a42548a96e6a7cfff9e264a97391de6b3d2410817",
+              "size": 2064244
+            },
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.Teleport"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.Teleport",
+              "flatpak_commit": "df5b9a57effe3d7d548da85044ec3767defa08ab51a32f0311a954ee2115a658"
             }
           ]
         },
@@ -2356,7 +2351,8 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.TransitionTable"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.TransitionTable",
+              "flatpak_commit": "7e68dbbd2d30759734408560ffb0d1b89c3d919c28b6700b60f6ecd1a6f25f70"
             }
           ]
         },
@@ -2407,17 +2403,6 @@
       },
       "releases": [
         {
-          "version": "2026.11.2",
-          "published": "2026-11-02T06:03:08Z",
-          "artifacts": [
-            {
-              "platform": "flatpak",
-              "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.GStreamerVaapi"
-            }
-          ]
-        },
-        {
           "version": "0.4.2",
           "published": "2026-11-02T05:34:09Z",
           "artifacts": [
@@ -2425,7 +2410,7 @@
               "platform": "flatpak",
               "format": "flatpak",
               "flatpak_ref": "com.obsproject.Studio.Plugin.GStreamerVaapi",
-              "flatpak_commit": "e4cf2d24f7c5bbc6818c656ec32c020863aca357c29f6c5c74f56c8a8a1c9a5d"
+              "flatpak_commit": "2aee45e58ac7f520f25c56f11c6c4330e34fc09b4dc6505125cf2b7b18dcf1fa"
             }
           ]
         },
@@ -2479,7 +2464,8 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.VerticalCanvas"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.VerticalCanvas",
+              "flatpak_commit": "5773c243ad2c60157b781420b978d4b04219580e03c85d92ce5c5c5706b92a9f"
             }
           ]
         },
@@ -2572,13 +2558,14 @@
       },
       "releases": [
         {
-          "version": "2026.5.28",
+          "version": "1.5.6",
           "published": "2026-05-28T10:45:34Z",
           "artifacts": [
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.OBSVkCapture"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.OBSVkCapture",
+              "flatpak_commit": "f1df504bb849a81d8bf2c3f7d79218a44a1581a180338068b7016490217a9778"
             }
           ]
         },
@@ -2627,7 +2614,44 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.waveform"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.waveform",
+              "flatpak_commit": "d03b36d5c02da61d6994a2e0d55c1faad3cdf34f580dbe1d6ee07e5b0b754b34"
+            }
+          ]
+        },
+        {
+          "version": "2026.7.12",
+          "published": "2026-07-12T03:16:39Z",
+          "artifacts": [
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.waveform",
+              "flatpak_commit": "4c3700dfe3b55910965ed38d8c574e388b4981428a1378836c3277c85d51a3a5"
+            }
+          ]
+        },
+        {
+          "version": "2024.7.16",
+          "published": "2024-07-16T23:12:43Z",
+          "artifacts": [
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.waveform",
+              "flatpak_commit": "90bda9babf285483e7b0b8463658abf3d876f84cca6a55c20ec7c1b733d04c64"
+            }
+          ]
+        },
+        {
+          "version": "2024.2.26",
+          "published": "2024-02-26T05:24:31Z",
+          "artifacts": [
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.waveform",
+              "flatpak_commit": "34c5f672364ce800df763df4142075b7b8eb359161ac8a7102f19c25ad2d1292"
             }
           ]
         },

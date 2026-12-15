@@ -1,7 +1,6 @@
 package obsruntime
 
 import (
-	"bufio"
 	"bytes"
 	"context"
 	"errors"
@@ -18,6 +17,7 @@ import (
 	"time"
 
 	"github.com/StudioLauncher/StudioLauncher/internal/download"
+	"github.com/StudioLauncher/StudioLauncher/internal/flatpakinfo"
 	"github.com/StudioLauncher/StudioLauncher/internal/fsutil"
 	"github.com/StudioLauncher/StudioLauncher/internal/ghrelease"
 	"github.com/StudioLauncher/StudioLauncher/internal/obsver"
@@ -142,48 +142,6 @@ func (b *FlatpakBackend) ensureRemotes(ctx context.Context, installDir string, b
 	return nil
 }
 
-// infoBlock is one "Key: value" block of `flatpak remote-info` output.
-type infoBlock map[string]string
-
-// parseRemoteInfo splits the output of `flatpak remote-info --log` into the
-// header block (current commit) and the history entries.
-func parseRemoteInfo(out []byte) (head infoBlock, history []infoBlock) {
-	head = infoBlock{}
-	cur := head
-	inHistory := false
-	sc := bufio.NewScanner(bytes.NewReader(out))
-	for sc.Scan() {
-		line := strings.TrimSpace(sc.Text())
-		if line == "" {
-			continue
-		}
-		if line == "History:" {
-			inHistory = true
-			continue
-		}
-		k, v, ok := strings.Cut(line, ":")
-		if !ok {
-			continue
-		}
-		k, v = strings.TrimSpace(k), strings.TrimSpace(v)
-		if inHistory && k == "Commit" {
-			cur = infoBlock{}
-			history = append(history, cur)
-		}
-		cur[k] = v
-	}
-	return head, history
-}
-
-func parseFlatpakDate(s string) time.Time {
-	for _, layout := range []string{"2006-01-02 15:04:05 -0700", "2006-01-02 15:04:05 +0000", time.RFC3339} {
-		if t, err := time.Parse(layout, s); err == nil {
-			return t
-		}
-	}
-	return time.Time{}
-}
-
 // Mapping OBS versions to Flathub builds
 //
 // Flathub does not record which OBS version a historic build contains: the
@@ -228,13 +186,13 @@ func (b *FlatpakBackend) flathubHistory(ctx context.Context, remote, branch stri
 	if err != nil {
 		return nil, err
 	}
-	head, history := parseRemoteInfo(raw)
+	head, history := flatpakinfo.Parse(raw)
 	var out []flathubCommit
-	for _, e := range append([]infoBlock{head}, history...) {
+	for _, e := range append([]flatpakinfo.Block{head}, history...) {
 		if e["Commit"] == "" {
 			continue
 		}
-		out = append(out, flathubCommit{Commit: e["Commit"], Date: parseFlatpakDate(e["Date"])})
+		out = append(out, flathubCommit{Commit: e["Commit"], Date: flatpakinfo.ParseDate(e["Date"])})
 	}
 	return out, nil
 }
@@ -418,7 +376,7 @@ func (b *FlatpakBackend) installBundle(ctx context.Context, a Available, p Progr
 	if err != nil {
 		return fail(fmt.Errorf("the bundle does not contain %s: %w", FlatpakAppID, err))
 	}
-	info, _ := parseRemoteInfo(out)
+	info, _ := flatpakinfo.Parse(out)
 	branch := info["Branch"]
 	if branch == "" {
 		branch = flatpakStableBranch
@@ -440,7 +398,7 @@ func (b *FlatpakBackend) installedVersion(ctx context.Context, dir, ref string) 
 	if err != nil {
 		return "", err
 	}
-	h, _ := parseRemoteInfo(out)
+	h, _ := flatpakinfo.Parse(out)
 	return h["Version"], nil
 }
 

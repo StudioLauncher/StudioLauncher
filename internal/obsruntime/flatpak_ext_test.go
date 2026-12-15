@@ -58,69 +58,60 @@ func (f *fakeFlathub) run(_ context.Context, _ []string, args ...string) ([]byte
 
 const testRef = "com.obsproject.Studio.Plugin.Test"
 
-func TestDeployExtensionUpdatesAndGoesBack(t *testing.T) {
-	ctx := context.Background()
-	f := &fakeFlathub{head: "c1", versions: map[string]string{"c1": "1.0.0", "c2": "1.1.0"}}
-	b := &FlatpakBackend{Dir: t.TempDir(), Run: f.run}
-	inst := Installed{Path: t.TempDir()}
+func newExtTest(t *testing.T) (*FlatpakBackend, *fakeFlathub, Installed) {
+	f := &fakeFlathub{head: "c2", versions: map[string]string{"c1": "1.0.0", "c2": "1.1.0"}}
+	return &FlatpakBackend{Dir: t.TempDir(), Run: f.run}, f, Installed{Path: t.TempDir()}
+}
 
-	// First start: the newest build is installed and recorded.
-	got, err := b.deployExtension(ctx, inst, ExtensionRequest{Ref: testRef, Expect: "1.0.0"})
-	if err != nil || got.Version != "1.0.0" || f.installed != 1 {
-		t.Fatalf("install: %+v, %v (installs %d)", got, err, f.installed)
+func TestDeployExtensionCatalogBuilds(t *testing.T) {
+	ctx := context.Background()
+	b, f, inst := newExtTest(t)
+
+	// The newest catalog release is on Flathub: installing it is enough.
+	got, err := b.deployExtension(ctx, inst, ExtensionRequest{Ref: testRef, Version: "1.1.0", Commits: []string{"c2"}})
+	if err != nil || got.Version != "1.1.0" || f.installed != 1 || f.updates != 0 {
+		t.Fatalf("install: %+v, %v (installs %d, updates %d)", got, err, f.installed, f.updates)
 	}
 
-	// Flathub publishes 1.1.0; the automatic selection updates to it.
-	f.head = "c2"
-	got, err = b.deployExtension(ctx, inst, ExtensionRequest{Ref: testRef, Expect: "1.1.0"})
-	if err != nil || got.Version != "1.1.0" || f.deployed != "c2" {
-		t.Fatalf("update: %+v, %v (deployed %s)", got, err, f.deployed)
+	// The profile pins 1.0.0: its catalog build is deployed.
+	got, err = b.deployExtension(ctx, inst, ExtensionRequest{Ref: testRef, Version: "1.0.0", Commits: []string{"c1"}, Pinned: true})
+	if err != nil || got.Version != "1.0.0" || f.deployed != "c1" {
+		t.Fatalf("pin: %+v, %v (deployed %s)", got, err, f.deployed)
+	}
+	// Starting again needs no flatpak update.
+	n := f.updates
+	if _, err := b.deployExtension(ctx, inst, ExtensionRequest{Ref: testRef, Version: "1.0.0", Commits: []string{"c1"}, Pinned: true}); err != nil || f.updates != n {
+		t.Fatalf("pin again: %v, %d updates", err, f.updates-n)
 	}
 	if vs := b.extensionVersions(testRef); strings.Join(vs, ",") != "1.1.0,1.0.0" {
 		t.Fatalf("recorded versions: %v", vs)
 	}
 
-	// The profile pins 1.0.0: the recorded build is deployed again.
-	got, err = b.deployExtension(ctx, inst, ExtensionRequest{Ref: testRef, Version: "1.0.0", Expect: "1.1.0"})
-	if err != nil || got.Version != "1.0.0" || f.deployed != "c1" {
-		t.Fatalf("pin: %+v, %v (deployed %s)", got, err, f.deployed)
-	}
-	// A second start with the pin changes nothing.
-	n := f.updates
-	if _, err := b.deployExtension(ctx, inst, ExtensionRequest{Ref: testRef, Version: "1.0.0"}); err != nil || f.updates != n {
-		t.Fatalf("pin again: %v, %d updates", err, f.updates-n)
+	// A catalog without commits: the recorded build of the version is used.
+	if got, err := b.deployExtension(ctx, inst, ExtensionRequest{Ref: testRef, Version: "1.1.0"}); err != nil || got.Commit != "c2" {
+		t.Fatalf("recorded build: %+v, %v", got, err)
 	}
 }
 
 func TestDeployExtensionKeepsBuildOnFailure(t *testing.T) {
 	ctx := context.Background()
-	f := &fakeFlathub{head: "c1", versions: map[string]string{"c1": "1.0.0", "c2": "1.1.0"}}
-	b := &FlatpakBackend{Dir: t.TempDir(), Run: f.run}
-	inst := Installed{Path: t.TempDir()}
-	if _, err := b.deployExtension(ctx, inst, ExtensionRequest{Ref: testRef}); err != nil {
+	b, f, inst := newExtTest(t)
+	if _, err := b.deployExtension(ctx, inst, ExtensionRequest{Ref: testRef, Version: "1.1.0", Commits: []string{"c2"}}); err != nil {
 		t.Fatal(err)
 	}
 
 	// Offline: the installed build stays and is reported.
-	f.offline, f.head = true, "c2"
-	got, err := b.deployExtension(ctx, inst, ExtensionRequest{Ref: testRef})
-	if !errors.Is(err, ErrExtensionNotUpdated) || got.Commit != "c1" {
+	f.offline = true
+	got, err := b.deployExtension(ctx, inst, ExtensionRequest{Ref: testRef, Version: "1.0.0", Commits: []string{"c1"}, Pinned: true})
+	if !errors.Is(err, ErrExtensionNotUpdated) || got.Commit != "c2" || f.deployed != "c2" {
+		t.Fatalf("offline pin: %+v, %v", got, err)
+	}
+	got, err = b.deployExtension(ctx, inst, ExtensionRequest{Ref: testRef})
+	if !errors.Is(err, ErrExtensionNotUpdated) || got.Version != "1.1.0" {
 		t.Fatalf("offline update: %+v, %v", got, err)
 	}
 
-	// Online again and updated; then the pinned old build cannot be
-	// deployed: the current build stays instead of jumping elsewhere.
-	f.offline = false
-	if _, err := b.deployExtension(ctx, inst, ExtensionRequest{Ref: testRef}); err != nil || f.deployed != "c2" {
-		t.Fatalf("update: %v", err)
-	}
-	f.offline = true
-	got, err = b.deployExtension(ctx, inst, ExtensionRequest{Ref: testRef, Version: "1.0.0"})
-	if !errors.Is(err, ErrExtensionNotUpdated) || got.Version != "1.1.0" || f.deployed != "c2" {
-		t.Fatalf("offline pin: %+v, %v", got, err)
-	}
-
-	// No compatible build in the catalog: the installed build is kept.
+	// No compatible release in the catalog: the installed build is kept ...
 	f.offline, f.head = false, "c3"
 	f.versions["c3"] = "2.0.0"
 	got, err = b.deployExtension(ctx, inst, ExtensionRequest{Ref: testRef, Keep: true})
@@ -129,26 +120,31 @@ func TestDeployExtensionKeepsBuildOnFailure(t *testing.T) {
 	}
 	// ... and nothing is installed into an installation without it.
 	other := Installed{Path: t.TempDir()}
-	f2 := &fakeFlathub{head: "c3", versions: f.versions}
-	b.Run = f2.run
-	if _, err := b.deployExtension(ctx, other, ExtensionRequest{Ref: testRef, Keep: true}); !errors.Is(err, ErrExtensionMissing) || f2.installed != 0 {
+	f.deployed = ""
+	if _, err := b.deployExtension(ctx, other, ExtensionRequest{Ref: testRef, Keep: true}); !errors.Is(err, ErrExtensionMissing) || f.installed != 1 {
 		t.Fatalf("keep without build: %v", err)
 	}
 }
 
-func TestDeployExtensionUnknownPin(t *testing.T) {
+func TestDeployExtensionUnknownBuilds(t *testing.T) {
 	ctx := context.Background()
-	// The build metadata carries no version: the catalog names it.
-	f := &fakeFlathub{head: "c1", versions: map[string]string{"c1": ""}}
-	b := &FlatpakBackend{Dir: t.TempDir(), Run: f.run}
-	inst := Installed{Path: t.TempDir()}
+	b, f, inst := newExtTest(t)
 
-	got, err := b.deployExtension(ctx, inst, ExtensionRequest{Ref: testRef, Version: "0.9.0", Expect: "1.0.0"})
-	if !errors.Is(err, ErrExtensionVersionUnknown) || got.Version != "1.0.0" {
+	// A pinned version without known build: the newest build is used and
+	// the mismatch reported.
+	got, err := b.deployExtension(ctx, inst, ExtensionRequest{Ref: testRef, Version: "0.9.0", Pinned: true})
+	if !errors.Is(err, ErrExtensionVersionUnknown) || got.Version != "1.1.0" {
 		t.Fatalf("unknown pin: %+v, %v", got, err)
 	}
-	// The name given by the catalog is kept for this build.
+
+	// A build without version in its metadata is named after the catalog
+	// release it was deployed for.
+	f.versions["c1"] = ""
+	got, err = b.deployExtension(ctx, inst, ExtensionRequest{Ref: testRef, Version: "1.0.0", Commits: []string{"c1"}})
+	if err != nil || got.Version != "1.0.0" {
+		t.Fatalf("unnamed build: %+v, %v", got, err)
+	}
 	if got, _ := b.deployedExtension(ctx, inst.Path, testRef); got.Version != "1.0.0" {
-		t.Fatalf("recorded version: %+v", got)
+		t.Fatalf("recorded name: %+v", got)
 	}
 }

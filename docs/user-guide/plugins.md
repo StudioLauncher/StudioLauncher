@@ -33,16 +33,18 @@ The choice is stored per launch profile and kept when the OBS version changes. I
 
 ### Linux: Flathub extensions
 
-Flathub publishes only the newest build of an extension, but keeps the earlier ones. StudioLauncher therefore handles versions on Linux as follows:
+On Linux, plugins are Flathub extensions. Flathub serves only the newest build of an extension directly, but keeps the earlier ones. The plugin catalog records which Flathub build contains which plugin version, so the version selector works as on Windows:
 
 | Entry | Meaning |
 |---|---|
-| **Automatic (x.y.z)** | every start updates the extension to the newest build on Flathub, as the version shown in the list |
+| **Automatic (x.y.z)** | the newest release the catalog lists with a Flathub build for the selected OBS version; every start switches the extension to this build |
 | **Automatic (keep the installed version)** | the catalog lists no build for the selected OBS version; the build installed so far is kept and not updated |
-| a version number | exactly this version; offered are the versions that already ran on this computer |
-| version number with "not used on this computer yet" | the version was chosen on another computer; until it has run here, the newest build is loaded |
+| a version number | exactly this build, stored in the launch profile |
+| version number with "no Flathub build known" | the version was chosen on another computer or with an older catalog; the newest build is loaded until its build is known |
 
-Before every update, StudioLauncher records the build used so far (`obs/flatpak/extensions.json` in the data folder). If a new version causes problems, choose the previous version number in the launch profile: the next start installs that build again from Flathub. Without network access the installed build stays and a notice says so. Each OBS version has its own Flatpak installation, so the builds of different OBS versions do not affect each other.
+Besides the catalog, StudioLauncher records every build it installs (`obs/flatpak/extensions.json` in the data folder), so versions that ran on this computer stay selectable as well. Without network access the installed build stays and a notice says so. Each OBS version has its own Flatpak installation, so the builds of different OBS versions do not affect each other.
+
+Flathub sometimes publishes a new plugin version later than the plugin's GitHub page. The plugin list shows the version that is on Flathub; plugins with an update check of their own may still announce the GitHub version.
 
 ## Plugins on this computer (Windows)
 

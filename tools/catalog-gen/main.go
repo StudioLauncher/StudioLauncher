@@ -5,8 +5,9 @@
 // selects the release assets that match the configured patterns, downloads
 // them, computes their SHA-256 digests and checks that the archive actually
 // contains the plugin module in a layout the launcher understands. Only
-// verified artifacts end up in the catalog. Flatpak extensions are verified
-// with `flatpak remote-info` when the flatpak command is available.
+// verified artifacts end up in the catalog. Flatpak extensions are read
+// from Flathub with the flatpak command: every build with its version
+// becomes an artifact of the matching release (see flatpak.go).
 //
 // Artifacts whose URL is already listed in the previous catalog are taken
 // over without downloading them again; release assets on GitHub are
@@ -167,6 +168,12 @@ func run(sourcesPath, outPath, workDir string) error {
 	defer cancel()
 	hc := &http.Client{Timeout: 10 * time.Minute}
 	var warn warnings
+	var fh *flathub
+	if _, err := exec.LookPath("flatpak"); err == nil {
+		fh = newFlathub(execFlatpak, workDir)
+	} else {
+		slog.Info("flatpak not available; Flathub builds are taken over from the previous catalog")
+	}
 	out := plugin.Catalog{Schema: plugin.SchemaVersion, Generated: time.Now().UTC().Truncate(time.Second)}
 
 	for _, s := range src.Plugins {
@@ -180,7 +187,7 @@ func run(sourcesPath, outPath, workDir string) error {
 			e.Releases = githubReleases(ctx, hc, s, known, workDir, &warn)
 		}
 		if s.Flatpak != nil && s.Flatpak.Ref != "" {
-			addFlatpak(ctx, &e, s, &warn)
+			addFlatpak(ctx, fh, &e, s, previousByID[s.ID], &warn)
 		}
 
 		if len(e.Releases) == 0 {
@@ -530,66 +537,6 @@ func assetFormat(name string) (string, error) {
 		return plugin.FormatNSIS, nil
 	}
 	return "", fmt.Errorf("only ZIP archives and NSIS installers are supported")
-}
-
-// addFlatpak attaches the Flatpak extension to the newest release, or
-// creates a release from the extension's own version when the plugin has no
-// GitHub releases in the catalog.
-func addFlatpak(ctx context.Context, e *plugin.Entry, s Source, warn *warnings) {
-	art := plugin.Artifact{Platform: plugin.PlatformFlatpak, Format: plugin.FormatFlatpak, FlatpakRef: s.Flatpak.Ref}
-	version := ""
-	if _, err := exec.LookPath("flatpak"); err == nil {
-		cmd := exec.CommandContext(ctx, "flatpak", "remote-info", "--user", "flathub", s.Flatpak.Ref+"//stable")
-		// Field names in the output are translated; parse the C locale.
-		cmd.Env = append(os.Environ(), "LC_ALL=C", "LANGUAGE=")
-		out, err := cmd.CombinedOutput()
-		if err != nil {
-			warn.add("%s: Flatpak extension %s not found on Flathub: %s", s.ID, s.Flatpak.Ref, strings.TrimSpace(string(out)))
-			return
-		}
-		version = remoteInfoVersion(string(out))
-	} else {
-		slog.Info("flatpak not available; extension reference not verified", "ref", s.Flatpak.Ref)
-	}
-	if len(e.Releases) > 0 {
-		e.Releases[0].Artifacts = append(e.Releases[0].Artifacts, art)
-		return
-	}
-	if _, err := obsver.Parse(version); err != nil {
-		warn.add("%s: Flatpak extension has no usable version (%q)", s.ID, version)
-		return
-	}
-	e.Releases = append(e.Releases, plugin.Release{Version: version, OBSMin: s.OBSMin, OBSMax: s.OBSMax, Artifacts: []plugin.Artifact{art}})
-}
-
-var versionInText = regexp.MustCompile(`\b(\d+\.\d+(?:\.\d+)?)\b`)
-
-// remoteInfoVersion picks a version from the output of "flatpak
-// remote-info". The Version field comes from the extension's AppStream
-// data, which some extensions do not have. Then the version in the commit
-// subject ("Update to 0.4.0") is used, and as last resort the commit date
-// as YYYY.M.D, so that Flatpak-only plugins are still listed.
-func remoteInfoVersion(out string) string {
-	fields := map[string]string{}
-	for _, line := range strings.Split(out, "\n") {
-		if k, v, ok := strings.Cut(strings.TrimSpace(line), ":"); ok {
-			fields[strings.TrimSpace(k)] = strings.TrimSpace(v)
-		}
-	}
-	if v := fields["Version"]; v != "" {
-		if _, err := obsver.Parse(v); err == nil {
-			return v
-		}
-	}
-	if m := versionInText.FindStringSubmatch(fields["Subject"]); m != nil {
-		if _, err := obsver.Parse(m[1]); err == nil {
-			return m[1]
-		}
-	}
-	if d, err := time.Parse("2006-01-02", strings.Fields(fields["Date"] + " ")[0]); err == nil {
-		return fmt.Sprintf("%d.%d.%d", d.Year(), int(d.Month()), d.Day())
-	}
-	return fields["Version"]
 }
 
 // sameContent compares catalogs while ignoring the generation timestamp, so

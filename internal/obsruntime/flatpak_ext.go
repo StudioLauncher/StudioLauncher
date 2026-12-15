@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"path/filepath"
+	"slices"
 	"sort"
 	"time"
 
@@ -15,35 +16,39 @@ import (
 
 // Plugin extension builds
 //
-// Flathub offers one current build per plugin extension, but keeps the
+// Flathub offers the newest build of a plugin extension and keeps the
 // history of earlier builds: `flatpak update --commit=<commit> <ref>`
-// deploys any of them again. The launcher records every build it deploys
-// (commit and version) in extensions.json in the backend folder. The
-// versions in this record are the ones a launch profile can return to.
+// deploys any of them again. Which build contains which plugin version
+// comes from two sources:
 //
-// A start deploys, per selected extension:
+//   - the plugin catalog, which lists the Flathub commit of every release
+//     it knows a build of (see tools/catalog-gen);
+//   - extensions.json in the backend folder, in which the launcher records
+//     every build it deploys, with the version `flatpak info` reports.
 //
-//   - automatic selection: the newest build from Flathub;
-//   - a version pinned in the profile: the recorded build of that version;
-//   - no compatible build in the catalog: the installed build, unchanged.
-//
-// The build that was deployed before is recorded first, so an update never
-// removes the way back. Extensions are deployed per OBS installation; each
-// OBS version keeps its own builds.
+// A start deploys, per selected extension, the build of the requested
+// version: the version pinned in the profile, otherwise the newest release
+// the catalog lists for the OBS version. Without a known build of that
+// version the newest build on Flathub is installed. If the catalog lists
+// no compatible release, the installed build stays unchanged. The build
+// that was deployed before is recorded first, so switching never removes
+// the way back. Extensions are deployed per OBS installation; each OBS
+// version keeps its own builds.
 
 // ExtensionRequest selects the build of a plugin extension for a start.
 type ExtensionRequest struct {
 	// Ref is the extension id, for example
 	// com.obsproject.Studio.Plugin.MoveTransition.
 	Ref string
-	// Version pins the extension to a recorded version. Empty selects the
-	// newest build.
+	// Version is the plugin version to deploy. Empty selects the newest
+	// build on Flathub.
 	Version string
-	// Expect is the version the catalog lists for the newest build. It
-	// names a build whose metadata carries no version.
-	Expect string
-	// Keep leaves an installed build unchanged instead of updating it; the
-	// catalog lists no newer build that is compatible with the OBS version.
+	// Commits are the Flathub builds the catalog lists for Version.
+	Commits []string
+	// Pinned marks a Version chosen in the launch profile.
+	Pinned bool
+	// Keep leaves an installed build unchanged; the catalog lists no
+	// release that is compatible with the OBS version.
 	Keep bool
 }
 
@@ -54,6 +59,15 @@ type Extension struct {
 	Commit  string
 }
 
+// Label returns the version of e, or the beginning of its commit when the
+// version is unknown.
+func (e Extension) Label() string {
+	if e.Version != "" || len(e.Commit) < 12 {
+		return e.Version
+	}
+	return e.Commit[:12]
+}
+
 // Errors of DeployExtension. With ErrExtensionNotUpdated and
 // ErrExtensionVersionUnknown the returned Extension is the build that is
 // installed and can be used.
@@ -61,9 +75,9 @@ var (
 	// ErrExtensionNotUpdated: switching to the requested build failed
 	// (for example without network access); the previous build is kept.
 	ErrExtensionNotUpdated = errors.New("the plugin extension could not be switched to the requested build")
-	// ErrExtensionVersionUnknown: the pinned version was never deployed
-	// on this computer, so its build is unknown; the newest build is used.
-	ErrExtensionVersionUnknown = errors.New("this version of the plugin extension was not used on this computer before")
+	// ErrExtensionVersionUnknown: no Flathub build of the pinned version
+	// is known; the newest build is used.
+	ErrExtensionVersionUnknown = errors.New("no Flathub build of this plugin version is known")
 	// ErrExtensionMissing: the extension is not installed, and the catalog
 	// lists no compatible build to install.
 	ErrExtensionMissing = errors.New("the plugin extension is not installed")
@@ -204,60 +218,50 @@ func (b *FlatpakBackend) deployExtension(ctx context.Context, inst Installed, r 
 		// Keeps the way back to the build used so far.
 		b.recordExtension(cur)
 	}
-	if r.Version != "" {
-		if have && cur.Version == r.Version {
+	if r.Keep {
+		if have {
 			return cur, nil
 		}
-		if commits := b.recordedCommits(r.Ref, r.Version); len(commits) > 0 {
-			return b.deployRecorded(ctx, inst, r, commits, have)
-		}
-	}
-
-	var got Extension
-	switch {
-	case r.Keep && have:
-		got = cur
-	case r.Keep:
 		return Extension{}, fmt.Errorf("%s: %w", r.Ref, ErrExtensionMissing)
-	case !have:
-		if err := b.installExtension(ctx, inst, r.Ref); err != nil {
-			return Extension{}, err
-		}
-	default:
-		if _, err := b.run(ctx, inst.Path, "--user", "update", "--noninteractive", "-y", r.Ref); err != nil {
-			return cur, fmt.Errorf("update %s: %w: %w", r.Ref, ErrExtensionNotUpdated, err)
-		}
 	}
-	if got.Commit == "" {
-		var ok bool
-		if got, ok = b.deployedExtension(ctx, inst.Path, r.Ref); !ok {
-			return Extension{}, fmt.Errorf("plugin extension %s is missing after its installation", r.Ref)
-		}
-		if got.Version == "" {
-			got.Version = r.Expect
-		}
-		b.recordExtension(got)
+	if r.Version == "" {
+		return b.deployNewest(ctx, inst, r, cur, have)
 	}
-	if r.Version != "" && got.Version != r.Version {
-		return got, fmt.Errorf("%s %s: %w", r.Ref, r.Version, ErrExtensionVersionUnknown)
+	if have && cur.Version == r.Version {
+		return cur, nil
 	}
-	return got, nil
-}
 
-// deployRecorded switches the extension to one of the recorded commits of
-// the pinned version. If that fails, the build installed before stays.
-func (b *FlatpakBackend) deployRecorded(ctx context.Context, inst Installed, r ExtensionRequest, commits []string, have bool) (Extension, error) {
+	candidates := b.recordedCommits(r.Ref, r.Version)
+	for _, c := range r.Commits {
+		if !slices.Contains(candidates, c) {
+			candidates = append(candidates, c)
+		}
+	}
+	if len(candidates) == 0 {
+		// No build of the version is known: the newest one is used. A
+		// pinned version that it does not match is reported.
+		got, err := b.deployNewest(ctx, inst, r, cur, have)
+		if err == nil && r.Pinned && got.Version != r.Version {
+			err = fmt.Errorf("%s %s: %w", r.Ref, r.Version, ErrExtensionVersionUnknown)
+		}
+		return got, err
+	}
+
 	if !have {
 		if err := b.installExtension(ctx, inst, r.Ref); err != nil {
 			return Extension{}, err
 		}
 	}
-	for _, c := range commits {
-		if _, err := b.run(ctx, inst.Path, "--user", "update", "--noninteractive", "-y", "--commit="+c, r.Ref); err != nil {
-			slog.Warn("deploying a recorded plugin build failed", "ref", r.Ref, "version", r.Version, "commit", c, "err", err)
-			continue
+	for _, c := range candidates {
+		got, ok := b.deployedExtension(ctx, inst.Path, r.Ref)
+		if !ok || got.Commit != c {
+			if _, err := b.run(ctx, inst.Path, "--user", "update", "--noninteractive", "-y", "--commit="+c, r.Ref); err != nil {
+				slog.Warn("deploying a plugin build failed", "ref", r.Ref, "version", r.Version, "commit", c, "err", err)
+				continue
+			}
+			got, ok = b.deployedExtension(ctx, inst.Path, r.Ref)
 		}
-		if got, ok := b.deployedExtension(ctx, inst.Path, r.Ref); ok && got.Commit == c {
+		if ok && got.Commit == c {
 			if got.Version == "" {
 				got.Version = r.Version
 			}
@@ -269,5 +273,28 @@ func (b *FlatpakBackend) deployRecorded(ctx context.Context, inst Installed, r E
 	if !ok {
 		return Extension{}, fmt.Errorf("plugin extension %s is not installed", r.Ref)
 	}
+	b.recordExtension(got)
 	return got, fmt.Errorf("%s %s: %w", r.Ref, r.Version, ErrExtensionNotUpdated)
+}
+
+// deployNewest installs the extension or updates it to the newest build on
+// Flathub. A build whose metadata carries no version is named r.Version.
+// If the update fails, the installed build stays.
+func (b *FlatpakBackend) deployNewest(ctx context.Context, inst Installed, r ExtensionRequest, cur Extension, have bool) (Extension, error) {
+	if !have {
+		if err := b.installExtension(ctx, inst, r.Ref); err != nil {
+			return Extension{}, err
+		}
+	} else if _, err := b.run(ctx, inst.Path, "--user", "update", "--noninteractive", "-y", r.Ref); err != nil {
+		return cur, fmt.Errorf("update %s: %w: %w", r.Ref, ErrExtensionNotUpdated, err)
+	}
+	got, ok := b.deployedExtension(ctx, inst.Path, r.Ref)
+	if !ok {
+		return Extension{}, fmt.Errorf("plugin extension %s is missing after its installation", r.Ref)
+	}
+	if got.Version == "" && !r.Pinned {
+		got.Version = r.Version
+	}
+	b.recordExtension(got)
+	return got, nil
 }

@@ -9,7 +9,7 @@ The plugin catalog lists plugins that StudioLauncher can install. Two files in t
 
 Together, the OBS ranges of all releases form the compatibility list between plugin versions and OBS versions.
 
-`plugins.json` is embedded into every build, so the launcher works without network access and never depends on project infrastructure. The *Plugin catalog* workflow regenerates it weekly and commits it when something changed.
+`plugins.json` is embedded into every build, so the launcher works without network access and never depends on project infrastructure. The *Plugin catalog* workflow regenerates it daily and commits it when something changed.
 
 ### Versioning
 
@@ -48,7 +48,8 @@ Together, the OBS ranges of all releases form the compatibility list between plu
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.MoveTransition"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.MoveTransition",
+              "flatpak_commit": "<64 hex characters>"
             }
           ]
         }
@@ -64,6 +65,7 @@ Together, the OBS ranges of all releases form the compatibility list between plu
 - `module` is the file name of the plugin binary without extension (`move-transition.dll`). It is required for `zip` artifacts. Entries that only offer Flatpak extensions may omit it; the launcher then reads the module names from `lib/obs-plugins/*.so` of the installed extension.
 - `obs_min` is inclusive, `obs_max` exclusive. Both are compared without pre-release suffix, so `obs_min: 33.0.0` includes 33.0.0 betas. Artifacts may narrow the range of their release with their own `obs_min`/`obs_max`; a release may contain several artifacts for one platform with different ranges (builds per OBS generation).
 - `zip` and `nsis` artifacts require an `https://` URL and a SHA-256 digest. The launcher refuses downloads without digest.
+- `flatpak` artifacts require `flatpak_ref`. `flatpak_commit` is the Flathub commit of the build that contains the release (64 hexadecimal characters); a release has at most one Flatpak artifact.
 - `version` follows the plugin's own numbering; besides `x.y.z` with optional pre-release suffix, four numbers (`26.9.4.994`) are accepted and compared numerically.
 - Entries that violate these rules are dropped when the catalog is loaded.
 
@@ -75,13 +77,13 @@ Formats:
 |---|---|
 | `zip` | ZIP archive with the plugin, see [archive layout detection](#archive-layout-detection) |
 | `nsis` | Windows installer built with NSIS 3 (non-solid, zlib compression). The launcher never runs it: it reads the install script, takes the files that would be installed below the installation folder (`$INSTDIR`) and treats them like the content of a ZIP archive. Files for other places (system folders, the installer's own helpers) and debug symbols (`.pdb`) are left out. Older launchers do not know this format and skip such entries |
-| `flatpak` | Flathub extension, see `flatpak_ref` |
+| `flatpak` | build of a Flathub extension, see `flatpak_ref` and `flatpak_commit` |
 
 ### Choosing a release
 
-For every selected plugin the launcher uses the newest release whose range includes the started OBS version. In the launch profile a specific release can be chosen per plugin (Windows); the choice is stored in the profile and used even if the catalog does not list it as compatible, with a warning at start. If no release is listed for the OBS version and none is chosen, the plugin is skipped with a warning.
+For every selected plugin the launcher uses the newest release whose range includes the started OBS version. In the launch profile a specific release can be chosen per plugin; the choice is stored in the profile and used even if the catalog does not list it as compatible, with a warning at start. If no release is listed for the OBS version and none is chosen, the plugin is skipped with a warning (on Linux, an installed extension build is kept instead).
 
-On Linux the Flatpak extension provided by Flathub is used; Flathub offers one current build per extension.
+On Linux the launcher deploys the Flathub build of the chosen release with `flatpak update --commit=<flatpak_commit>`. Flathub serves only the newest build directly but keeps the earlier ones, so every release with `flatpak_commit` can be installed again. Without a known commit the newest build on Flathub is installed.
 
 ## Plugins installed by other software (Windows)
 
@@ -122,14 +124,16 @@ At launch the plugin is linked into the layout the started OBS version expects: 
 }
 ```
 
-The generator reads the newest non-pre-release GitHub releases (default 5), selects assets with the regular expressions, downloads them, records their digests and verifies that the module binary is found. Flatpak references are checked with `flatpak remote-info`. Failures are reported as warnings in the workflow summary; the previous entry of a plugin is kept if its source is temporarily unavailable.
+The generator reads the newest non-pre-release GitHub releases (default 5), selects assets with the regular expressions, downloads them, records their digests and verifies that the module binary is found.
+
+For Flatpak extensions the generator records the Flathub builds: `flatpak remote-info --log` lists the newest build, whose version comes from the AppStream data, and the history of earlier builds. Builds of the history whose version is not known yet are installed into a scratch installation, up to ten per extension and run, and their version is read with `flatpak info`. Every build becomes the Flatpak artifact of the release with its version; versions without GitHub release in the catalog get a release of their own. Builds recorded once are kept in later runs, up to 30 versions per plugin, so the catalog accumulates the builds the launcher can return to. Without the flatpak command the Flatpak artifacts of the previous catalog are kept. Failures are reported as warnings in the workflow summary; the previous entry of a plugin is kept if its source is temporarily unavailable.
 
 | Field | Meaning |
 |---|---|
 | `obs_min`, `obs_max` | OBS range of all releases. Without `obs_min` the generator reads `buildspec.json` of the plugin at the release tag (the OBS version it was built against, as used by the official plugin template) and uses its major and minor version. `github.no_buildspec` disables this. |
 | `overrides` | per plugin version: `obs_min`, `obs_max` or `skip`. This is where known incompatibilities are recorded. |
 | `github.assets` | optional asset rules `{ "platform", "pattern" }` with regular expressions. The format follows from the file name: `.zip` archives, `.exe` NSIS installers. A rule can carry `obs_min`/`obs_max`. With `obs_from_name: true` the first capture group of the pattern is the OBS major version the asset was built for (for example `(?i)-obs(\d+)-windows-x64\.zip$`). Without rules the Windows x64 ZIP archive is detected automatically, see below. |
-| `flatpak.ref` | Flathub extension id |
+| `flatpak.ref` | Flathub extension id (branch `stable`) |
 
 Plugins without `module` or without `github` are only offered as Flatpak extensions.
 

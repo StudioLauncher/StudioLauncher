@@ -33,16 +33,18 @@ Die Auswahl gilt je Startprofil und bleibt beim Wechsel der OBS-Version erhalten
 
 ### Linux: Flathub-Erweiterungen
 
-Flathub veröffentlicht von einer Erweiterung nur den neuesten Build, bewahrt die früheren aber auf. StudioLauncher behandelt Versionen unter Linux daher so:
+Unter Linux sind Plugins Flathub-Erweiterungen. Flathub liefert von einer Erweiterung direkt nur den neuesten Build, bewahrt die früheren aber auf. Der Plugin-Katalog verzeichnet, welcher Flathub-Build welche Plugin-Version enthält; die Versionsauswahl funktioniert daher wie unter Windows:
 
 | Eintrag | Bedeutung |
 |---|---|
-| **Automatisch (x.y.z)** | jeder Start aktualisiert die Erweiterung auf den neuesten Build von Flathub, wie in der Liste angezeigt |
+| **Automatisch (x.y.z)** | die neueste Version, die der Katalog mit Flathub-Build für die gewählte OBS-Version verzeichnet; jeder Start stellt die Erweiterung auf diesen Build um |
 | **Automatisch (installierte Version behalten)** | der Katalog verzeichnet für die gewählte OBS-Version keinen Build; der bisher installierte bleibt und wird nicht aktualisiert |
-| eine Versionsnummer | genau diese Version; angeboten werden die Versionen, die auf diesem Computer schon liefen |
-| Versionsnummer mit „auf diesem Computer noch nicht verwendet“ | die Version wurde auf einem anderen Computer gewählt; bis sie hier lief, wird der neueste Build geladen |
+| eine Versionsnummer | genau dieser Build, im Startprofil gespeichert |
+| Versionsnummer mit „kein Flathub-Build bekannt“ | die Version wurde auf einem anderen Computer oder mit einem älteren Katalog gewählt; bis ihr Build bekannt ist, wird der neueste geladen |
 
-Vor jeder Aktualisierung merkt sich StudioLauncher den bisher verwendeten Build (`obs/flatpak/extensions.json` im Datenordner). Macht eine neue Version Probleme, wählen Sie im Startprofil die vorherige Versionsnummer: Der nächste Start installiert diesen Build wieder von Flathub. Ohne Netzwerk bleibt der installierte Build, und ein Hinweis sagt das. Jede OBS-Version hat ihre eigene Flatpak-Installation, die Builds verschiedener OBS-Versionen beeinflussen sich also nicht.
+Zusätzlich zum Katalog merkt sich StudioLauncher jeden Build, den er installiert (`obs/flatpak/extensions.json` im Datenordner); Versionen, die auf diesem Computer liefen, bleiben also ebenfalls wählbar. Ohne Netzwerk bleibt der installierte Build, und ein Hinweis sagt das. Jede OBS-Version hat ihre eigene Flatpak-Installation, die Builds verschiedener OBS-Versionen beeinflussen sich also nicht.
+
+Flathub veröffentlicht neue Plugin-Versionen manchmal später als die GitHub-Seite des Plugins. Die Plugin-Liste zeigt die Version, die auf Flathub liegt; Plugins mit eigener Update-Prüfung melden unter Umständen trotzdem die GitHub-Version.
 
 ## Plugins auf diesem PC (Windows)
 

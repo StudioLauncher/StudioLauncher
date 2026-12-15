@@ -167,42 +167,49 @@ func (s *Service) resolvePlugins(ctx context.Context, prof space.Profile, inst o
 	return req, warnings, nil
 }
 
-// deployExtension installs the Flatpak extension of entry into inst, or
-// switches it to the build the profile selects: the version pinned in the
-// profile, otherwise the newest build. If the catalog lists no build that
-// is compatible with the OBS version, an installed build is kept as it is.
-// It returns nil when the plugin has to be skipped.
+// deployExtension installs the Flatpak extension of entry into inst and
+// switches it to the build of the version the profile selects: the version
+// pinned in the profile, otherwise the newest release the catalog lists
+// for the OBS version. If the catalog lists no compatible release, an
+// installed build is kept as it is. It returns nil when the plugin has to
+// be skipped.
 func (s *Service) deployExtension(ctx context.Context, entry plugin.Entry, pinned string, inst obsruntime.Installed, p PluginProgress) (*obsruntime.FlatpakPlugin, []Notice, error) {
 	var warnings []Notice
 	ref := entry.FlatpakRef()
-	if ref == "" {
-		return nil, append(warnings, notice("notice.plugin.noflatpak", "{{.Plugin}} is not available as Flatpak extension for OBS {{.OBS}}.", map[string]any{"Plugin": entry.Name, "OBS": inst.Version.Display()})), nil
+	noBuild := func() []Notice {
+		return append(warnings, notice("notice.plugin.noflatpak", "{{.Plugin}} is not available as Flatpak extension for OBS {{.OBS}}.", map[string]any{"Plugin": entry.Name, "OBS": inst.Version.Display()}))
 	}
-	r := obsruntime.ExtensionRequest{Ref: ref, Version: pinned}
-	if best, ok := entry.Best(plugin.PlatformFlatpak, inst.Version); ok {
-		r.Expect = best.Release.Version
-	} else {
+	if ref == "" {
+		return nil, noBuild(), nil
+	}
+	r := obsruntime.ExtensionRequest{Ref: ref}
+	switch best, ok := entry.Best(plugin.PlatformFlatpak, inst.Version); {
+	case pinned != "":
+		r.Version, r.Pinned, r.Commits = pinned, true, entry.FlatpakCommits(pinned)
+	case ok:
+		r.Version, r.Commits = best.Release.Version, entry.FlatpakCommits(best.Release.Version)
+	default:
 		r.Keep = true
 	}
 	if p != nil {
 		p(entry.Name, 0, -1)
 	}
 	ext, err := s.Runtimes.DeployExtension(ctx, inst, r)
-	data := map[string]any{"Plugin": entry.Name, "Version": pinned, "Installed": ext.Version, "OBS": inst.Version.Display()}
+	data := map[string]any{"Plugin": entry.Name, "Version": r.Version, "Installed": ext.Label(), "OBS": inst.Version.Display()}
 	switch {
 	case err == nil:
-		if r.Keep && pinned == "" {
-			warnings = append(warnings, notice("notice.plugin.flatpakkept", "{{.Plugin}}: Flathub offers no build that is listed for OBS {{.OBS}}; the installed version {{.Installed}} is kept.", data))
+		if r.Keep {
+			warnings = append(warnings, notice("notice.plugin.flatpakkept", "{{.Plugin}}: the catalog lists no build for OBS {{.OBS}}; the installed version {{.Installed}} is kept.", data))
 		}
 	case errors.Is(err, obsruntime.ErrExtensionMissing):
-		return nil, append(warnings, notice("notice.plugin.noflatpak", "{{.Plugin}} is not available as Flatpak extension for OBS {{.OBS}}.", data)), nil
+		return nil, noBuild(), nil
 	case errors.Is(err, obsruntime.ErrExtensionVersionUnknown):
-		slog.Warn("pinned plugin extension version unknown", "ref", ref, "version", pinned, "err", err)
-		warnings = append(warnings, notice("notice.plugin.flatpakpinunknown", "{{.Plugin}} {{.Version}} chosen in the profile was not used on this computer before and cannot be installed from Flathub; version {{.Installed}} is used.", data))
+		slog.Warn("no build of the pinned plugin version", "ref", ref, "version", pinned, "err", err)
+		warnings = append(warnings, notice("notice.plugin.flatpakpinunknown", "{{.Plugin}} {{.Version}} chosen in the profile is not known as Flathub build; version {{.Installed}} is used.", data))
 	case errors.Is(err, obsruntime.ErrExtensionNotUpdated) && ext.Commit != "":
 		slog.Warn("plugin extension not switched", "ref", ref, "err", err)
-		if pinned != "" {
-			warnings = append(warnings, notice("notice.plugin.flatpakpinfailed", "{{.Plugin}} could not be switched to version {{.Version}} (is Flathub reachable?); version {{.Installed}} is used.", data))
+		if r.Version != "" {
+			warnings = append(warnings, notice("notice.plugin.flatpakswitchfailed", "{{.Plugin}} could not be switched to version {{.Version}} (is Flathub reachable?); version {{.Installed}} is used.", data))
 		} else {
 			warnings = append(warnings, notice("notice.plugin.flatpaknoupdate", "{{.Plugin}} could not be updated (is Flathub reachable?); the installed version {{.Installed}} is used.", data))
 		}

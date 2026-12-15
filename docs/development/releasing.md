@@ -76,7 +76,7 @@ When both are set, the Windows executable is signed with `signtool` and timestam
 | CI | push to `main`, pull requests | `go mod tidy` check, gofmt, vet and golangci-lint (also for Windows), tests on Linux and a cross-compilation of the Windows executable including the third-party notices; Linux runners only, no binaries |
 | Development build | manually | tests on Windows and the release binaries with version `0.0.0-dev.<run>`, kept as workflow artifacts for 7 days |
 | Pages | changes in `docs/`, `mkdocs.yml` or `catalog/plugins.json` on `main` | publishes the documentation and the plugin catalog |
-| Plugin catalog | weekly, on changes of `catalog/sources.json`, manually | regenerates `catalog/plugins.json` and commits it to `main` (no further CI run) |
+| Plugin catalog | daily, on changes of `catalog/sources.json`, manually | regenerates `catalog/plugins.json`, including the Flathub builds of the plugin extensions, and commits it to `main` |
 | CodeQL | push, pull requests, weekly | static security analysis |
 
 ## One-time repository setup

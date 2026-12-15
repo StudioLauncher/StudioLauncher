@@ -115,6 +115,11 @@ type Artifact struct {
 	// FlatpakRef is the Flatpak extension id, e.g.
 	// "com.obsproject.Studio.Plugin.MoveTransition".
 	FlatpakRef string `json:"flatpak_ref,omitempty"`
+	// FlatpakCommit is the Flathub commit of the extension build that
+	// contains this release. The launcher deploys it with
+	// `flatpak update --commit`; without it, only the newest build on
+	// Flathub can be installed.
+	FlatpakCommit string `json:"flatpak_commit,omitempty"`
 }
 
 // Layout names the binary and data directories inside an archive, relative
@@ -270,8 +275,8 @@ func (e Entry) Select(platform string, obs obsver.Version, pinned string) (Choic
 	return Choice{}, false
 }
 
-// FlatpakRef returns the Flatpak extension id of e, taken from its newest
-// release with a Flatpak artifact, or "" when there is none.
+// FlatpakRef returns the Flatpak extension id of e, taken from the first
+// (newest) release with a Flatpak artifact, or "" when there is none.
 func (e Entry) FlatpakRef() string {
 	for _, r := range e.Releases {
 		for _, a := range r.Artifacts {
@@ -281,6 +286,23 @@ func (e Entry) FlatpakRef() string {
 		}
 	}
 	return ""
+}
+
+// FlatpakCommits returns the Flathub commits the catalog lists for release
+// version of e.
+func (e Entry) FlatpakCommits(version string) []string {
+	var out []string
+	for _, r := range e.Releases {
+		if r.Version != version {
+			continue
+		}
+		for _, a := range r.Artifacts {
+			if a.Platform == PlatformFlatpak && a.FlatpakCommit != "" {
+				out = append(out, a.FlatpakCommit)
+			}
+		}
+	}
+	return out
 }
 
 // Supports reports whether any release of e targets platform.
@@ -368,6 +390,9 @@ func (e Entry) validate() error {
 				if a.FlatpakRef == "" {
 					return fmt.Errorf("release %s: flatpak_ref missing", r.Version)
 				}
+				if a.FlatpakCommit != "" && !isCommit(a.FlatpakCommit) {
+					return fmt.Errorf("release %s: malformed flatpak_commit", r.Version)
+				}
 			default:
 				return fmt.Errorf("release %s/%s: unknown format %q", r.Version, a.Platform, a.Format)
 			}
@@ -379,6 +404,20 @@ func (e Entry) validate() error {
 		}
 	}
 	return nil
+}
+
+// isCommit reports whether s is an OSTree commit checksum (64 lower-case
+// hexadecimal digits).
+func isCommit(s string) bool {
+	if len(s) != 64 {
+		return false
+	}
+	for _, c := range s {
+		if (c < '0' || c > '9') && (c < 'a' || c > 'f') {
+			return false
+		}
+	}
+	return true
 }
 
 func (e Entry) hasFormat(format string) bool {

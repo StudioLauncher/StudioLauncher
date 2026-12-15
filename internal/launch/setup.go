@@ -319,9 +319,10 @@ func (s *Service) selectPlugins(prof *space.Profile, choices []PluginChoice) ([]
 					return nil, fmt.Errorf("%s has no release %s in the catalog (releases: %s)", c.ID, c.Version, releaseList(e))
 				}
 				versions[c.ID] = c.Version
-				if platform == plugin.PlatformFlatpak && (s.Runtimes == nil || !slices.Contains(s.Runtimes.ExtensionVersions(e.FlatpakRef()), c.Version)) {
+				if platform == plugin.PlatformFlatpak && len(e.FlatpakCommits(c.Version)) == 0 &&
+					(s.Runtimes == nil || !slices.Contains(s.Runtimes.ExtensionVersions(e.FlatpakRef()), c.Version)) {
 					notes = append(notes, notice("notice.setup.flatpakpin",
-						"{{.Plugin}} {{.Version}}: on Linux, a version can only be used after it ran on this computer; until then the newest build from Flathub is loaded.",
+						"{{.Plugin}} {{.Version}}: no Flathub build of this version is known; the newest build from Flathub is loaded instead.",
 						map[string]any{"Plugin": e.Name, "Version": c.Version}))
 				}
 			}

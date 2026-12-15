@@ -1,5 +1,13 @@
-# Regenerates catalog/plugins.json from catalog/sources.json once a week and
+# Regenerates catalog/plugins.json from catalog/sources.json once a day and
 # commits the result to the branch the workflow runs on (normally main).
+#
+# Besides the GitHub releases, catalog-gen records the Flathub builds of the
+# plugin extensions: the commit of every build with the plugin version it
+# contains (flatpak_commit). Flathub only serves the newest build directly;
+# with the recorded commits the launcher can install earlier versions
+# again. A daily run sees every build that stays the newest one for at
+# least a day; older builds of the history are identified by installing
+# them into a scratch installation (tools/catalog-gen/flatpak.go).
 #
 # The catalog carries a revision number that catalog-gen increments with
 # every content change. Releases embed the committed catalog; launchers
@@ -17,7 +25,7 @@ name: Plugin catalog
 
 on:
   schedule:
-    - cron: "17 4 * * 1"
+    - cron: "17 4 * * *"
   workflow_dispatch:
   push:
     branches: [main]

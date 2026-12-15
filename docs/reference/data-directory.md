@@ -35,7 +35,7 @@ StudioLauncher/
 │   ├── windows-x64/<version>/ portable OBS from the official ZIP (Windows)
 │   └── flatpak/
 │       ├── <version>/         private Flatpak installation (Linux), with the plugin extensions
-│       └── extensions.json    plugin extension builds used on this computer (way back after updates)
+│       └── extensions.json    plugin extension builds installed on this computer, with their versions
 ├── custom-plugins/<id>/       custom plugins: plugin.json (name, load results per OBS version), files/
 ├── obs-module/<hash>/         StudioLauncher module for OBS (Tools menu entry)
 ├── plugins/<id>/<version>/<platform>/

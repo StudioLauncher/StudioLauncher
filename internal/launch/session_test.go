@@ -280,9 +280,9 @@ func TestCustomPluginsAndLoadResults(t *testing.T) {
 func mustVersion(s string) obsver.Version { return obsver.MustParse(s) }
 
 // flatpakTestService returns a service with a FlatpakBackend whose flatpak
-// command is simulated: one plugin extension with an older and a newer
-// build on Flathub. It returns pointers to the newest build on Flathub and
-// the deployed build.
+// command is simulated: one plugin extension with the builds c1 (1.0.0) and
+// c2 (1.1.0) on Flathub, both listed in the catalog. It returns pointers to
+// the newest build on Flathub and the deployed build.
 func flatpakTestService(t *testing.T) (*Service, *string, *string) {
 	t.Helper()
 	layout := appdir.Layout{Root: t.TempDir()}
@@ -290,8 +290,8 @@ func flatpakTestService(t *testing.T) (*Service, *string, *string) {
 		t.Fatal(err)
 	}
 	svc, _ := New(layout)
-	head, deployed := "c1", ""
-	versions := map[string]string{"c1": "1.0.0", "c2": "1.1.0"}
+	head, deployed := "c2", ""
+	versions := map[string]string{"c1": "1.0.0", "c2": "1.1.0", "c3": "1.2.0"}
 	run := func(_ context.Context, _ []string, args ...string) ([]byte, error) {
 		switch args[1] {
 		case "install":
@@ -315,51 +315,63 @@ func flatpakTestService(t *testing.T) (*Service, *string, *string) {
 		return nil, nil
 	}
 	svc.Runtimes = &obsruntime.Manager{Backend: &obsruntime.FlatpakBackend{Dir: t.TempDir(), Run: run}, File: layout.VersionsFile()}
+	build := func(version, commit string) plugin.Release {
+		return plugin.Release{Version: version, OBSMin: "31.0.0", Artifacts: []plugin.Artifact{{
+			Platform: plugin.PlatformFlatpak, Format: plugin.FormatFlatpak,
+			FlatpakRef: "com.obsproject.Studio.Plugin.MoveTransition", FlatpakCommit: commit,
+		}}}
+	}
 	svc.catalog = plugin.Catalog{Schema: plugin.SchemaVersion, Plugins: []plugin.Entry{{
 		ID: "move", Name: "Move", Module: "move-transition",
-		Releases: []plugin.Release{{Version: "1.1.0", OBSMin: "31.0.0", Artifacts: []plugin.Artifact{{
-			Platform: plugin.PlatformFlatpak, Format: plugin.FormatFlatpak, FlatpakRef: "com.obsproject.Studio.Plugin.MoveTransition",
-		}}}},
+		Releases: []plugin.Release{build("1.1.0", "c2"), build("1.0.0", "c1")},
 	}}}
 	return svc, &head, &deployed
 }
 
-func TestResolvePluginsUpdatesFlatpakExtensionAndGoesBack(t *testing.T) {
+func TestResolvePluginsDeploysFlatpakBuilds(t *testing.T) {
 	svc, head, deployed := flatpakTestService(t)
 	inst := obsruntime.Installed{Version: obsver.MustParse("33.0.1"), Path: t.TempDir()}
 	prof := space.NewProfile("P", "Main", "Show")
 	prof.Plugins = []string{"move"}
+	resolve := func() (obsruntime.LaunchRequest, []Notice) {
+		t.Helper()
+		req, warnings, err := svc.resolvePlugins(context.Background(), prof, inst, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return req, warnings
+	}
 
-	// An older build was installed by an earlier launcher version.
-	if _, _, err := svc.resolvePlugins(context.Background(), prof, inst, nil); err != nil {
-		t.Fatal(err)
+	// An older build installed earlier is switched to the newest catalog
+	// release.
+	*deployed = "c1"
+	req, warnings := resolve()
+	if *deployed != "c2" || len(warnings) != 0 || len(req.FlatpakPlugins) != 1 || req.FlatpakPlugins[0].Module != "move-transition" {
+		t.Fatalf("automatic: deployed %s, %v, %+v", *deployed, warnings, req.FlatpakPlugins)
 	}
-	*head = "c2"
-	req, warnings, err := svc.resolvePlugins(context.Background(), prof, inst, nil)
-	if err != nil || len(warnings) != 0 {
-		t.Fatalf("automatic: %v, %v", err, warnings)
+
+	// Flathub has a newer build the catalog does not list yet: the
+	// catalog release, which the list shows, stays.
+	*head = "c3"
+	if resolve(); *deployed != "c2" {
+		t.Fatalf("unlisted newer build deployed: %s", *deployed)
 	}
-	if *deployed != "c2" || len(req.FlatpakPlugins) != 1 || req.FlatpakPlugins[0].Module != "move-transition" {
-		t.Fatalf("automatic selection did not update: deployed %s, %+v", *deployed, req.FlatpakPlugins)
+
+	// The profile goes back to 1.0.0.
+	prof.PluginVersions = map[string]string{"move": "1.0.0"}
+	if _, warnings = resolve(); *deployed != "c1" || len(warnings) != 0 {
+		t.Fatalf("pinned: deployed %s, %v", *deployed, warnings)
 	}
-	if vs := svc.Runtimes.ExtensionVersions("com.obsproject.Studio.Plugin.MoveTransition"); len(vs) != 2 {
+	if vs := svc.Runtimes.ExtensionVersions("com.obsproject.Studio.Plugin.MoveTransition"); strings.Join(vs, ",") != "1.1.0,1.0.0" {
 		t.Fatalf("recorded versions: %v", vs)
 	}
 
-	// The profile goes back to the version used before.
-	prof.PluginVersions = map[string]string{"move": "1.0.0"}
-	if _, warnings, err = svc.resolvePlugins(context.Background(), prof, inst, nil); err != nil || len(warnings) != 0 {
-		t.Fatalf("pinned: %v, %v", err, warnings)
-	}
-	if *deployed != "c1" {
-		t.Fatalf("pinned version not deployed: %s", *deployed)
-	}
-
-	// Without a compatible build in the catalog the installed one is kept.
+	// Without a compatible release in the catalog the installed build is
+	// kept.
 	inst.Version = obsver.MustParse("30.2.3")
 	delete(prof.PluginVersions, "move")
-	req, warnings, err = svc.resolvePlugins(context.Background(), prof, inst, nil)
-	if err != nil || len(req.FlatpakPlugins) != 1 || *deployed != "c1" || len(warnings) != 1 {
-		t.Fatalf("keep: %v, %+v, deployed %s, %v", err, req.FlatpakPlugins, *deployed, warnings)
+	req, warnings = resolve()
+	if len(req.FlatpakPlugins) != 1 || *deployed != "c1" || len(warnings) != 1 {
+		t.Fatalf("keep: %+v, deployed %s, %v", req.FlatpakPlugins, *deployed, warnings)
 	}
 }

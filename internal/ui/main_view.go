@@ -596,18 +596,23 @@ func (v *mainView) pluginRow(e plugin.Entry, checked bool) fyne.CanvasObject {
 // with the OBS version chosen in the bottom bar; the other options pin a
 // release in the profile, including releases not listed as compatible.
 //
-// Flatpak extensions: Flathub offers only the newest build, so the other
-// options are the versions that were deployed on this computer before
-// (see obsruntime.FlatpakBackend); they are the way back after an update.
+// Flatpak extensions: the options are the releases the catalog lists with
+// a Flathub build, plus the versions that were deployed on this computer
+// (see obsruntime.FlatpakBackend).
 func (v *mainView) pluginVersionRow(e plugin.Entry, p space.Profile, platform string, obs obsver.Version) fyne.CanvasObject {
 	flatpak := platform == plugin.PlatformFlatpak
-	var choices []plugin.Choice
+	choices := e.Choices(platform, obs)
 	if flatpak {
-		for _, ver := range v.a.svc.Runtimes.ExtensionVersions(e.FlatpakRef()) {
-			choices = append(choices, plugin.Choice{Candidate: plugin.Candidate{Entry: e, Release: plugin.Release{Version: ver}}, Compatible: true})
+		listed := map[string]bool{}
+		for _, c := range choices {
+			listed[c.Release.Version] = true
 		}
-	} else {
-		choices = e.Choices(platform, obs)
+		for _, ver := range v.a.svc.Runtimes.ExtensionVersions(e.FlatpakRef()) {
+			if !listed[ver] {
+				choices = append(choices, plugin.Choice{Candidate: plugin.Candidate{Entry: e, Release: plugin.Release{Version: ver}}, Compatible: true})
+			}
+		}
+		sort.SliceStable(choices, func(i, j int) bool { return pluginVersionAfter(choices[i].Release.Version, choices[j].Release.Version) })
 	}
 	values := map[string]string{}
 	auto := T("main.plugins.version.auto.none", "Automatic (no compatible version)")
@@ -640,7 +645,7 @@ func (v *mainView) pluginVersionRow(e plugin.Entry, p space.Profile, platform st
 		// used when they are installed.
 		label := Tf("main.plugins.version.installed", "{{.Version}} - no longer listed", map[string]any{"Version": pinned})
 		if flatpak {
-			label = Tf("main.plugins.version.notused", "{{.Version}} - not used on this computer yet", map[string]any{"Version": pinned})
+			label = Tf("main.plugins.version.nobuild", "{{.Version}} - no Flathub build known", map[string]any{"Version": pinned})
 		}
 		opts = append(opts, label)
 		values[label] = pinned
@@ -1003,4 +1008,19 @@ func (v *mainView) collectMedia() {
 func mediaStatsText(st launch.MediaStats) string {
 	return Tf("collect.done.stats", "{{.Files}} files ({{.Size}}) were copied into the assets folder.",
 		map[string]any{"Files": st.Files, "Size": fsutil.HumanSize(st.Bytes)})
+}
+
+// pluginVersionAfter orders plugin versions newest first; versions that
+// are no version numbers come last.
+func pluginVersionAfter(a, b string) bool {
+	va, errA := obsver.Parse(a)
+	vb, errB := obsver.Parse(b)
+	switch {
+	case errA == nil && errB == nil:
+		return vb.Less(va)
+	case errA != nil && errB != nil:
+		return a > b
+	default:
+		return errA == nil
+	}
 }

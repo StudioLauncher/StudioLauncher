@@ -25,7 +25,8 @@ internal/
   archive              safe ZIP/tar.gz extraction, ZIP writing with a method per file
   fsutil               link-safe recursive delete, junctions, hard-link trees
   obsconfig            OBS configuration: profiles, scene collections, plugin manager state
-  obsruntime           install/remove/start OBS versions (ZipBackend, FlatpakBackend)
+  flatpakinfo          parsing of `flatpak info` and `flatpak remote-info` output
+  obsruntime           install/remove/start OBS versions (ZipBackend, FlatpakBackend), Flatpak plugin builds
   plugin               catalog model, plugin store, per-launch plugin tree
   assets               discovery and rebasing of media paths in scene collections
   space                user and guest spaces, launch profiles
@@ -50,7 +51,7 @@ tools/
   nextversion          next release version from Git tags (release workflow)
   changelog            release notes from CHANGELOG.md and its update after a release (release workflow)
   notices              license texts of the linked third-party code for internal/legal (build workflow)
-  catalog-gen          generates catalog/plugins.json from catalog/sources.json
+  catalog-gen          generates catalog/plugins.json from catalog/sources.json (GitHub releases, Flathub builds)
   softgl-pack          compresses the Mesa DLLs for internal/softgl (build workflow)
   icongen              derives the icon files from internal/branding/icon.png
   winres               Windows resources (program icon, version) as .syso (build workflow)

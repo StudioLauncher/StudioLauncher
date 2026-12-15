@@ -195,7 +195,9 @@ func (s *Service) Setup(ctx context.Context, sp *space.Space, req SetupRequest, 
 	r.Profile = *prof
 
 	if opt.InstallPlugins {
-		lr, notes, err := s.resolvePlugins(ctx, r.Profile, inst, func(name string, done, total int64) {
+		// Resolving downloads store plugins and installs Flatpak extensions
+		// into the OBS installation.
+		_, notes, err := s.resolvePlugins(ctx, r.Profile, inst, func(name string, done, total int64) {
 			if p != nil {
 				p("plugin", name, done, total)
 			}
@@ -203,15 +205,6 @@ func (s *Service) Setup(ctx context.Context, sp *space.Space, req SetupRequest, 
 		r.Notices = append(r.Notices, notes...)
 		if err != nil {
 			return r, err
-		}
-		// Plugins from Flathub are extensions of the OBS installation.
-		for _, fp := range lr.FlatpakPlugins {
-			if p != nil {
-				p("plugin", fp.Ref, 0, -1)
-			}
-			if err := s.Runtimes.InstallExtension(ctx, inst, fp); err != nil {
-				return r, err
-			}
 		}
 		// Resolving repeats notes of the plugin selection.
 		r.Notices = uniqueNotices(r.Notices)
@@ -326,10 +319,10 @@ func (s *Service) selectPlugins(prof *space.Profile, choices []PluginChoice) ([]
 					return nil, fmt.Errorf("%s has no release %s in the catalog (releases: %s)", c.ID, c.Version, releaseList(e))
 				}
 				versions[c.ID] = c.Version
-				if platform == plugin.PlatformFlatpak {
+				if platform == plugin.PlatformFlatpak && (s.Runtimes == nil || !slices.Contains(s.Runtimes.ExtensionVersions(e.FlatpakRef()), c.Version)) {
 					notes = append(notes, notice("notice.setup.flatpakpin",
-						"{{.Plugin}}: the release cannot be chosen for Flatpak extensions; the newest compatible one is loaded on this system.",
-						map[string]any{"Plugin": e.Name}))
+						"{{.Plugin}} {{.Version}}: on Linux, a version can only be used after it ran on this computer; until then the newest build from Flathub is loaded.",
+						map[string]any{"Plugin": e.Name, "Version": c.Version}))
 				}
 			}
 			plugins = append(plugins, c.ID)

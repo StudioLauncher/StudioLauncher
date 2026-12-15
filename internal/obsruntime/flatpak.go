@@ -79,7 +79,8 @@ type FlatpakBackend struct {
 	HTTP      *http.Client
 	UserAgent string
 
-	mu sync.Mutex
+	mu    sync.Mutex
+	extMu sync.Mutex // extensions.json
 }
 
 // Name implements Backend.

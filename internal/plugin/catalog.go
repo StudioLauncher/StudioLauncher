@@ -270,6 +270,19 @@ func (e Entry) Select(platform string, obs obsver.Version, pinned string) (Choic
 	return Choice{}, false
 }
 
+// FlatpakRef returns the Flatpak extension id of e, taken from its newest
+// release with a Flatpak artifact, or "" when there is none.
+func (e Entry) FlatpakRef() string {
+	for _, r := range e.Releases {
+		for _, a := range r.Artifacts {
+			if a.Platform == PlatformFlatpak && a.FlatpakRef != "" {
+				return a.FlatpakRef
+			}
+		}
+	}
+	return ""
+}
+
 // Supports reports whether any release of e targets platform.
 func (e Entry) Supports(platform string) bool {
 	for _, r := range e.Releases {

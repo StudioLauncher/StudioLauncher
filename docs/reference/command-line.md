@@ -74,7 +74,7 @@ A version that is not installed is downloaded; on Windows from the official GitH
 
 | Kind | Id | Notes |
 |---|---|---|
-| Plugin from the [catalog](catalog.md) | e.g. `move-transition` | a release can be chosen; on Linux (Flatpak extensions) the choice is saved but the newest compatible release is loaded, with a note |
+| Plugin from the [catalog](catalog.md) | e.g. `move-transition` | a release can be chosen; on Linux (Flatpak extensions) only releases that already ran on this computer are loaded, otherwise the newest build is used with a note (see [Plugin versions](../user-guide/plugins.md#linux-flathub-extensions)) |
 | [Custom plugin](../user-guide/plugins.md) | `custom:<id>` | must exist in this data folder |
 | Plugin installed by other software (Windows) | `local:<folder>`, e.g. `local:StreamDeckPlugin` | |
 

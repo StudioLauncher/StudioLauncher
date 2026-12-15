@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ## [Unreleased]
 
+### Added
+
+- Linux: the version of a Flathub plugin extension can be chosen per launch profile. Offered are the versions that already ran on this computer; StudioLauncher records the build in use before every update, so a launch profile can always go back to the previous version.
+
+### Fixed
+
+- Linux: Flathub plugin extensions are updated to the newest build at start, as the version shown in the plugin list. Until now, an extension installed once was never updated, so OBS ran an older version than the one shown and plugins with their own update check asked to update themselves.
+- Linux: when the catalog lists no build of an extension for the selected OBS version, the installed build is kept and loaded instead of skipping the plugin.
+
 ## [0.3.1] - 2026-12-06
 
 ### Added

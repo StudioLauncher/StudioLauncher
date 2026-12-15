@@ -33,7 +33,9 @@ StudioLauncher/
 ├── launcher.lock              prevents two instances on the same root
 ├── obs/
 │   ├── windows-x64/<version>/ portable OBS from the official ZIP (Windows)
-│   └── flatpak/<version>/     private Flatpak installation (Linux)
+│   └── flatpak/
+│       ├── <version>/         private Flatpak installation (Linux), with the plugin extensions
+│       └── extensions.json    plugin extension builds used on this computer (way back after updates)
 ├── custom-plugins/<id>/       custom plugins: plugin.json (name, load results per OBS version), files/
 ├── obs-module/<hash>/         StudioLauncher module for OBS (Tools menu entry)
 ├── plugins/<id>/<version>/<platform>/

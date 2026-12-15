@@ -31,7 +31,18 @@ The catalog records which OBS versions every plugin release works with. Below a 
 
 The choice is stored per launch profile and kept when the OBS version changes. If no release is listed for the selected OBS version and none is chosen, the plugin is skipped and a notice gives the reason.
 
-On Linux, Flathub provides one current build per extension, so there is no version selector.
+### Linux: Flathub extensions
+
+Flathub publishes only the newest build of an extension, but keeps the earlier ones. StudioLauncher therefore handles versions on Linux as follows:
+
+| Entry | Meaning |
+|---|---|
+| **Automatic (x.y.z)** | every start updates the extension to the newest build on Flathub, as the version shown in the list |
+| **Automatic (keep the installed version)** | the catalog lists no build for the selected OBS version; the build installed so far is kept and not updated |
+| a version number | exactly this version; offered are the versions that already ran on this computer |
+| version number with "not used on this computer yet" | the version was chosen on another computer; until it has run here, the newest build is loaded |
+
+Before every update, StudioLauncher records the build used so far (`obs/flatpak/extensions.json` in the data folder). If a new version causes problems, choose the previous version number in the launch profile: the next start installs that build again from Flathub. Without network access the installed build stays and a notice says so. Each OBS version has its own Flatpak installation, so the builds of different OBS versions do not affect each other.
 
 ## Plugins on this computer (Windows)
 

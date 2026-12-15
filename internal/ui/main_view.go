@@ -420,7 +420,7 @@ func (v *mainView) refreshPluginsLocked(p space.Profile) {
 		}
 		known[e.ID] = true
 		row := v.pluginRow(e, selected[e.ID])
-		if selected[e.ID] && haveOBS && platform != plugin.PlatformFlatpak {
+		if selected[e.ID] && haveOBS {
 			row = container.NewVBox(row, v.pluginVersionRow(e, p, platform, obs))
 		}
 		v.pluginRows[e.ID] = row
@@ -492,14 +492,18 @@ func (v *mainView) compactPlugins(p space.Profile, selected map[string]bool, pla
 			}
 			if haveOBS {
 				version := ""
-				if pin := p.PluginVersions[id]; pin != "" && platform != plugin.PlatformFlatpak {
+				if pin := p.PluginVersions[id]; pin != "" {
 					version = pin
 				} else if c, ok := e.Best(platform, obs); ok {
 					version = c.Release.Version
 				}
-				if version != "" {
+				switch {
+				case version != "":
 					label += " " + version
-				} else {
+				case platform == plugin.PlatformFlatpak:
+					// The installed build is kept; its version is
+					// known only to Flatpak.
+				default:
 					label = Tf("main.plugins.compact.none", "{{.Name}} (no version for OBS {{.OBS}})", map[string]any{"Name": e.Name, "OBS": obs.String()})
 				}
 			}
@@ -591,10 +595,25 @@ func (v *mainView) pluginRow(e plugin.Entry, checked bool) fyne.CanvasObject {
 // option selects the newest release that the catalog lists as compatible
 // with the OBS version chosen in the bottom bar; the other options pin a
 // release in the profile, including releases not listed as compatible.
+//
+// Flatpak extensions: Flathub offers only the newest build, so the other
+// options are the versions that were deployed on this computer before
+// (see obsruntime.FlatpakBackend); they are the way back after an update.
 func (v *mainView) pluginVersionRow(e plugin.Entry, p space.Profile, platform string, obs obsver.Version) fyne.CanvasObject {
-	choices := e.Choices(platform, obs)
+	flatpak := platform == plugin.PlatformFlatpak
+	var choices []plugin.Choice
+	if flatpak {
+		for _, ver := range v.a.svc.Runtimes.ExtensionVersions(e.FlatpakRef()) {
+			choices = append(choices, plugin.Choice{Candidate: plugin.Candidate{Entry: e, Release: plugin.Release{Version: ver}}, Compatible: true})
+		}
+	} else {
+		choices = e.Choices(platform, obs)
+	}
 	values := map[string]string{}
 	auto := T("main.plugins.version.auto.none", "Automatic (no compatible version)")
+	if flatpak {
+		auto = T("main.plugins.version.auto.keep", "Automatic (keep the installed version)")
+	}
 	best, hasBest := e.Best(platform, obs)
 	if hasBest {
 		auto = Tf("main.plugins.version.auto", "Automatic ({{.Version}})", map[string]any{"Version": best.Release.Version})
@@ -620,6 +639,9 @@ func (v *mainView) pluginVersionRow(e plugin.Entry, p space.Profile, platform st
 		// Pinned releases that dropped out of the catalog can still be
 		// used when they are installed.
 		label := Tf("main.plugins.version.installed", "{{.Version}} - no longer listed", map[string]any{"Version": pinned})
+		if flatpak {
+			label = Tf("main.plugins.version.notused", "{{.Version}} - not used on this computer yet", map[string]any{"Version": pinned})
+		}
 		opts = append(opts, label)
 		values[label] = pinned
 		selected = label
@@ -655,7 +677,7 @@ func (v *mainView) pluginVersionRow(e plugin.Entry, p space.Profile, platform st
 				hint = T("main.plugins.version.warn", "This version is not listed as compatible with the selected OBS version. OBS may refuse to load it.")
 			}
 		}
-	case !hasBest && selected == auto:
+	case !hasBest && selected == auto && !flatpak:
 		hint = T("main.plugins.version.none", "No release is listed for the selected OBS version. The plugin is skipped unless a version is chosen.")
 	}
 	if hint == "" {

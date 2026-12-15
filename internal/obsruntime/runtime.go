@@ -242,19 +242,32 @@ func (m *Manager) Install(ctx context.Context, a Available, p Progress) (Install
 	return inst, m.save(r)
 }
 
-// extensionInstaller is implemented by backends that install plugins into
+// extensionDeployer is implemented by backends that install plugins into
 // the OBS installation (FlatpakBackend: Flatpak extensions).
-type extensionInstaller interface {
-	installExtension(ctx context.Context, inst Installed, ref string) error
+type extensionDeployer interface {
+	deployExtension(ctx context.Context, inst Installed, r ExtensionRequest) (Extension, error)
+	extensionVersions(ref string) []string
 }
 
-// InstallExtension installs the plugin p into the installation of inst
-// ahead of a start, for backends that keep plugins there (Flatpak
-// extensions on Linux). Other backends need nothing; the start installs
-// missing extensions as well.
-func (m *Manager) InstallExtension(ctx context.Context, inst Installed, p FlatpakPlugin) error {
-	if ei, ok := m.Backend.(extensionInstaller); ok {
-		return ei.installExtension(ctx, inst, p.Ref)
+// ErrNoExtensions is returned by DeployExtension for backends without
+// plugin extensions.
+var ErrNoExtensions = errors.New("this OBS installation has no plugin extensions")
+
+// DeployExtension installs the plugin extension of r into the installation
+// of inst, or switches it to the build r selects (see FlatpakBackend). The
+// start installs missing extensions as well, but without choosing a build.
+func (m *Manager) DeployExtension(ctx context.Context, inst Installed, r ExtensionRequest) (Extension, error) {
+	if d, ok := m.Backend.(extensionDeployer); ok {
+		return d.deployExtension(ctx, inst, r)
+	}
+	return Extension{}, ErrNoExtensions
+}
+
+// ExtensionVersions returns the versions of the plugin extension ref that
+// were deployed on this computer and can be chosen again, newest first.
+func (m *Manager) ExtensionVersions(ref string) []string {
+	if d, ok := m.Backend.(extensionDeployer); ok {
+		return d.extensionVersions(ref)
 	}
 	return nil
 }

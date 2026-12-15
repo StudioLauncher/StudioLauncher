@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "revision": 4,
-  "generated": "2026-11-30T15:21:19Z",
+  "revision": 5,
+  "generated": "2026-12-15T20:31:02Z",
   "plugins": [
     {
       "id": "advanced-masks",
@@ -212,6 +212,34 @@
       },
       "releases": [
         {
+          "version": "1.1.0",
+          "published": "2026-12-14T15:46:25Z",
+          "obs_min": "31.0.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/Aitum/obs-aitum-multistream/releases/download/1.1.0/aitum-multistream-windows-OBS33.zip",
+              "sha256": "a133178989619e3ca881c65ce29454dac47b57d600ef95dd3fc884a4973b159b",
+              "size": 2588904,
+              "obs_min": "33.0.0"
+            },
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/Aitum/obs-aitum-multistream/releases/download/1.1.0/aitum-multistream-windows.zip",
+              "sha256": "a41683bc14223b56d7a3538af30b291b913dcdc8a7bdedf1ee2a6a5795f091bf",
+              "size": 2589046,
+              "obs_max": "33.0.0"
+            },
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.AitumMultistream"
+            }
+          ]
+        },
+        {
           "version": "1.0.10",
           "published": "2026-11-26T09:10:39Z",
           "obs_min": "31.0.0",
@@ -222,11 +250,6 @@
               "url": "https://github.com/Aitum/obs-aitum-multistream/releases/download/1.0.10/aitum-multistream-windows.zip",
               "sha256": "2b99451df94e7f641edea608dbbbab1eaa37f156a88df7e1f905789a0c48dade",
               "size": 2583593
-            },
-            {
-              "platform": "flatpak",
-              "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.AitumMultistream"
             }
           ]
         },
@@ -269,20 +292,6 @@
               "url": "https://github.com/Aitum/obs-aitum-multistream/releases/download/1.0.7/aitum-multistream-windows.zip",
               "sha256": "a6b9dbf7a6cb5bb9a3ff6c428bbb1f472d4dd176e79b7542a2c9d60d4fdf9fe9",
               "size": 2568289
-            }
-          ]
-        },
-        {
-          "version": "1.0.6",
-          "published": "2024-12-19T15:27:20Z",
-          "obs_min": "30.0.0",
-          "artifacts": [
-            {
-              "platform": "windows-x64",
-              "format": "zip",
-              "url": "https://github.com/Aitum/obs-aitum-multistream/releases/download/1.0.6/aitum-multistream-windows.zip",
-              "sha256": "eb260a312363f3e70b9174d6644eb5a426589bc0b9070af6f51a81e4af8f685d",
-              "size": 2548566
             }
           ]
         }
@@ -1804,6 +1813,34 @@
       },
       "releases": [
         {
+          "version": "1.6.9",
+          "published": "2026-12-08T14:20:09Z",
+          "obs_min": "31.1.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/Aitum/obs-vertical-canvas/releases/download/1.6.9/vertical-canvas-windows-OBS33.zip",
+              "sha256": "003648a8ca2eba694950367149f10a16e9dced45f1d7bd335e325c117b8f7a08",
+              "size": 2757336,
+              "obs_min": "33.0.0"
+            },
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/Aitum/obs-vertical-canvas/releases/download/1.6.9/vertical-canvas-windows.zip",
+              "sha256": "d8db455c0cabdafd2628a352247ab3441f3ca15a88b12e57d18b679b93ef0c62",
+              "size": 2757518,
+              "obs_max": "33.0.0"
+            },
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.VerticalCanvas"
+            }
+          ]
+        },
+        {
           "version": "1.6.8",
           "published": "2026-11-18T15:55:23Z",
           "obs_min": "31.1.0",
@@ -1814,11 +1851,6 @@
               "url": "https://github.com/Aitum/obs-vertical-canvas/releases/download/1.6.8/vertical-canvas-windows.zip",
               "sha256": "158008f5d14b65a8491177c6a1d59d618d863ff8fbda6f941da6808ede2c9934",
               "size": 2763142
-            },
-            {
-              "platform": "flatpak",
-              "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.VerticalCanvas"
             }
           ]
         },
@@ -1861,20 +1893,6 @@
               "url": "https://github.com/Aitum/obs-vertical-canvas/releases/download/1.6.5/vertical-canvas-windows.zip",
               "sha256": "fe3d9a15c126656028e62415d3ead881d4052bfaa50d1db26ca0b0f91ae81d22",
               "size": 2757176
-            }
-          ]
-        },
-        {
-          "version": "1.6.4",
-          "published": "2026-05-21T11:45:13Z",
-          "obs_min": "31.1.0",
-          "artifacts": [
-            {
-              "platform": "windows-x64",
-              "format": "zip",
-              "url": "https://github.com/Aitum/obs-vertical-canvas/releases/download/1.6.4/vertical-canvas-windows.zip",
-              "sha256": "3ba2ecd7d1e6b7bd5920cf40f6dd03c042979e0778ec17169797cb748176718b",
-              "size": 2709353
             }
           ]
         }

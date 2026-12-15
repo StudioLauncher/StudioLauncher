@@ -7,9 +7,12 @@
 # raw.githubusercontent.com and use it when its revision is higher than the
 # embedded one (this requires a public repository).
 #
-# The commit is made with the workflow's GITHUB_TOKEN. Pushes with this
-# token do not start other workflows, so a catalog update costs no further
-# CI minutes. No repository setting is required.
+# The commit is pushed with the deploy key in the secret PUSH_DEPLOY_KEY
+# when it is set. Rulesets cannot exempt the workflow's GITHUB_TOKEN, but
+# they can exempt deploy keys, so this lets the commit pass a ruleset that
+# requires pull requests on main. The push starts the CI workflows like any
+# other push. Without the secret the GITHUB_TOKEN is used, which only works
+# while main is not protected. See docs/development/releasing.md.
 name: Plugin catalog
 
 on:
@@ -35,6 +38,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          ssh-key: ${{ secrets.PUSH_DEPLOY_KEY }}
 
       - uses: actions/setup-go@v7
         with:

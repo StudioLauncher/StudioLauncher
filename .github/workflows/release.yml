@@ -145,7 +145,11 @@ jobs:
       id-token: write      # build provenance attestation
       attestations: write
     steps:
+      # The deploy key (if set) lets the changelog step push to a protected
+      # main branch; see the Plugin catalog workflow.
       - uses: actions/checkout@v7
+        with:
+          ssh-key: ${{ secrets.PUSH_DEPLOY_KEY }}
 
       - uses: actions/setup-go@v7
         with:

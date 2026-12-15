@@ -46,7 +46,7 @@ The release notes are built by `tools/changelog` and `gh release create`:
 
 After this text GitHub appends its [generated release notes](https://docs.github.com/repositories/releasing-projects-on-github/automatically-generated-release-notes): the merged pull requests since the previous release and the link to the comparison of both versions. Commits pushed directly to `main` do not appear there, which is why the changelog is the actual description of a release.
 
-After a stable release the workflow replaces `## [Unreleased]` with an empty `## [Unreleased]` followed by `## [<version>] - <date>` and pushes this as commit `CHANGELOG: release v<version>` to the default branch, so the next release starts with an empty section. This step is skipped, with a warning in the run, for drafts and when `CHANGELOG.md` on the branch changed after the released commit; it needs the same push permission as the *Plugin catalog* workflow (see *One-time repository setup*). If it was skipped or failed, move the entries yourself:
+After a stable release the workflow replaces `## [Unreleased]` with an empty `## [Unreleased]` followed by `## [<version>] - <date>` and pushes this as commit `CHANGELOG: release v<version>` to the default branch, so the next release starts with an empty section. This step is skipped, with a warning in the run, for drafts and when `CHANGELOG.md` on the branch changed after the released commit; it pushes with the same deploy key as the *Plugin catalog* workflow (see *One-time repository setup*). If it was skipped or failed, move the entries yourself:
 
 ```sh
 git checkout main && git pull
@@ -81,7 +81,15 @@ When both are set, the Windows executable is signed with `signtool` and timestam
 
 ## One-time repository setup
 
-1. Recommended branch protection for `main`: require pull requests and the checks *Lint*, *Test* and *Windows build check*. If branch protection is enabled, allow the *github-actions* app to bypass it, because the *Plugin catalog* workflow and the changelog step of the *Release* workflow commit directly.
+1. Recommended protection for `main`: a branch ruleset that requires pull requests and the checks *Lint*, *Test* and *Windows build check*, with *Repository admin* in the bypass list.
+2. Push access for the workflows. The *Plugin catalog* workflow and the changelog step of the *Release* workflow commit directly to `main`. Rulesets cannot exempt the workflows' `GITHUB_TOKEN`, but they can exempt deploy keys, so both workflows push with a deploy key when the secret `PUSH_DEPLOY_KEY` exists:
+    1. Create a key pair without passphrase: `ssh-keygen -t ed25519 -N "" -C "StudioLauncher workflows" -f studiolauncher-deploy`.
+    2. *Settings → Deploy keys → Add deploy key*: title "Workflow push", key: the content of `studiolauncher-deploy.pub`, **Allow write access** checked.
+    3. *Settings → Secrets and variables → Actions → New repository secret*: name `PUSH_DEPLOY_KEY`, secret: the content of `studiolauncher-deploy` (the private key).
+    4. In the ruleset of `main`, *Bypass list → Add bypass → Deploy keys*, mode *Always*.
+    5. Delete both key files.
+
+    Pushes with the deploy key start the CI and CodeQL workflows. Without the secret the workflows push with the `GITHUB_TOKEN`, which only works while `main` is not protected.
 
 ### When the repository becomes public
 

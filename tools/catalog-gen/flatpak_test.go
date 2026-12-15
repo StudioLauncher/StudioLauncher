@@ -15,10 +15,12 @@ func commit(c byte) string { return strings.Repeat(string(c), 64) }
 // fakeFlathub simulates `flatpak remote-info --log` for one extension and
 // a scratch installation into which builds can be deployed.
 type fakeFlathub struct {
-	log      string
-	versions map[string]string // commit -> version reported by flatpak info
-	deployed string
-	installs int
+	log       string
+	versions  map[string]string // commit -> version reported by flatpak info
+	deployed  string
+	installs  int
+	noInstall bool // the extension cannot be installed
+	unsigned  string
 }
 
 func (f *fakeFlathub) run(_ context.Context, userDir string, args ...string) ([]byte, error) {
@@ -32,9 +34,15 @@ func (f *fakeFlathub) run(_ context.Context, userDir string, args ...string) ([]
 	case strings.Contains(cmd, "remote-add"):
 	case strings.Contains(cmd, " install "):
 		f.installs++
+		if f.noInstall {
+			return nil, errors.New("not installed")
+		}
 	case strings.Contains(cmd, " update "):
 		for _, a := range args {
 			if c, ok := strings.CutPrefix(a, "--commit="); ok {
+				if c == f.unsigned {
+					return nil, errors.New("GPG verification enabled, but no signatures found")
+				}
 				f.deployed = c
 			}
 		}
@@ -48,7 +56,7 @@ func (f *fakeFlathub) run(_ context.Context, userDir string, args ...string) ([]
 
 const extLog = `        ID: com.obsproject.Studio.Plugin.Test
        Ref: runtime/com.obsproject.Studio.Plugin.Test/x86_64/stable
-   Version: 1.0.10
+   Version: 1.0.9
     Commit: ` + "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd" + `
    Subject: Update to 1.0.10
       Date: 2026-11-28 10:00:00 +0000
@@ -72,8 +80,10 @@ const extLog = `        ID: com.obsproject.Studio.Plugin.Test
 `
 
 func TestFlatpakBuildsAndAttach(t *testing.T) {
+	// The AppStream data of the remote still names 1.0.9; the newest build
+	// carries 1.0.10.
 	f := &fakeFlathub{log: extLog, versions: map[string]string{
-		commit('c'): "1.0.9", commit('b'): "1.0.9", commit('a'): "v0.9.0",
+		commit('d'): "1.0.10", commit('c'): "1.0.9", commit('b'): "1.0.9", commit('a'): "v0.9.0",
 	}}
 	fh := newFlathub(f.run, t.TempDir())
 	src := Source{ID: "test", OBSMin: "30.0.0", Flatpak: &FlatpakSource{Ref: "com.obsproject.Studio.Plugin.Test"}}
@@ -126,6 +136,35 @@ func TestFlatpakBuildsAndAttach(t *testing.T) {
 	}
 	if err := (plugin.Catalog{Schema: plugin.SchemaVersion, Plugins: []plugin.Entry{withName(e)}}).Validate(); len(err) > 0 {
 		t.Errorf("invalid: %v", err)
+	}
+}
+
+func TestFlatpakBuildsFallbacks(t *testing.T) {
+	ref := "com.obsproject.Studio.Plugin.Test"
+	collect := func(f *fakeFlathub) ([]flatpakBuild, []string) {
+		t.Helper()
+		var warns []string
+		builds, err := newFlathub(f.run, t.TempDir()).builds(context.Background(), ref, nil, func(format string, args ...any) { warns = append(warns, format) })
+		if err != nil {
+			t.Fatal(err)
+		}
+		return builds, warns
+	}
+
+	// Builds without version in their metadata are named by date; a build
+	// Flathub cannot verify is left out.
+	f := &fakeFlathub{log: extLog, versions: map[string]string{}, unsigned: commit('c')}
+	builds, warns := collect(f)
+	if len(builds) != 3 || builds[0].Version != "2026.11.28" || builds[1].Version != "2026.10.20" || len(warns) != 1 {
+		t.Fatalf("date versions: %+v, %v", builds, warns)
+	}
+
+	// An extension that cannot be installed: one warning, the newest build
+	// is named by the AppStream data.
+	f = &fakeFlathub{log: extLog, noInstall: true}
+	builds, warns = collect(f)
+	if len(builds) != 1 || builds[0].Version != "1.0.9" || builds[0].Commit != commit('d') || len(warns) != 1 || f.installs != 1 {
+		t.Fatalf("not installable: %+v, %v, %d installs", builds, warns, f.installs)
 	}
 }
 

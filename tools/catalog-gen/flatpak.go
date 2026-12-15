@@ -3,11 +3,11 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -21,9 +21,9 @@ import (
 //
 // Flathub serves the newest build of an extension and keeps the history of
 // earlier builds, which `flatpak update --commit=<commit>` deploys again.
-// Which plugin version a build contains is known only for the newest build
-// (AppStream data of the remote) or after installing a build (`flatpak
-// info`). The generator therefore records the version of every build as a
+// Which plugin version a build contains is reliably known only after
+// installing it (`flatpak info`); the AppStream data of the remote may lag
+// behind the newest build. The generator therefore records the version of every build as a
 // Flatpak artifact of the matching release (flatpak_commit) and carries
 // these artifacts over from the previous catalog. The catalog thus becomes
 // a record of the builds a launcher can install and return to.
@@ -31,11 +31,10 @@ import (
 // Per extension and run:
 //
 //  1. `flatpak remote-info --log` lists the newest build and the history;
-//  2. the version of the newest build comes from the AppStream data;
-//  3. up to maxVerifyBuilds older builds without known version are
-//     installed into a scratch installation, newest first, and their
-//     version is read with `flatpak info`;
-//  4. every known build is attached to the release of its version. Builds
+//  2. up to maxVerifyBuilds builds without known version are installed into
+//     a scratch installation, newest first, and their version is read with
+//     `flatpak info` (see builds for the fallbacks);
+//  3. every known build is attached to the release of its version. Builds
 //     of versions that have no GitHub release in the catalog get a release
 //     of their own. A version is represented by its newest build.
 //
@@ -88,14 +87,24 @@ type flathub struct {
 	scratch   string
 	prepared  bool
 	installed map[string]bool
+	failed    map[string]bool // extensions that could not be installed
 }
 
 func newFlathub(run flatpakRunner, workDir string) *flathub {
-	return &flathub{run: run, scratch: filepath.Join(workDir, "flatpak"), installed: map[string]bool{}}
+	return &flathub{run: run, scratch: filepath.Join(workDir, "flatpak"), installed: map[string]bool{}, failed: map[string]bool{}}
 }
 
+// errNoVersion is returned by versionOf for builds whose metadata carries
+// no version.
+var errNoVersion = errors.New("the build carries no version")
+
 // builds returns the builds of ref with known version, newest first.
-// known maps commits to versions recorded earlier.
+// known maps commits to versions recorded earlier. The version of a build
+// comes from known, otherwise from its metadata after installing it, and
+// for builds without version in their metadata from the build date
+// (YYYY.M.D). The AppStream version of the remote is used only for the
+// newest build and only when it cannot be installed, because it may lag
+// behind the build.
 func (f *flathub) builds(ctx context.Context, ref string, known map[string]string, warn func(string, ...any)) ([]flatpakBuild, error) {
 	out, err := f.run(ctx, "", "--user", "remote-info", "--log", "flathub", ref+"//"+flatpakBranch)
 	if err != nil {
@@ -106,14 +115,9 @@ func (f *flathub) builds(ctx context.Context, ref string, known map[string]strin
 		return nil, fmt.Errorf("no commit in the remote-info output of %s", ref)
 	}
 	var builds []flatpakBuild
-	if v := blockVersion(head); v != "" {
-		builds = append(builds, flatpakBuild{Commit: head["Commit"], Version: v, Date: flatpakinfo.ParseDate(head["Date"])})
-	} else {
-		warn("%s: the newest Flathub build carries no version", ref)
-	}
-	seen := map[string]bool{head["Commit"]: true}
+	seen := map[string]bool{}
 	verified := 0
-	for _, h := range history {
+	for i, h := range append([]flatpakinfo.Block{head}, history...) {
 		c := h["Commit"]
 		if c == "" || seen[c] {
 			continue
@@ -122,25 +126,40 @@ func (f *flathub) builds(ctx context.Context, ref string, known map[string]strin
 		b := flatpakBuild{Commit: c, Date: flatpakinfo.ParseDate(h["Date"])}
 		if v, ok := known[c]; ok {
 			b.Version = v
-		} else {
-			if verified >= maxVerifyBuilds {
-				continue
-			}
-			verified++
-			v, err := f.versionOf(ctx, ref, c)
-			if err != nil {
-				warn("%s: version of build %.12s unknown: %v", ref, c, err)
-				continue
-			}
-			b.Version = v
+			builds = append(builds, b)
+			continue
 		}
-		builds = append(builds, b)
+		if f.failed[ref] || verified >= maxVerifyBuilds {
+			if i == 0 {
+				if b.Version = appstreamVersion(head); b.Version != "" {
+					builds = append(builds, b)
+				}
+			}
+			continue
+		}
+		verified++
+		v, err := f.versionOf(ctx, ref, c)
+		switch {
+		case err == nil:
+			b.Version = v
+		case errors.Is(err, errNoVersion) && !b.Date.IsZero():
+			b.Version = dateVersion(b.Date)
+		default:
+			warn("%s: version of build %.12s unknown: %v", ref, c, err)
+			if i == 0 {
+				b.Version = appstreamVersion(head)
+			}
+		}
+		if b.Version != "" {
+			builds = append(builds, b)
+		}
 	}
 	return builds, nil
 }
 
 // versionOf installs build commit of ref into the scratch installation and
-// returns the plugin version it reports.
+// returns the plugin version its metadata carries. If the extension cannot
+// be installed at all, later builds of it are not tried in this run.
 func (f *flathub) versionOf(ctx context.Context, ref, commit string) (string, error) {
 	full := ref + "//" + flatpakBranch
 	if !f.prepared {
@@ -151,6 +170,7 @@ func (f *flathub) versionOf(ctx context.Context, ref, commit string) (string, er
 	}
 	if !f.installed[ref] {
 		if _, err := f.run(ctx, f.scratch, "--user", "install", "--noninteractive", "-y", "--no-deps", "--no-related", "flathub", full); err != nil {
+			f.failed[ref] = true
 			return "", err
 		}
 		f.installed[ref] = true
@@ -172,33 +192,24 @@ func (f *flathub) versionOf(ctx context.Context, ref, commit string) (string, er
 	head, _ := flatpakinfo.Parse(out)
 	v, err := obsver.Parse(head["Version"])
 	if err != nil {
-		return "", fmt.Errorf("the build carries no usable version (%q)", head["Version"])
+		return "", fmt.Errorf("%w (%q)", errNoVersion, head["Version"])
 	}
 	return v.String(), nil
 }
 
-var versionInText = regexp.MustCompile(`\b(\d+\.\d+(?:\.\d+)?)\b`)
-
-// blockVersion picks the version of the newest build from `flatpak
-// remote-info` output. The Version field comes from the AppStream data of
-// the extension, which some extensions do not have. Then the version in
-// the commit subject ("Update to 0.4.0") is used, and as last resort the
-// commit date as YYYY.M.D, so that Flatpak-only plugins are still listed.
-// The result is normalised like the versions of GitHub releases.
-func blockVersion(b flatpakinfo.Block) string {
-	candidates := []string{b["Version"]}
-	if m := versionInText.FindStringSubmatch(b["Subject"]); m != nil {
-		candidates = append(candidates, m[1])
-	}
-	if d := flatpakinfo.ParseDate(b["Date"]); !d.IsZero() {
-		candidates = append(candidates, fmt.Sprintf("%d.%d.%d", d.Year(), int(d.Month()), d.Day()))
-	}
-	for _, c := range candidates {
-		if v, err := obsver.Parse(c); c != "" && err == nil {
-			return v.String()
-		}
+// appstreamVersion returns the version in the AppStream data of the
+// remote, as printed by `flatpak remote-info`, normalised like the versions
+// of GitHub releases.
+func appstreamVersion(b flatpakinfo.Block) string {
+	if v, err := obsver.Parse(b["Version"]); b["Version"] != "" && err == nil {
+		return v.String()
 	}
 	return ""
+}
+
+// dateVersion names a build without version by its date.
+func dateVersion(t time.Time) string {
+	return fmt.Sprintf("%d.%d.%d", t.Year(), int(t.Month()), t.Day())
 }
 
 // knownBuilds returns the Flatpak builds of ref that the entry prev lists,

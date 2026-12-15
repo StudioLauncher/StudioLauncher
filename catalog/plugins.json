@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": 6,
+  "revision": 7,
   "generated": "2026-12-15T21:42:04Z",
   "plugins": [
     {
@@ -30,8 +30,7 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.AdvancedMasks",
-              "flatpak_commit": "f9c58cc79532429c1a4dda1b02c0317142bd6299a0043eef4028e8327dbb5e81"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.AdvancedMasks"
             }
           ]
         },
@@ -135,8 +134,7 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.SceneSwitcher",
-              "flatpak_commit": "7c3d75f9daf15449b304c8a25904cd5bb0752df9ff15077597a58fcd9a7e90b3"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.SceneSwitcher"
             }
           ]
         },
@@ -250,8 +248,7 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.AitumMultistream",
-              "flatpak_commit": "812cf5f8fa4a636938e9d94b1d44fcea45b3c759f7e2f03228a4a226c5a8b1cc"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.AitumMultistream"
             }
           ]
         },
@@ -381,8 +378,7 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.AitumStreamSuite",
-              "flatpak_commit": "6c501eb05c7b3729e693f1cbe0b8425b60b86702857861fd437278bac0f7f818"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.AitumStreamSuite"
             }
           ]
         },
@@ -489,8 +485,7 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.AudioMonitor",
-              "flatpak_commit": "4d567ddda5f69e373679dc08c492dbe3b19fee2233616476b6b5e274fb63f782"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.AudioMonitor"
             }
           ]
         },
@@ -587,8 +582,7 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.BackgroundRemoval",
-              "flatpak_commit": "ccd8b50d1c8fe4d2c2843d2b7a130a1163be84642863df9a70253b0286802eca"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.BackgroundRemoval"
             }
           ]
         },
@@ -672,8 +666,7 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.ColorMonitor",
-              "flatpak_commit": "97627046d9a3a4811c0abaaabc656e2809422495df25e6f23bab4d9706f1860a"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.ColorMonitor"
             }
           ]
         },
@@ -730,8 +723,7 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.CompositeBlur",
-              "flatpak_commit": "405f8e65956bf52ee92cb778c95c2dee0a36d267cb9e8c197911580d9972dd8f"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.CompositeBlur"
             }
           ]
         },
@@ -824,8 +816,7 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.Countdown",
-              "flatpak_commit": "00d21bbf5d21aacc7c962229375f8760188442e550b56c3121f590df951aafd8"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.Countdown"
             }
           ]
         },
@@ -996,8 +987,7 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.DistroAV",
-              "flatpak_commit": "4cf421ec31dcac7ea415620dd036256a676a7f3c67e5df2c77d69d99d6336114"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.DistroAV"
             }
           ]
         }
@@ -1030,8 +1020,7 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.DownstreamKeyer",
-              "flatpak_commit": "2963830c59fb468508ab15d5ca5e1e99cedace682cdc12e3dfddddb286b60fac"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.DownstreamKeyer"
             }
           ]
         },
@@ -1100,8 +1089,7 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.DroidCam",
-              "flatpak_commit": "3dde42bdb84db10d7524e00221ff7b36fe1f62994d64cbef40e04e796920567c"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.DroidCam"
             }
           ]
         },
@@ -1162,8 +1150,7 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.FreezeFilter",
-              "flatpak_commit": "d6f8c111bf43c6d1ccae083164778e58a899219aa59667932cdbad647b50336c"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.FreezeFilter"
             }
           ]
         },
@@ -1200,8 +1187,7 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.GradientSource",
-              "flatpak_commit": "dd45329ee9d90ffe937be7352683c81ceb26efc66327073dbafb871899b1d6cc"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.GradientSource"
             }
           ]
         }
@@ -1226,8 +1212,7 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.Gstreamer",
-              "flatpak_commit": "7f5ec1aa6701340a4f767c37a9f7b07b0879c8f04c27344a6f28cac95bf8a9ef"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.Gstreamer"
             }
           ]
         },
@@ -1340,8 +1325,7 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.InputOverlay",
-              "flatpak_commit": "173baa47ebfc74fefe75df46b23575e4458dcc253fe8f394cb2389627ec83503"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.InputOverlay"
             }
           ]
         }
@@ -1383,8 +1367,7 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.MoveTransition",
-              "flatpak_commit": "b8454158d9de5709aeaae00aaf27e27e1928b597294f4edf1f1abbd42585ff28"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.MoveTransition"
             }
           ]
         },
@@ -1469,8 +1452,7 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.MuteFilter",
-              "flatpak_commit": "a8f7feddd3155212be60881f991291841db44a058c0634cd4b7e4d46c3aa9cfd"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.MuteFilter"
             }
           ]
         },
@@ -1506,8 +1488,7 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.NVFBC",
-              "flatpak_commit": "2396c3770db6c3db359bf1e7bd6c2965fd2e3ac65995195ea95b89b732afc474"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.NVFBC"
             }
           ]
         },
@@ -1568,8 +1549,7 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.PipeWireAudioCapture",
-              "flatpak_commit": "14ffd99c9cdffd876d18d8f24ef06d634b12485f6dcc983cef40a72904cd4364"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.PipeWireAudioCapture"
             }
           ]
         },
@@ -1606,8 +1586,7 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.OBSPWVideo",
-              "flatpak_commit": "ca6f6578de277959c738f22ba83aceffd5d3456f18e4ff71337939f9255318d1"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.OBSPWVideo"
             }
           ]
         },
@@ -1656,8 +1635,7 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.RetroEffects",
-              "flatpak_commit": "6f951cc392ce3b70d983ce1040c85b75580265cf6550c3154848f66fd1dc8bc7"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.RetroEffects"
             }
           ]
         },
@@ -1758,8 +1736,7 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.ScaleToSound",
-              "flatpak_commit": "42dc3cc14edee59735573c83de97c05e4628fa51416e14fde40494a86adc4340"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.ScaleToSound"
             }
           ]
         },
@@ -1914,8 +1891,7 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.Shaderfilter",
-              "flatpak_commit": "c3aff0f214de36b4a67210e54bc757e1e8de30019aa08c3cfa42394570abc794"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.Shaderfilter"
             }
           ]
         },
@@ -2014,8 +1990,7 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.SourceClone",
-              "flatpak_commit": "47929afbac0f5544b7c89ff2b7725c1ce38dec8b995e171cf75831858bd1d762"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.SourceClone"
             }
           ]
         },
@@ -2076,8 +2051,7 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.SourceCopy",
-              "flatpak_commit": "1829ac9b5f346ed43241d56e15e6511f6a513f645d66e4f9415dfe0893b20bbe"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.SourceCopy"
             }
           ]
         },
@@ -2114,8 +2088,7 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.SourceRecord",
-              "flatpak_commit": "f2b8eee9ec0ac57c5ec30c92e61887536a9af85f5646ee6e89adcdb284a3898a"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.SourceRecord"
             }
           ]
         },
@@ -2176,8 +2149,7 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.StreamDeckOBSStudioLinuxPlugin",
-              "flatpak_commit": "9eb3aa66ed80f155e77989dc93cc914d25b46469bb9ddc009ce1c26f4c2bdaf1"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.StreamDeckOBSStudioLinuxPlugin"
             }
           ]
         },
@@ -2234,8 +2206,7 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.StrokeGlowShadow",
-              "flatpak_commit": "71f7005a8f174ac9f76cc9df3b4626c46f44d4bd7ba4bb69bb1496a5b43415fb"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.StrokeGlowShadow"
             }
           ]
         },
@@ -2328,8 +2299,7 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.Teleport",
-              "flatpak_commit": "df5b9a57effe3d7d548da85044ec3767defa08ab51a32f0311a954ee2115a658"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.Teleport"
             }
           ]
         },
@@ -2386,8 +2356,7 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.TransitionTable",
-              "flatpak_commit": "7e68dbbd2d30759734408560ffb0d1b89c3d919c28b6700b60f6ecd1a6f25f70"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.TransitionTable"
             }
           ]
         },
@@ -2444,8 +2413,7 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.GStreamerVaapi",
-              "flatpak_commit": "2aee45e58ac7f520f25c56f11c6c4330e34fc09b4dc6505125cf2b7b18dcf1fa"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.GStreamerVaapi"
             }
           ]
         },
@@ -2511,8 +2479,7 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.VerticalCanvas",
-              "flatpak_commit": "5773c243ad2c60157b781420b978d4b04219580e03c85d92ce5c5c5706b92a9f"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.VerticalCanvas"
             }
           ]
         },
@@ -2611,8 +2578,7 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.OBSVkCapture",
-              "flatpak_commit": "f1df504bb849a81d8bf2c3f7d79218a44a1581a180338068b7016490217a9778"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.OBSVkCapture"
             }
           ]
         },
@@ -2661,8 +2627,7 @@
             {
               "platform": "flatpak",
               "format": "flatpak",
-              "flatpak_ref": "com.obsproject.Studio.Plugin.waveform",
-              "flatpak_commit": "d03b36d5c02da61d6994a2e0d55c1faad3cdf34f580dbe1d6ee07e5b0b754b34"
+              "flatpak_ref": "com.obsproject.Studio.Plugin.waveform"
             }
           ]
         },

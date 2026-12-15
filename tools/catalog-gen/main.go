@@ -9,6 +9,10 @@
 // from Flathub with the flatpak command: every build with its version
 // becomes an artifact of the matching release (see flatpak.go).
 //
+// Per plugin, the newest non-pre-release GitHub releases are used (5 by
+// default, github.releases); releases without usable asset are skipped,
+// and at most three times that many releases are looked at.
+//
 // Artifacts whose URL is already listed in the previous catalog are taken
 // over without downloading them again; release assets on GitHub are
 // immutable once published.
@@ -237,9 +241,15 @@ func githubReleases(ctx context.Context, hc *http.Client, s Source, known map[st
 	if limit <= 0 {
 		limit = 5
 	}
+	// Releases without usable asset do not count towards the limit, but
+	// at most maxExamined releases are looked at, so that a plugin whose
+	// older archives are not usable does not cause all of them to be
+	// downloaded on every run.
+	maxExamined := 3 * limit
 	var out []plugin.Release
+	examined := 0
 	for _, r := range rels {
-		if len(out) >= limit {
+		if len(out) >= limit || examined >= maxExamined {
 			break
 		}
 		if r.Prerelease {
@@ -250,6 +260,7 @@ func githubReleases(ctx context.Context, hc *http.Client, s Source, known map[st
 			// Tags such as "release-1.2" are not supported.
 			continue
 		}
+		examined++
 		version := v.String()
 		ov := s.Overrides[version]
 		if ov.Skip {

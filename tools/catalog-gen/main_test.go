@@ -2,6 +2,7 @@ package main
 
 import (
 	"testing"
+	"time"
 
 	"github.com/StudioLauncher/StudioLauncher/internal/flatpakinfo"
 	"github.com/StudioLauncher/StudioLauncher/internal/ghrelease"
@@ -82,17 +83,19 @@ func TestSelectAssetsWithRule(t *testing.T) {
 	}
 }
 
-func TestBlockVersion(t *testing.T) {
+func TestAppstreamAndDateVersion(t *testing.T) {
 	for out, want := range map[string]string{
-		"     ID: x\n Version: 0.3.5\n Subject: Update (abc)\n":                          "0.3.5",
-		"     ID: x\n Version: v1.0.10\n":                                                "1.0.10",
-		"     ID: x\n Subject: Update to 1.2 (#12)\n    Date: 2026-11-20 10:00:00 +0000": "1.2",
-		"     ID: x\n Subject: Export x\n    Date: 2026-11-02 10:00:00 +0000":            "2026.11.2",
+		"     ID: x\n Version: 0.3.5\n":         "0.3.5",
+		"     ID: x\n Version: v1.0.10\n":       "1.0.10",
+		"     ID: x\n Subject: Update to 1.2\n": "",
 	} {
 		head, _ := flatpakinfo.Parse([]byte(out))
-		if got := blockVersion(head); got != want {
-			t.Errorf("blockVersion(%q) = %q, want %q", out, got, want)
+		if got := appstreamVersion(head); got != want {
+			t.Errorf("appstreamVersion(%q) = %q, want %q", out, got, want)
 		}
+	}
+	if got := dateVersion(time.Date(2026, 11, 2, 10, 0, 0, 0, time.UTC)); got != "2026.11.2" {
+		t.Errorf("dateVersion = %q", got)
 	}
 }
 

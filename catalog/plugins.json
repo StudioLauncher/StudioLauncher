@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "revision": 8,
-  "generated": "2026-12-15T22:13:42Z",
+  "revision": 9,
+  "generated": "2026-12-17T10:59:18Z",
   "plugins": [
     {
       "id": "advanced-masks",
@@ -263,6 +263,12 @@
               "sha256": "a41683bc14223b56d7a3538af30b291b913dcdc8a7bdedf1ee2a6a5795f091bf",
               "size": 2589046,
               "obs_max": "33.0.0"
+            },
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.AitumMultistream",
+              "flatpak_commit": "65f669e8b63bc780bda91ccd7645b2b35703baad5ec51da36d87595a6276f520"
             }
           ]
         },

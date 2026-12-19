@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "revision": 9,
-  "generated": "2026-12-17T10:59:18Z",
+  "revision": 10,
+  "generated": "2026-12-19T10:04:41Z",
   "plugins": [
     {
       "id": "advanced-masks",
@@ -2285,6 +2285,25 @@
         "en": "Sends video and audio between OBS instances in the local network."
       },
       "releases": [
+        {
+          "version": "0.8.1",
+          "published": "2026-12-18T18:10:09Z",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/fzwoch/obs-teleport/releases/download/0.8.1/Teleport-0.8.1-Windows-x86_64.zip",
+              "sha256": "f9a496b637adb75e4cfdfde11782892397756b0e95e80f212b85ca6cfaa2d235",
+              "size": 2067195
+            },
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.Teleport",
+              "flatpak_commit": "1644b022d808e9002a25c3f267a8b1feef1c329e588ecd7ccc37775d06d54241"
+            }
+          ]
+        },
         {
           "version": "0.8.0",
           "published": "2026-09-21T18:12:19Z",

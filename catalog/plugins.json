@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "revision": 10,
-  "generated": "2026-12-19T10:04:41Z",
+  "revision": 11,
+  "generated": "2026-12-21T11:52:14Z",
   "plugins": [
     {
       "id": "advanced-masks",
@@ -552,6 +552,18 @@
         "en": "Removes or blurs the background of a camera image without a green screen."
       },
       "releases": [
+        {
+          "version": "2.1.0",
+          "published": "2026-12-21T01:32:24Z",
+          "artifacts": [
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.BackgroundRemoval",
+              "flatpak_commit": "41534b75cfebecd592307edb402569716227b7e882f352295568df73e92a786b"
+            }
+          ]
+        },
         {
           "version": "1.4.1",
           "published": "2026-07-26T07:35:21Z",

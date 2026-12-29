@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "revision": 13,
-  "generated": "2026-12-26T10:59:43Z",
+  "revision": 14,
+  "generated": "2026-12-29T12:36:05Z",
   "plugins": [
     {
       "id": "advanced-masks",
@@ -112,6 +112,35 @@
       },
       "releases": [
         {
+          "version": "1.38.0",
+          "published": "2026-12-29T00:13:19Z",
+          "obs_min": "31.1.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/WarmUpTill/SceneSwitcher/releases/download/1.38.0/advanced-scene-switcher-1.38.0-windows-x64-obs32.zip",
+              "sha256": "daa4a4bc9867f90dff0e96b057e0f9a288f5658edbc1ee80f3642f4f7b0747fd",
+              "size": 160353260,
+              "obs_min": "32.0.0"
+            },
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/WarmUpTill/SceneSwitcher/releases/download/1.38.0/advanced-scene-switcher-1.38.0-windows-x64.zip",
+              "sha256": "f2bd146f3007e0e8b955925b803cef4e7048b23971dd293ed3cf7f7264e97ef6",
+              "size": 160352329,
+              "obs_max": "32.0.0"
+            },
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.SceneSwitcher",
+              "flatpak_commit": "d30c7f55c25f34ad2797ed1b607cd6332db0099a61f8b39ff10beb34a52eb5f9"
+            }
+          ]
+        },
+        {
           "version": "1.37.2",
           "published": "2026-11-01T18:29:40Z",
           "obs_min": "31.1.0",
@@ -212,20 +241,6 @@
               "url": "https://github.com/WarmUpTill/SceneSwitcher/releases/download/1.35.1/advanced-scene-switcher-1.35.1-windows-x64.zip",
               "sha256": "9cdd6bc9165d375c2d05e4bc98c9196fe55df8e7b0678d59458375faf83a8a07",
               "size": 85813449
-            }
-          ]
-        },
-        {
-          "version": "1.35.0",
-          "published": "2026-07-06T16:07:54Z",
-          "obs_min": "31.1.0",
-          "artifacts": [
-            {
-              "platform": "windows-x64",
-              "format": "zip",
-              "url": "https://github.com/WarmUpTill/SceneSwitcher/releases/download/1.35.0/advanced-scene-switcher-1.35.0-windows-x64.zip",
-              "sha256": "87ab1d2f80af8267387933eb632473abf91a4a3712396d186775d4c66b7ca338",
-              "size": 85810008
             }
           ]
         }
@@ -367,6 +382,35 @@
       },
       "releases": [
         {
+          "version": "1.2.7",
+          "published": "2026-12-28T15:26:48Z",
+          "obs_min": "31.1.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/Aitum/obs-aitum-stream-suite/releases/download/1.2.7/aitum-stream-suite-windows-OBS33.zip",
+              "sha256": "6cc9b07af7921cf6b825b37cba024ff01508cc55cb91bec67e68574c84da9e3d",
+              "size": 11024045,
+              "obs_min": "33.0.0"
+            },
+            {
+              "platform": "windows-x64",
+              "format": "zip",
+              "url": "https://github.com/Aitum/obs-aitum-stream-suite/releases/download/1.2.7/aitum-stream-suite-windows.zip",
+              "sha256": "2c91cd75a92d102d15f911263e511e6516277f634ff0235b4029544b5eb22e08",
+              "size": 19031629,
+              "obs_max": "33.0.0"
+            },
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.AitumStreamSuite",
+              "flatpak_commit": "9baeefbb4620b3ec4d026bb786aa0ddd7c268571f0701131f0477d052f5a4780"
+            }
+          ]
+        },
+        {
           "version": "1.2.6",
           "published": "2026-11-16T13:06:34Z",
           "obs_min": "31.1.0",
@@ -443,20 +487,6 @@
               "format": "flatpak",
               "flatpak_ref": "com.obsproject.Studio.Plugin.AitumStreamSuite",
               "flatpak_commit": "8bd4c4d99e952b31d773b696459e926a25f9a34f0175d9391520198522caf271"
-            }
-          ]
-        },
-        {
-          "version": "1.2.2",
-          "published": "2026-09-01T15:09:53Z",
-          "obs_min": "31.1.0",
-          "artifacts": [
-            {
-              "platform": "windows-x64",
-              "format": "zip",
-              "url": "https://github.com/Aitum/obs-aitum-stream-suite/releases/download/1.2.2/aitum-stream-suite-windows.zip",
-              "sha256": "ddf0d1de4e2d94714d0bf318c51d9a04c0198dbd0171363c0901712e4441d7b4",
-              "size": 16549899
             }
           ]
         }

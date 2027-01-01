@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "revision": 14,
-  "generated": "2026-12-29T12:36:05Z",
+  "revision": 15,
+  "generated": "2027-01-01T12:51:27Z",
   "plugins": [
     {
       "id": "advanced-masks",
@@ -2674,6 +2674,18 @@
         "en": "Audio spectrum and waveform visualisation as a source."
       },
       "releases": [
+        {
+          "version": "2026.12.31",
+          "published": "2026-12-31T15:27:35Z",
+          "artifacts": [
+            {
+              "platform": "flatpak",
+              "format": "flatpak",
+              "flatpak_ref": "com.obsproject.Studio.Plugin.waveform",
+              "flatpak_commit": "dddc1dd1f6d8f0b880ce61af12a67834e55e3e660063c19d92e97b820d1d56ca"
+            }
+          ]
+        },
         {
           "version": "2026.7.15",
           "published": "2026-07-15T19:17:55Z",

@@ -54,7 +54,7 @@ jobs:
 
       # The linter version is pinned: new releases add checks, which would
       # otherwise break CI without any change in the repository.
-      - uses: golangci/golangci-lint-action@v9
+      - uses: golangci/golangci-lint-action@v10
         with:
           version: v2.15.0
 

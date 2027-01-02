@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "revision": 15,
-  "generated": "2027-01-01T12:51:27Z",
+  "revision": 16,
+  "generated": "2027-01-02T11:30:58Z",
   "plugins": [
     {
       "id": "advanced-masks",
@@ -1875,6 +1875,20 @@
         "en": "StreamElements in OBS: activity feed, chat, media requests, overlays and alerts as docks, plus streaming to several platforms at once. Needs a StreamElements account. Windows only."
       },
       "releases": [
+        {
+          "version": "27.1.1.1206",
+          "published": "2027-01-01T21:00:45Z",
+          "obs_min": "32.2.0",
+          "artifacts": [
+            {
+              "platform": "windows-x64",
+              "format": "nsis",
+              "url": "https://github.com/StreamElements/obs-streamelements-core/releases/download/27.1.1.1206/obs-streamelements-setup-20270101001206-64bit.exe",
+              "sha256": "bbfc71b42bcf6b4faef3289492c7ed268c4e666ee16e4a27e9380e26e4d5f48b",
+              "size": 27894136
+            }
+          ]
+        },
         {
           "version": "26.11.25.1141",
           "published": "2026-11-25T12:04:53Z",
